@@ -1,0 +1,2390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15110e">
+<title>Underdeep</title>
+</head>
+<body>
+<style>
+/* One look: a lamp-lit journal page. Single dark theme by design. */
+:root {
+  color-scheme: dark;
+  --bg: #15110e;
+  --page: #1d1813;
+  --page-2: #26201a;
+  --line: #3a3027;
+  --text: #ebe1cf;
+  --muted: #a39580;
+  --accent: #e3a548;
+  --ink: #1a1209;
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(120% 50% at 50% 0%, #2a1f15 0%, var(--bg) 60%) no-repeat, var(--bg);
+  color: var(--text);
+  font-family: var(--serif);
+  line-height: 1.6;
+}
+#app { max-width: 640px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-left, 0px)) 56px; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-weight: 600; margin: 0; }
+h1 { font-size: 22px; letter-spacing: .04em; }
+h2 { font-size: 22px; }
+h3 { font-size: 13px; font-family: var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 18px 0 6px; }
+.eyebrow { font-family: var(--sans); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 14px; flex-wrap: wrap; }
+.where { font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.menu { display: flex; gap: 6px; }
+.tab { font: 13px var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; min-height: 36px; cursor: pointer; }
+.tab.on { background: var(--page-2); border-color: var(--accent); }
+
+.page { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 18px 18px; margin-bottom: 14px; }
+.prose { font-size: 18px; margin: 10px 0 0; }
+.prose.note { color: var(--accent); font-style: italic; }
+.entry { margin: 12px 0 0; }
+.entry.you { font-family: var(--sans); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-top: 20px; }
+.entry.result { font-size: 18px; }
+.entry.state { font-style: italic; color: var(--muted); font-size: 16px; }
+.entry.old { opacity: .6; }
+.ask { margin-top: 18px; }
+.faint, .desc { color: var(--muted); font-size: 14px; font-family: var(--sans); }
+.message { font: 14px var(--sans); color: var(--accent); margin: 0 0 12px; }
+
+button { font: inherit; color: var(--text); }
+.choice {
+  display: block; width: 100%; text-align: left; background: var(--page-2); border: 1px solid var(--line);
+  border-radius: 6px; padding: 12px 16px; min-height: 52px; margin: 0 0 8px; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.choice:hover { border-color: var(--accent); }
+.choice:active { transform: translateY(1px); }
+.choice .label { display: block; font-size: 17px; }
+.choice .desc { display: block; margin-top: 2px; }
+.primary { display: block; width: 100%; background: var(--accent); color: var(--ink); border: 0; border-radius: 6px; padding: 14px; font: 600 16px var(--sans); cursor: pointer; min-height: 52px; margin-top: 14px; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.options { margin-bottom: 14px; }
+.close .gain { font-size: 16px; color: var(--accent); margin: 0 0 8px; font-style: italic; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { padding: 10px 0; border-top: 1px solid var(--line); }
+.note-entry { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.note-entry .prose { font-size: 16px; margin-top: 4px; }
+
+.map { width: 100%; max-height: 240px; display: block; }
+.map .hex { fill: var(--page-2); stroke: var(--line); stroke-width: 2; }
+.map .hex.here { stroke: var(--accent); stroke-width: 3; }
+.map .hex.unknown { fill: #17130f; stroke-dasharray: 4 4; }
+.map .hex.go { cursor: pointer; }
+.map text { fill: var(--muted); font: 11px var(--sans); text-anchor: middle; pointer-events: none; }
+.travel { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+</style>
+<div id="app"></div>
+<script>
+(function(){
+const __defs = {}, __cache = {};
+function __req(id) {
+  if (__cache[id]) return __cache[id];
+  const exp = (__cache[id] = {});
+  __defs[id](exp, __req);
+  return exp;
+}
+__defs["content/codex"] = function (__exports, __req) {
+// Written as field notes: first person, partial, sometimes wrong in small ways.
+const CODEX = [
+    { id: 'glimmerjaw', category: 'creature', title: 'Glimmerjaw', note: 'Pale, long-limbed, hangs from crystal ceilings with its jaw alight. It never looked at me. It listened.' },
+    { id: 'glimmerjaw_lore', category: 'creature', title: 'What the Glimmerjaw fears', note: 'Hunts sound and motion, not sight. Bright light drives it half-mad, and stillness makes it uncertain. Hurt it badly and it stops being careful. Hide long enough and it forgets you.' },
+    { id: 'tenant_sign', category: 'creature', title: 'Signs of a tenant', note: 'An empty bed of shed fibre, high claw-marks, a pile of bones. Something lives on the ridge. I have not met it.' },
+    { id: 'the_tenant', category: 'creature', title: 'The tenant', note: 'A solitary ceiling hunter that returns at dusk and eats Glimmerjaws. It has not noticed me, which I intend to keep true.' },
+    { id: 'the_tenant_seen', category: 'creature', title: 'The tenant, glimpsed', note: 'Pale. Cart-sized. Too many careful hands. It paused to taste a bone, then moved on. I held my breath for a very long time.' },
+    { id: 'breathing_garden', category: 'phenomenon', title: 'The breathing garden', note: 'Vines and pods that move like a sleeper’s chest. The air goes sweet and golden, and that is the moment to be elsewhere.' },
+    { id: 'garden_breath', category: 'phenomenon', title: 'The garden’s count', note: 'A slow count of four: two beats in, two beats out. The pods gape and the spores come on the out-breath only.' },
+    { id: 'silent_lift', category: 'technology', title: 'The silent lift', note: 'A brass cage in a dead shaft. The drive gear is cracked and a cog is missing. It is not broken beyond hope.' },
+    { id: 'lift_rhythm', category: 'technology', title: 'Three, then two', note: 'A rhythm the old machines answer to: three strokes, a gap, two. I have found it in more than one place. Someone wanted it remembered.' },
+    { id: 'sleeping_machine', category: 'technology', title: 'The sleeping machine', note: 'Barn-sized, warm, ticking. It reacts to what I do: light unsettles it, noise angers it, patience seems to please it.' },
+    { id: 'machine_map', category: 'technology', title: 'The woven map', note: 'It showed me the tunnels, in light, on its own ceiling. It remembers more of this place than I ever will.' },
+];
+
+Object.assign(__exports, { CODEX });
+};
+__defs["content/dsl"] = function (__exports, __req) {
+// conditions
+const tag = (t) => ({ tag: t });
+const item = (i) => ({ item: i });
+const trait = (t) => ({ trait: t });
+const v = (name, min = 1) => ({ var: name, min });
+const vmax = (name, max) => ({ var: name, min: 0, max });
+const f = (name, min = 1) => ({ flag: name, min });
+const fmax = (name, max) => ({ flag: name, min: 0, max });
+const fis = (name, n) => ({ flag: name, min: n, max: n });
+const no = (c) => ({ not: c });
+const any = (...c) => ({ any: c });
+/** chance(0.5, [tag('quiet'), 0.2], ...) */
+const chance = (base, ...mods) => ({
+    base,
+    mods: mods.map(([when, add]) => ({ when, add })),
+});
+// effects
+const setV = (name, value) => ({ op: 'var', name, set: value });
+const addV = (name, by) => ({ op: 'var', name, add: by });
+const setF = (name, value = 1) => ({ op: 'flag', name, set: value });
+const give = (i, qty = 1) => ({ op: 'give', item: i, qty });
+const take = (i, qty = 1) => ({ op: 'take', item: i, qty });
+const swap = (from, to) => ({ op: 'swap', from, to });
+const gain = (id, origin = 'acquired') => ({ op: 'trait', id, origin });
+const codex = (id) => ({ op: 'codex', id });
+const revealMap = { op: 'revealMap' };
+
+Object.assign(__exports, { tag, item, trait, v, vmax, f, fmax, fis, no, any, chance, setV, addV, setF, give, take, swap, gain, codex, revealMap });
+};
+__defs["content/encounters/garden"] = function (__exports, __req) {
+const { addV, any, chance, codex, f, fmax, gain, give, item, setF, setV, tag, take, v, vmax } = __req("content/dsl");
+const cycle = { op: 'var', name: 'phase', add: 1, mod: 4 };
+// Hidden rules:
+//  - the garden breathes on a count of four: phases 0-1 inhale (safe), 2-3 exhale (spores)
+//  - being among the vines on an exhale costs you; a damp scarf halves it; Spore-lung makes you immune
+//  - a closed pod can be cut safely; an open one bursts
+//  - the dew changes your eyes; fire clears the garden for good
+//  - every action takes a beat, including waiting
+const breathingGarden = {
+    id: 'breathing_garden',
+    title: 'The Breathing Garden',
+    replay: 'always',
+    startVars: { phase: 1 },
+    starts: [
+        { when: [f('w_garden_burned')], node: 'burnt', fx: [codex('breathing_garden')] },
+        { node: 'edge', fx: [codex('breathing_garden')] },
+    ],
+    nodes: {
+        edge: {
+            id: 'edge',
+            intro: 'Beyond the tunnel mouth the ceiling lifts into a cathedral of hanging vines and swollen pods, pale as lungs. The whole place shivers, very slowly, the way a sleeper’s chest does. On the far side, something glints.',
+            state: [
+                { when: [v('phase', 2)], text: 'A sweet taste coats your tongue. Fine gold dust drifts between the vines.' },
+                { when: [vmax('phase', 1)], text: 'The air is clean and still. The pods hang shut.' },
+                { when: [f('k_breath'), v('phase', 2)], text: 'It is breathing out.' },
+                { when: [f('k_breath'), vmax('phase', 1)], text: 'It is breathing in.' },
+                { when: [v('progress')], text: 'You are among the vines now.' },
+                { when: [v('masked')], text: 'The scarf is cold and damp against your face.' },
+            ],
+            options: [
+                {
+                    id: 'watch',
+                    label: 'Stand at the edge and watch it breathe',
+                    when: [vmax('progress', 0)],
+                    outcomes: [
+                        { when: [f('k_breath')], text: 'You time your next move to its breath, and it does not disappoint you.' },
+                        {
+                            when: [any(v('watched'), tag('observant'))],
+                            text: 'The swell, the shiver, the gold mist, and then stillness. A slow count of four. The pods gape on the out-breath, and the mist comes then, and only then.',
+                            fx: [setF('k_breath'), codex('garden_breath')],
+                        },
+                        { text: 'Something is happening, slowly. You cannot yet say what.', fx: [addV('watched', 1)] },
+                    ],
+                },
+                {
+                    id: 'mask',
+                    label: 'Tie the damp scarf over your nose and mouth',
+                    when: [item('scarf'), vmax('masked', 0)],
+                    // Tying a scarf is quick work: it should not cost the garden a breath (net zero with the end-of-round beat).
+                    outcomes: [{ text: 'You tie it tight. It smells of wool and old rain.', fx: [setV('masked', 1), { op: 'var', name: 'phase', add: 3, mod: 4 }] }],
+                },
+                {
+                    id: 'advance',
+                    label: 'Push on through the vines',
+                    outcomes: [
+                        { when: [v('phase', 2)], text: 'You wade through the gold mist, ducking under a pod that sags like a held breath.', fx: [addV('progress', 1)] },
+                        { text: 'You duck under a hanging vine and ease forward between the shut pods.', fx: [addV('progress', 1)] },
+                    ],
+                },
+                {
+                    id: 'wait',
+                    label: 'Hold still and wait',
+                    outcomes: [{ text: 'You wait. The garden shivers around you.' }],
+                },
+                {
+                    id: 'harvest',
+                    label: 'Cut a pod free with your hatchet',
+                    when: [tag('blade')],
+                    outcomes: [
+                        { when: [v('phase', 2)], text: 'It bursts open in your face: a gold cloud, thick and sweet.', fx: [addV('spores', 2)] },
+                        {
+                            chance: chance(0.85),
+                            text: 'The pod comes away heavy and warm, as if it had a pulse. You wrap it in cloth.',
+                            fx: [give('spore_pod')],
+                        },
+                        { text: 'The pod splits and sags, useless.' },
+                    ],
+                },
+                {
+                    id: 'dew',
+                    label: 'Rub the dew from a leaf across your eyes',
+                    when: [fmax('k_dew', 0)],
+                    outcomes: [
+                        {
+                            chance: chance(0.8),
+                            text: 'Cold, then bright, then the whole garden resolves in soft detail, each vein of each leaf. You blink and the lamp in your hand looks much too loud.',
+                            fx: [setF('k_dew'), gain('lantern_eyed')],
+                        },
+                        { text: 'It stings, and does nothing else.', fx: [setF('k_dew')] },
+                    ],
+                },
+                {
+                    id: 'burn',
+                    label: 'Touch a flare to the nearest vine',
+                    when: [item('flare')],
+                    outcomes: [
+                        {
+                            text: 'The spores catch. A hissing sheet of cold white fire runs the length of the garden and is gone. When it clears the vines are black lace and the way through is open.',
+                            fx: [take('flare'), setF('w_garden_burned'), setV('progress', 3)],
+                        },
+                    ],
+                },
+                {
+                    id: 'retreat',
+                    label: 'Back out of the garden',
+                    outcomes: [{ text: 'You back out the way you came, slowly, as if it might notice.', end: 'neutral' }],
+                },
+            ],
+        },
+        burnt: {
+            id: 'burnt',
+            intro: 'A black lace of burnt vines, a smell like struck matches, ash falling like snow. The garden is dead, and the air is only air.',
+            options: [
+                {
+                    id: 'cross',
+                    label: 'Walk through to the far side',
+                    outcomes: [
+                        {
+                            text: 'The far side is an old stonecutter’s alcove. Scratched into its wall, a tally: three strokes, a gap, two. Someone wanted it remembered.',
+                            fx: [setF('k_lift_rhythm'), codex('lift_rhythm')],
+                            end: 'success',
+                        },
+                    ],
+                },
+                { id: 'leave', label: 'Leave the ashes alone', outcomes: [{ text: 'You leave the ashes to settle.', end: 'neutral' }] },
+            ],
+        },
+    },
+    guards: [
+        {
+            when: [v('progress', 3), v('spores', 2)],
+            outcomes: [
+                {
+                    text: 'You stumble out of the last vines into cool air, coughing. In an old stonecutter’s alcove, a tally is scratched into the wall: three strokes, a gap, two. Your chest tickles. It will pass, you think.',
+                    fx: [gain('spore_lung', 'imposed'), setF('k_lift_rhythm'), codex('lift_rhythm')],
+                    end: 'success',
+                },
+            ],
+        },
+        {
+            when: [v('progress', 3)],
+            outcomes: [
+                {
+                    text: 'You step out of the last vines clean and unhurried. In an old stonecutter’s alcove, a tally is scratched into the wall: three strokes, a gap, two. Someone wanted it remembered.',
+                    fx: [setF('k_lift_rhythm'), codex('lift_rhythm')],
+                    end: 'success',
+                },
+            ],
+        },
+        {
+            when: [v('spores', 3)],
+            outcomes: [
+                {
+                    text: 'The world folds up. You crawl back to the tunnel mouth on hands and knees, and lie there tasting sweetness until it fades.',
+                    fx: [gain('spore_lung', 'imposed')],
+                    end: 'setback',
+                    toCamp: true,
+                },
+            ],
+        },
+    ],
+    reactions: [
+        {
+            when: [v('progress'), v('phase', 2), tag('spore_resist')],
+            outcomes: [{ text: 'The golden dust rolls over you and tastes strangely like home.' }],
+        },
+        {
+            when: [v('progress'), v('phase', 2), v('masked')],
+            outcomes: [{ text: 'The garden exhales. The scarf drinks most of it.', fx: [addV('spores', 1)] }],
+        },
+        {
+            when: [v('progress'), v('phase', 2)],
+            outcomes: [{ text: 'The garden exhales around you. The gold dust is in your mouth, your nose, your eyes.', fx: [addV('spores', 2)] }],
+        },
+    ],
+    endOfRound: [cycle],
+};
+
+Object.assign(__exports, { breathingGarden });
+};
+__defs["content/encounters/glimmerjaw"] = function (__exports, __req) {
+const { addV, any, chance, codex, f, gain, give, item, no, setF, setV, tag, take, v, vmax } = __req("content/dsl");
+// Hidden rules (all discoverable by experiment):
+//  - hunts sound and motion; stillness confuses it; light dazzles it; it forgets a hider after two passes
+//  - wounded badly it stops being careful; a bell can lure it away; hurt enough and it falls
+//  - quiet and muffled characters hide better; Hum-in-the-bones makes you easier to find;
+//    Spore-lung coughs at the worst moment; Lantern-eyed is blinded by its own flare
+const glimmerjaw = {
+    id: 'glimmerjaw',
+    title: 'The Glimmerjaw',
+    replay: 'until_success',
+    starts: [
+        {
+            when: [f('w_alerted')],
+            node: 'hollow',
+            text: 'It is already awake. Whatever happened in the shaft carried through the rock, and it has been waiting.',
+            fx: [setV('alerted', 1), setF('w_alerted', 0), codex('glimmerjaw')],
+        },
+        {
+            when: [f('w_tenant_fed')],
+            node: 'hollow',
+            text: 'Something has been at its roost. Old wounds weep along its flank and it flinches at shadows.',
+            fx: [setV('wound', 1), codex('glimmerjaw')],
+        },
+        { node: 'hollow', fx: [codex('glimmerjaw')] },
+    ],
+    nodes: {
+        hollow: {
+            id: 'hollow',
+            intro: 'Crystals line the hollow, throwing your lamplight back in splinters. Something long and pale unfolds from the ceiling ahead, its jaw lit from within by a row of ghostly teeth. It has not looked at you, exactly. It is listening.',
+            state: [
+                { when: [v('hidden')], text: 'You are pressed into a seam of shadow. Its jaw glows as it searches.' },
+                { when: [v('dazzle')], text: 'It claws at its own eyes, reeling from the light.' },
+                { when: [no(v('hidden')), vmax('dazzle', 0), v('wound', 2)], text: 'It is hurt, and it has stopped being careful.' },
+                { when: [no(v('hidden')), vmax('dazzle', 0), vmax('wound', 1)], text: 'It hangs from the ceiling, jaw glowing, head tilting toward every small sound.' },
+            ],
+            options: [
+                {
+                    id: 'watch',
+                    label: 'Stay where you are and watch it',
+                    when: [no(v('hidden'))],
+                    outcomes: [
+                        {
+                            when: [tag('observant'), vmax('studied', 0)],
+                            text: 'You make yourself small and study it. It answers every drip and click with its whole body, but it flinches, hard, when a bar of crystal-light crosses its flank. Sound draws it. Light hurts it. Stillness, you notice, makes you nothing at all.',
+                            fx: [addV('studied', 2), setV('still', 1), setF('k_gj_sound'), setF('k_gj_light')],
+                        },
+                        {
+                            when: [vmax('studied', 0)],
+                            text: 'You make yourself small and watch. It never looks at you. Every drip, every click of settling stone, it answers with its whole body. When you do not move, you do not exist to it.',
+                            fx: [addV('studied', 1), setV('still', 1), setF('k_gj_sound')],
+                        },
+                        {
+                            when: [v('studied', 1), vmax('studied', 1)],
+                            text: 'A glint of crystal slides across its flank and it flinches as from a blow. It is not you it recoils from. It is the light.',
+                            fx: [addV('studied', 1), setV('still', 1), setF('k_gj_light')],
+                        },
+                        { text: 'You learn nothing new. It has not noticed you.', fx: [setV('still', 1)] },
+                    ],
+                },
+                {
+                    id: 'hide',
+                    label: 'Slip into the shadows between the crystals',
+                    when: [no(v('hidden'))],
+                    outcomes: [
+                        {
+                            chance: chance(0.5, [tag('quiet'), 0.25], [tag('dark_sight'), 0.15], [tag('muffle'), 0.1], [tag('clumsy'), -0.2]),
+                            text: 'You fold yourself into a seam of shadow and let the dark take your outline.',
+                            fx: [setV('hidden', 1), setV('hide_t', 0), setV('still', 1)],
+                        },
+                        { text: 'A shard clinks underfoot. The jaw swings toward the sound.', fx: [setV('noisy', 1)] },
+                    ],
+                },
+                {
+                    id: 'stay',
+                    label: 'Hold your breath and stay hidden',
+                    when: [v('hidden')],
+                    outcomes: [{ text: 'You become part of the wall.', fx: [setV('still', 1)] }],
+                },
+                {
+                    id: 'ambush',
+                    label: 'Strike from the dark with your hatchet',
+                    when: [v('hidden'), tag('blade')],
+                    outcomes: [
+                        {
+                            chance: chance(0.75, [tag('clumsy'), -0.2]),
+                            text: 'You come out of the wall behind its jaw and the hatchet bites deep. It shrieks.',
+                            fx: [addV('wound', 2), setV('hidden', 0), setV('noisy', 1)],
+                        },
+                        { text: 'You lunge from the dark, but it hears you and twists away. The hatchet only grazes crystal.', fx: [setV('hidden', 0), setV('noisy', 1)] },
+                    ],
+                },
+                {
+                    id: 'attack',
+                    label: 'Hack at it with your hatchet',
+                    when: [no(v('hidden')), tag('blade')],
+                    outcomes: [
+                        {
+                            chance: chance(0.55, [tag('clumsy'), -0.15], [v('dazzle'), 0.25]),
+                            text: 'The hatchet lands in something that gives. The Glimmerjaw screams.',
+                            fx: [addV('wound', 1), setV('noisy', 1)],
+                        },
+                        { text: 'You swing and it flows aside like water. Your own noise rings around the hollow.', fx: [setV('noisy', 1)] },
+                    ],
+                },
+                {
+                    id: 'lamp',
+                    label: 'Raise your lamp and let the light fall on it',
+                    when: [no(v('hidden')), tag('lamp')],
+                    outcomes: [
+                        {
+                            text: 'The beam crosses its face. It recoils, jaw clacking, and swings its blind head from side to side.',
+                            fx: [setV('dazzle', 2), setF('k_gj_light')],
+                        },
+                    ],
+                },
+                {
+                    id: 'flare',
+                    label: 'Crack a flare and hurl the white fire at it',
+                    when: [item('flare')],
+                    outcomes: [
+                        {
+                            when: [tag('light_sensitive')],
+                            text: 'The flare erupts, and for you it is a hammer to the eyes. The creature shrieks and thrashes, but you are blind as well. Shapes, colours, nothing you can use.',
+                            fx: [take('flare'), setV('dazzle', 4), setV('blind', 2), setV('hidden', 0), setF('k_gj_light')],
+                        },
+                        {
+                            text: 'The flare erupts in a white roar. The Glimmerjaw throws itself against the ceiling, shrieking, and loses all sense of where you are.',
+                            fx: [take('flare'), setV('dazzle', 4), setV('hidden', 0), setF('k_gj_light')],
+                        },
+                    ],
+                },
+                {
+                    id: 'bell',
+                    label: 'Throw a tin bell far into the dark',
+                    when: [item('bell')],
+                    outcomes: [
+                        {
+                            chance: chance(0.65, [f('k_gj_sound'), 0.2]),
+                            text: 'The bell rings off the far wall, bright as a coin. The Glimmerjaw swivels toward it, and its whole body follows.',
+                            fx: [take('bell'), setV('lured', 1), setF('k_gj_sound')],
+                        },
+                        { text: 'The bell lands too close. It rings, and the jaw turns toward you instead.', fx: [take('bell'), setV('noisy', 1)] },
+                    ],
+                },
+                {
+                    id: 'shard',
+                    label: 'Pry a glimmer shard from the wall while it is blinded',
+                    when: [v('dazzle'), any(tag('blade'), tag('force'))],
+                    once: true,
+                    outcomes: [
+                        {
+                            chance: chance(0.7),
+                            text: 'The shard comes away with a tooth-aching crack and glows faintly in your palm.',
+                            fx: [give('glimmer_shard')],
+                        },
+                        { text: 'The shard snaps and shatters, and the sound is much too loud.', fx: [setV('noisy', 1)] },
+                    ],
+                },
+                {
+                    id: 'retreat',
+                    label: 'Back away toward the tunnel mouth',
+                    outcomes: [
+                        {
+                            chance: chance(0.5, [v('dazzle'), 0.3], [v('hidden'), 0.25], [tag('quiet'), 0.15], [tag('muffle'), 0.1], [tag('clumsy'), -0.25], [v('wound', 2), -0.15]),
+                            text: 'You back away one slow step at a time until the tunnel swallows you. It does not follow.',
+                            end: 'neutral',
+                            toCamp: true,
+                        },
+                        { text: 'Your boot scrapes on stone. The jaw snaps around.', fx: [setV('noisy', 1)] },
+                    ],
+                },
+            ],
+        },
+    },
+    guards: [
+        {
+            when: [v('wound', 3)],
+            outcomes: [
+                {
+                    text: 'The Glimmerjaw folds in on itself and drops, jaw dimming tooth by tooth. The hollow is quiet at last. One long tooth lies where it fell.',
+                    fx: [give('glimmer_tooth'), codex('glimmerjaw_lore')],
+                    end: 'success',
+                },
+            ],
+        },
+        {
+            when: [v('lured')],
+            outcomes: [
+                {
+                    text: 'It drops from the ceiling and bounds off after the sound, forgetting you entirely. The hollow is yours.',
+                    fx: [codex('glimmerjaw_lore')],
+                    end: 'success',
+                },
+            ],
+        },
+        {
+            when: [v('harm', 3)],
+            outcomes: [
+                {
+                    text: 'Teeth rake your shoulder and your lamp skitters across the stone. You stumble out through the tunnel with your arm numb, and the creature lets you go.',
+                    fx: [gain('old_wound', 'imposed')],
+                    end: 'setback',
+                    toCamp: true,
+                },
+            ],
+        },
+    ],
+    reactions: [
+        {
+            when: [v('alerted')],
+            outcomes: [
+                {
+                    chance: chance(0.8, [tag('tough'), -0.15]),
+                    text: 'It is on you before you have drawn breath. Teeth find your shoulder.',
+                    fx: [setV('alerted', 0), addV('harm', 1)],
+                },
+                { text: 'It drops at you out of the dark. You throw yourself aside and it lands where you stood.', fx: [setV('alerted', 0)] },
+            ],
+        },
+        {
+            when: [v('dazzle')],
+            outcomes: [
+                {
+                    when: [v('blind')],
+                    chance: chance(0.55),
+                    text: 'Half-blind yourself, you cannot see where it flails. Its jaw clips your arm.',
+                    fx: [addV('harm', 1), addV('dazzle', -1), addV('blind', -1)],
+                },
+                { text: 'It thrashes in the dark behind its own eyes and cannot find you.', fx: [addV('dazzle', -1), addV('blind', -1)] },
+            ],
+        },
+        {
+            when: [v('hidden')],
+            outcomes: [
+                {
+                    when: [tag('spore_cough'), v('hide_t')],
+                    chance: chance(0.7),
+                    text: 'A tickle climbs your throat. You swallow, and swallow, and cough once, and the whole hollow hears it.',
+                    fx: [setV('hidden', 0), setF('coughed')],
+                },
+                {
+                    chance: chance(0.35, [tag('hum'), 0.25], [tag('quiet'), -0.15]),
+                    text: 'Its head swings toward your seam of shadow, as if it felt you. The jaw lights. It has found you.',
+                    fx: [setV('hidden', 0)],
+                },
+                {
+                    when: [v('hide_t')],
+                    text: 'Twice it passes close, tasting the air, and finds nothing. It loses interest and drifts back into the dark. You wait a long time before you move.',
+                    fx: [codex('glimmerjaw_lore')],
+                    end: 'success',
+                },
+                { text: 'It prowls past, jaw glowing, a handspan from your boots.', fx: [addV('hide_t', 1)] },
+            ],
+        },
+        {
+            outcomes: [
+                {
+                    when: [v('noisy'), v('wound', 2)],
+                    chance: chance(0.85, [tag('tough'), -0.15]),
+                    text: 'Past caution now, it hits you like a falling ceiling.',
+                    fx: [addV('harm', 2)],
+                },
+                {
+                    when: [v('noisy')],
+                    chance: chance(0.7, [tag('hum'), 0.1], [tag('tough'), -0.15]),
+                    text: 'It lunges at the sound of you and its teeth find your arm.',
+                    fx: [addV('harm', 1)],
+                },
+                { when: [v('noisy')], text: 'It lunges at the noise. You throw yourself aside and its teeth snap shut on air.' },
+                { when: [v('still')], chance: chance(0.6), text: 'It circles slowly, tasting the air, unsure where you are.' },
+                { when: [v('still')], chance: chance(0.3), text: 'It snaps blindly and clips you.', fx: [addV('harm', 1)] },
+                { when: [v('still')], text: 'It loses your position and settles, head tilting.' },
+                { when: [v('wound', 2)], chance: chance(0.8, [tag('tough'), -0.15]), text: 'In a frenzy it hits you with the whole of its weight.', fx: [addV('harm', 2)] },
+                { chance: chance(0.5, [tag('tough'), -0.15]), text: 'It snaps out of the dark and you feel the teeth.', fx: [addV('harm', 1)] },
+                { text: 'It snaps at the air where you were a moment ago.' },
+            ],
+        },
+    ],
+    endOfRound: [setV('noisy', 0), setV('still', 0)],
+};
+
+Object.assign(__exports, { glimmerjaw });
+};
+__defs["content/encounters/lift"] = function (__exports, __req) {
+const { addV, chance, codex, f, fis, fmax, gain, give, item, no, setF, setV, swap, tag, take, v, vmax } = __req("content/dsl");
+// Hidden rules:
+//  - understanding the mechanism makes repair far likelier (Tinkerer's Hands, Keen-eyed, a spare cog all help)
+//  - forcing it works sometimes, destroys the lift for good, and the noise travels (the Glimmerjaw wakes)
+//  - the cage answers a rhythm (three, then two) that can be learned from the cage, the garden or the machine
+//  - clumsy characters should not climb
+const silentLift = {
+    id: 'silent_lift',
+    title: 'The Silent Lift',
+    replay: 'always',
+    starts: [
+        { when: [fis('w_lift', 2)], node: 'broken' },
+        { when: [fis('w_lift', 1)], node: 'repaired' },
+        { node: 'landing' },
+    ],
+    nodes: {
+        landing: {
+            id: 'landing',
+            intro: 'The shaft is a throat of black stone. In it hangs a brass cage, a handspan below the landing, its gate half open. No cables sing. No gears turn. The air above the cage is perfectly, unnaturally still.',
+            state: [
+                { when: [v('examined')], text: 'The drive gear is cracked through at one tooth, and the housing is missing a cog.' },
+                { when: [v('jammed')], text: 'The gear housing is jammed solid.' },
+                { when: [f('k_lift_rhythm')], text: 'Three, then two. The rhythm will not leave your head.' },
+            ],
+            options: [
+                {
+                    id: 'examine',
+                    label: 'Study the winding gear and the cage',
+                    when: [vmax('examined', 0)],
+                    outcomes: [
+                        {
+                            chance: chance(0.55, [tag('mechanical'), 0.3], [tag('observant'), 0.15]),
+                            text: 'It comes together: a cracked drive gear, a seat for a cog that is simply gone, and a tidy little lever that was never meant to be pulled. It is not ruined. It is waiting.',
+                            fx: [addV('examined', 1), setF('k_lift_gear'), codex('silent_lift')],
+                        },
+                        { text: 'Rust and shadow. You cannot tell what is broken from what is merely old.' },
+                    ],
+                },
+                {
+                    id: 'pebble',
+                    label: 'Drop a pebble down the shaft and listen',
+                    once: true,
+                    outcomes: [
+                        {
+                            text: 'Seven heartbeats before the sound returns, and it is not a splash but a single metallic tick, as if the stone had touched something that does not want to be touched.',
+                        },
+                    ],
+                },
+                {
+                    id: 'bell',
+                    label: 'Ring a bell against the cage bars',
+                    when: [item('bell')],
+                    once: true,
+                    outcomes: [
+                        {
+                            text: 'The note dies. Then, deep inside the cage, a mechanism answers: tick-tick-tick. A pause. Tick-tick. Three, then two. It waits, as if for you to reply.',
+                            fx: [take('bell'), setF('k_lift_rhythm'), codex('lift_rhythm')],
+                        },
+                    ],
+                },
+                {
+                    id: 'knock',
+                    label: 'Knock three, then two, on the cage',
+                    when: [f('k_lift_rhythm')],
+                    outcomes: [
+                        {
+                            chance: chance(0.8, [tag('resonant'), 0.15]),
+                            text: 'The cage shudders like a sleeper roused. Gears you cannot see take up the beat, and it drops level with the landing. It will carry you, this once, on nothing but manners.',
+                            fx: [setV('rhythm_ride', 1)],
+                            goto: 'ride',
+                        },
+                        { text: 'The cage gives one wrong tick and goes still. You must have rushed it.' },
+                    ],
+                },
+                {
+                    id: 'repair',
+                    label: 'Re-seat the drive gear and fit what you can',
+                    when: [v('examined'), no(v('jammed'))],
+                    outcomes: [
+                        {
+                            chance: chance(0.25, [tag('mechanical'), 0.45], [item('brass_cog'), 0.3], [tag('observant'), 0.05]),
+                            text: 'The gear bites. The cage settles with a soft, ancient sigh and the lever moves under your hand as if it had missed you.',
+                            fx: [setF('w_lift', 1), gain('tinkerer'), take('brass_cog'), codex('silent_lift')],
+                            goto: 'repaired',
+                        },
+                        { when: [v('tries')], text: 'The teeth shear. Something inside the housing locks. The lift is dead for now.', fx: [setV('jammed', 1)] },
+                        { text: 'The gear slips and the cage lurches. Not yet.', fx: [addV('tries', 1)] },
+                    ],
+                },
+                {
+                    id: 'force',
+                    label: 'Wedge the crowbar into the gear and heave',
+                    when: [tag('force')],
+                    outcomes: [
+                        {
+                            chance: chance(0.3, [tag('clumsy'), -0.15]),
+                            text: 'The gear leaps its crack. The cage screams, drops, and strikes the dark below. The sound goes on a very long time, and rolls out through the rock in every direction. The landing ends in torn brass and cold wind. The lift is gone.',
+                            fx: [setF('w_lift', 2), setF('w_alerted', 1)],
+                            goto: 'broken',
+                        },
+                        {
+                            chance: chance(0.5),
+                            text: 'A tooth of the gear shears off and takes the skin of your forearm with it. The crash of the crowbar travels a long way down the shaft, and farther through the rock.',
+                            fx: [gain('old_wound', 'imposed'), setF('w_alerted', 1)],
+                        },
+                        { text: 'The crowbar rings off the gear and the cage does not move. The sound carries.', fx: [setF('w_alerted', 1)] },
+                    ],
+                },
+                {
+                    id: 'climb',
+                    label: 'Climb down the cables on your rope',
+                    when: [tag('climb'), fmax('w_lift', 0)],
+                    once: true,
+                    outcomes: [
+                        {
+                            chance: chance(0.6, [tag('clumsy'), -0.3]),
+                            text: 'Below the cage, a maintenance ledge, and on it a toolbox gone green with age. Inside, wrapped in cloth, a brass cog as bright as the day it was cut.',
+                            fx: [give('brass_cog')],
+                        },
+                        {
+                            chance: chance(0.5),
+                            text: 'Your boot slips and you swing hard into the shaft wall. You climb out the long way, one arm useless, with nothing to show for it.',
+                            fx: [gain('old_wound', 'imposed')],
+                        },
+                        { text: 'You lose your nerve on the second cable and climb back up, breathing hard.' },
+                    ],
+                },
+                {
+                    id: 'leave',
+                    label: 'Step back from the edge',
+                    outcomes: [{ text: 'You step back from the edge. The stillness closes behind you like a door.', end: 'neutral' }],
+                },
+            ],
+        },
+        repaired: {
+            id: 'repaired',
+            intro: 'The cage hangs level with the landing, gate open, humming faintly as if it has been waiting for you.',
+            options: [
+                { id: 'ride', label: 'Step in and ride down', outcomes: [{ text: 'The gate closes with a sound like a held breath. The cage sinks.', goto: 'ride' }] },
+                { id: 'leave', label: 'Leave it humming', outcomes: [{ text: 'You leave the lift as you found it, which is to say, ready.', end: 'neutral' }] },
+            ],
+        },
+        ride: {
+            id: 'ride',
+            intro: 'Rock slides past in the lamplight, then a lower landing, a sealed alcove, and old lamps that still hold a little oil.',
+            options: [
+                {
+                    id: 'search',
+                    label: 'Search the lower landing',
+                    once: true,
+                    outcomes: [
+                        {
+                            when: [item('cracked_lamp')],
+                            text: 'In a drawer, a lens of good cut glass wrapped in a rag. It fits your cracked lamp exactly, and the light comes back clean.',
+                            fx: [swap('cracked_lamp', 'lamp'), setF('w_lift_loot')],
+                        },
+                        {
+                            text: 'Dust holds the prints of someone with too many fingers, and a drawer has been emptied in a hurry. You find a coil of good cord and not much else.',
+                            fx: [setF('w_lift_loot')],
+                        },
+                    ],
+                },
+                {
+                    id: 'up',
+                    label: 'Ride back up',
+                    outcomes: [{ text: 'The cage lifts with a sigh, almost tired. At the top the gate opens and the air feels thin and warm. You did that. You and an old machine.', end: 'success' }],
+                },
+            ],
+        },
+        broken: {
+            id: 'broken',
+            intro: 'The landing ends in torn brass and a cold wind. Far below, nothing moves. The lift is gone, and whatever carried that crash through the rock has long since heard it.',
+            options: [{ id: 'leave', label: 'Turn away from the edge', outcomes: [{ text: 'You turn away from the edge and do not look back.', end: 'neutral' }] }],
+        },
+    },
+};
+
+Object.assign(__exports, { silentLift });
+};
+__defs["content/encounters/machine"] = function (__exports, __req) {
+const { addV, chance, codex, f, fmax, gain, give, item, revealMap, setF, setV, swap, tag, take, v, vmax } = __req("content/dsl");
+// Hidden rules:
+//  - it reacts to behaviour: light stirs it, noise angers it, patience pleases it
+//  - waking it fully (aware 3) smashes your lamp, unless you have fed it first
+//  - spore pods calm it; a glimmer shard shows it a light worth answering with a map
+//  - a rhythm (three, then two) or a Glimmerjaw tooth opens its hidden panel
+//  - listening long enough gets into your bones; Tinkerer + Hum evolves into a whisperer
+//  - taking the core kills it for good
+const sleepingMachine = {
+    id: 'sleeping_machine',
+    title: 'The Sleeping Machine',
+    replay: 'always',
+    starts: [
+        { when: [f('w_machine_dead')], node: 'dead' },
+        { node: 'hall', fx: [codex('sleeping_machine')] },
+    ],
+    nodes: {
+        hall: {
+            id: 'hall',
+            intro: 'A machine the size of a barn lies folded in the dust, plates stacked like the scales of something asleep. Somewhere in its chest a mechanism ticks, slowly, patiently, like a clock in an empty house.',
+            state: [
+                { when: [vmax('aware', 0), vmax('fed', 0)], text: 'It sleeps.' },
+                { when: [vmax('aware', 0), v('fed')], text: 'It sighs through its vents, content.' },
+                { when: [v('aware', 1), vmax('aware', 1)], text: 'Lenses along its flank have cracked open a finger-width.' },
+                { when: [v('aware', 2)], text: 'It is awake, and it is watching you. Plates shift.' },
+            ],
+            options: [
+                {
+                    id: 'touch',
+                    label: 'Lay your palm on a warm plate',
+                    once: true,
+                    outcomes: [
+                        { when: [tag('resonant')], text: 'The plate hums back through your bones, as if it knew you.', fx: [setF('k_machine_warm')] },
+                        { text: 'Warm, like a sleeping animal. Under your hand something turns over.', fx: [setF('k_machine_warm')] },
+                    ],
+                },
+                {
+                    id: 'listen',
+                    label: 'Sit beside it and listen',
+                    outcomes: [
+                        {
+                            when: [v('listened', 2)],
+                            text: 'The ticking falls into step with your pulse, then your pulse into step with it. When you stand, the world has a faint hum under it that was not there before.',
+                            fx: [addV('listened', 1), gain('hum_in_the_bones')],
+                        },
+                        { text: 'Tick. Tick-tick. A long pause. Tick.', fx: [addV('listened', 1)] },
+                    ],
+                },
+                {
+                    id: 'study',
+                    label: 'Study the dust on its flank',
+                    once: true,
+                    outcomes: [
+                        {
+                            chance: chance(0.55, [tag('observant'), 0.3]),
+                            text: 'The dust is worn bare in two places, as if by knuckles. Three strokes, a gap, two. Someone knocked here, over and over, for years.',
+                            fx: [setF('k_lift_rhythm'), codex('lift_rhythm')],
+                        },
+                        { text: 'Dust, and the ghosts of old dust.' },
+                    ],
+                },
+                {
+                    id: 'lamp',
+                    label: 'Raise your lamp to its lenses',
+                    when: [tag('lamp')],
+                    outcomes: [{ text: 'The lenses swivel, bright as coins. One of them closes like an eyelid.', fx: [addV('aware', 1)] }],
+                },
+                {
+                    id: 'strike',
+                    label: 'Strike a plate with your crowbar to see what answers',
+                    when: [tag('force')],
+                    outcomes: [{ text: 'The ring runs through the hall like a struck bell. Somewhere inside, a latch lets go.', fx: [addV('aware', 2)] }],
+                },
+                {
+                    id: 'knock_slow',
+                    label: 'Knock once, slowly',
+                    outcomes: [{ text: 'Dust sifts down. The ticking pauses, then resumes.' }],
+                },
+                {
+                    id: 'knock_pair',
+                    label: 'Knock twice, quickly',
+                    outcomes: [{ text: 'The vents shudder, annoyed.', fx: [addV('aware', 1)] }],
+                },
+                {
+                    id: 'knock_32',
+                    label: 'Knock three, then two',
+                    when: [f('k_lift_rhythm')],
+                    outcomes: [{ text: 'A seam of plates folds open like a hand, with the ease of something that has done it before.', goto: 'panel' }],
+                },
+                {
+                    id: 'feed',
+                    label: 'Slide a spore pod into its vent',
+                    when: [item('spore_pod')],
+                    outcomes: [
+                        {
+                            text: 'The vents draw it in with a long, contented sigh. The lenses relax. Whatever it is, it has just been fed.',
+                            fx: [take('spore_pod'), setV('aware', 0), addV('fed', 1)],
+                        },
+                    ],
+                },
+                {
+                    id: 'shard',
+                    label: 'Hold a glimmer shard up to its lenses',
+                    when: [item('glimmer_shard')],
+                    outcomes: [
+                        {
+                            when: [vmax('aware', 1)],
+                            text: 'The lenses open like flowers. Light pours onto the ceiling, and the ceiling becomes a map: tunnels, shafts, halls, drawn in threads of white. It shows you all of it, and then it lets the light fade.',
+                            fx: [take('glimmer_shard'), revealMap, setF('w_machine_mapped'), codex('machine_map')],
+                        },
+                        { text: 'It is too awake for this. The light is too much for it. Plates snap and grind.', fx: [addV('aware', 2)] },
+                    ],
+                },
+                {
+                    id: 'tooth',
+                    label: 'Press the Glimmerjaw tooth against a plate',
+                    when: [item('glimmer_tooth')],
+                    outcomes: [
+                        {
+                            text: 'A seam you never noticed flares green in the tooth’s glow. It was built to recognise this. A panel unlatches.',
+                            goto: 'panel',
+                        },
+                    ],
+                },
+                {
+                    id: 'whisper',
+                    label: 'Rest your forehead against it and ask',
+                    when: [tag('machine_trust'), fmax('w_machine_mapped', 0)],
+                    outcomes: [
+                        {
+                            text: 'It opens itself without a sound. Light pours up and unrolls a map across the ceiling, and a small brass cog is pressed gently into your hand, like a gift from a very old friend.',
+                            fx: [revealMap, setF('w_machine_mapped'), give('brass_cog'), setF('w_machine_cog'), codex('machine_map')],
+                            end: 'success',
+                        },
+                    ],
+                },
+                {
+                    id: 'pry',
+                    label: 'Pry a plate loose with the crowbar',
+                    when: [tag('force')],
+                    outcomes: [
+                        {
+                            chance: chance(0.45, [tag('clumsy'), -0.15], [v('aware'), -0.15]),
+                            text: 'The plate pops. Behind it, a dull green cylinder, warm as a hand. You lift it out and the ticking stops mid-beat. The hall is suddenly very cold.',
+                            fx: [give('dormant_core'), setF('w_machine_dead')],
+                            end: 'neutral',
+                        },
+                        { text: 'The plate bites down on the crowbar. Something enormous turns over inside the machine.', fx: [addV('aware', 3)] },
+                    ],
+                },
+                {
+                    id: 'leave',
+                    label: 'Leave it to its sleep',
+                    outcomes: [{ text: 'You back out of the hall on tiptoe, as you would from a sleeping dog.', end: 'neutral' }],
+                },
+            ],
+        },
+        panel: {
+            id: 'panel',
+            intro: 'The plates have folded back, revealing a hollow lined with cloth gone to dust: a hand-sized cog, a lens, and a dull green core still warm to look at.',
+            options: [
+                {
+                    id: 'cog',
+                    label: 'Take the cog',
+                    when: [fmax('w_machine_cog', 0)],
+                    once: true,
+                    outcomes: [{ text: 'The cog lifts out clean. Behind you the ticking continues, undisturbed.', fx: [give('brass_cog'), setF('w_machine_cog')] }],
+                },
+                {
+                    id: 'core',
+                    label: 'Lift out the core',
+                    outcomes: [
+                        {
+                            text: 'The core comes away in your hands, and the ticking stops mid-beat. The hall is suddenly very cold.',
+                            fx: [give('dormant_core'), setF('w_machine_dead')],
+                            end: 'neutral',
+                        },
+                    ],
+                },
+                {
+                    id: 'close',
+                    label: 'Close the panel and leave it sleeping',
+                    outcomes: [{ text: 'The plates fold shut with a satisfied click. The ticking never missed a beat.', end: 'success' }],
+                },
+            ],
+        },
+        dead: {
+            id: 'dead',
+            intro: 'The machine is a cold husk. Dust has already begun to settle on the opened plate. You can still hear, faintly, a ticking that is not there.',
+            options: [{ id: 'leave', label: 'Leave it', outcomes: [{ text: 'You leave the hall to its quiet.', end: 'neutral' }] }],
+        },
+    },
+    guards: [
+        {
+            when: [v('aware', 3), v('fed')],
+            outcomes: [{ text: 'It grumbles and rolls a lens at you, like an old dog being woken. But it knows you now, and it settles.', fx: [setV('aware', 1)] }],
+        },
+        {
+            when: [v('aware', 3)],
+            outcomes: [
+                {
+                    text: 'A plate snaps shut across your lamp and the glass splinters. Vents scream. You run, and the hall does not follow, but you hear it breathing for a long time.',
+                    fx: [swap('lamp', 'cracked_lamp')],
+                    end: 'setback',
+                    toCamp: true,
+                },
+            ],
+        },
+    ],
+};
+
+Object.assign(__exports, { sleepingMachine });
+};
+__defs["content/encounters/nest"] = function (__exports, __req) {
+const { addV, any, chance, codex, f, gain, give, item, setF, setV, tag, take, v } = __req("content/dsl");
+// Hidden rules:
+//  - the tenant comes back at dusk; each lingering act (bones, materials, tunnel, waiting) brings it closer
+//  - quiet, muffled characters slip away or watch unseen; clumsy ones do not
+//  - what you read, and in which order, decides what you understand (all three clues give the full picture)
+//  - the tenant eats Glimmerjaws: an offering of a tooth makes the Hollow safer; burning the nest makes an enemy
+const emptyNest = {
+    id: 'empty_nest',
+    title: 'The Empty Nest',
+    replay: 'always',
+    starts: [
+        { when: [f('w_nest_burned')], node: 'ash' },
+        {
+            when: [f('visits_empty_nest', 2)],
+            node: 'nest',
+            text: 'Fresh marks since your last visit. It has been back.',
+            fx: [setV('returning', 1), codex('tenant_sign')],
+        },
+        { node: 'nest', fx: [codex('tenant_sign')] },
+    ],
+    nodes: {
+        nest: {
+            id: 'nest',
+            intro: 'A bowl of matted fibre sits in the angle of two crags, big enough to lie down in, wide enough for something that does not lie down as you do. Bones are heaped at one side. Long scratches climb the walls. Nothing is in it.',
+            state: [
+                { when: [v('watching')], text: 'You are folded into the crevice, very still.' },
+                { when: [v('returning', 2)], text: 'Far off, in the tunnel behind the nest, claws are ticking on stone. Patient. Unhurried.' },
+            ],
+            options: [
+                {
+                    id: 'bedding',
+                    label: 'Part the matted bedding with your hands',
+                    once: true,
+                    outcomes: [
+                        {
+                            chance: chance(0.7, [tag('observant'), 0.2]),
+                            text: 'Warm at the core: it left within the day. The fibre is shed down, and woven through it, small bones, picked clean.',
+                            fx: [setV('c_bed', 1), addV('clues', 1)],
+                        },
+                        { text: 'Matted fibre and a smell of wet iron. You are not sure what you are looking at.', fx: [setV('c_bed', 1)] },
+                    ],
+                },
+                {
+                    id: 'claws',
+                    label: 'Read the scratches on the walls',
+                    once: true,
+                    outcomes: [
+                        {
+                            when: [tag('tracking')],
+                            text: 'They climb. Four toes, reaching high, and one dragging mark where a hind limb trails. It hunts from the ceiling and lets itself fall.',
+                            fx: [setV('c_claw', 1), addV('clues', 1)],
+                        },
+                        {
+                            chance: chance(0.6, [tag('observant'), 0.2]),
+                            text: 'Long, parallel gouges, higher than you can reach. It climbs, or it is very large. Possibly both.',
+                            fx: [setV('c_claw', 1), addV('clues', 1)],
+                        },
+                        { text: 'Scratches. Many, old and new, and no sense in them.' },
+                    ],
+                },
+                {
+                    id: 'bones',
+                    label: 'Sift through the bone pile',
+                    once: true,
+                    outcomes: [
+                        {
+                            text: 'Cave-fish, mostly. And in the middle, the snapped jaw of a Glimmerjaw, its teeth gone dull. Whatever lives here eats them.',
+                            fx: [setV('c_bone', 1), addV('clues', 1), addV('returning', 1)],
+                        },
+                    ],
+                },
+                {
+                    id: 'tunnel',
+                    label: 'Follow the drag marks to the tunnel mouth',
+                    once: true,
+                    outcomes: [
+                        {
+                            chance: chance(0.65, [tag('quiet'), 0.15], [tag('tracking'), 0.15]),
+                            text: 'Fresh droppings, glittering with crystal dust, and a cold draught. The tunnel runs toward the Hollow.',
+                            fx: [setV('c_track', 1), addV('clues', 1), addV('returning', 1)],
+                        },
+                        {
+                            text: 'Dark, and a sound at the far end that might be breathing. You decide it was not.',
+                            fx: [setV('c_track', 1), addV('returning', 1)],
+                        },
+                    ],
+                },
+                {
+                    id: 'fresh',
+                    label: 'Look closely at the fresh droppings',
+                    when: [f('visits_empty_nest', 2)],
+                    once: true,
+                    outcomes: [{ text: 'Still wet. It came back last night and will again at dusk.', fx: [addV('clues', 1)] }],
+                },
+                {
+                    id: 'down',
+                    label: 'Gather the soft down from the bedding',
+                    once: true,
+                    outcomes: [{ text: 'It is warm and astonishingly soft. You stuff a handful into your pack and it swallows every sound.', fx: [give('nest_down'), addV('returning', 1)] }],
+                },
+                {
+                    id: 'scale',
+                    label: 'Pry a shed scale from the wall',
+                    when: [any(tag('force'), tag('blade'))],
+                    once: true,
+                    outcomes: [
+                        {
+                            chance: chance(0.7, [tag('clumsy'), -0.2]),
+                            text: 'It comes away with a crack: a plate the size of a saucer, tough as horn.',
+                            fx: [give('shed_scale'), addV('returning', 1)],
+                        },
+                        { text: 'The tool rings off the stone like a struck bell, and the sound runs a long way into the tunnel.', fx: [addV('returning', 2)] },
+                    ],
+                },
+                {
+                    id: 'interpret',
+                    label: 'Piece together what lived here',
+                    when: [v('clues', 3)],
+                    once: true,
+                    outcomes: [
+                        {
+                            when: [v('c_bed'), v('c_claw'), v('c_bone')],
+                            text: 'It comes together like a drawn picture: a solitary ceiling hunter, a feeder on Glimmerjaws, returning to this bed at dusk. It is not hunting you. It does not know you exist. Not yet.',
+                            fx: [setF('k_tenant'), gain('reader_of_signs'), codex('the_tenant')],
+                        },
+                        { text: 'Large, patient, and a returner. You cannot say more than that, and you suspect you have missed something.', fx: [setF('k_tenant_partial')] },
+                    ],
+                },
+                {
+                    id: 'offer',
+                    label: 'Leave a Glimmerjaw tooth among the bones',
+                    when: [f('k_tenant'), item('glimmer_tooth')],
+                    outcomes: [
+                        {
+                            text: 'You set it among the bones the way you might leave bread for a stray. Somewhere in the stone, you feel something decide not to mind you.',
+                            fx: [take('glimmer_tooth'), setF('w_tenant_fed')],
+                            end: 'success',
+                        },
+                    ],
+                },
+                {
+                    id: 'burn',
+                    label: 'Burn the nest',
+                    when: [item('flare')],
+                    outcomes: [
+                        {
+                            text: 'The fibre catches with a sigh. Smoke funnels down the tunnel, and far away, something screams once.',
+                            fx: [take('flare'), setF('w_nest_burned'), setV('returning', 3)],
+                        },
+                    ],
+                },
+                {
+                    id: 'wait',
+                    label: 'Fold yourself into a crevice and wait for it',
+                    outcomes: [
+                        {
+                            when: [tag('spore_cough')],
+                            text: 'Time passes. A cough claws up your throat, and you smother it in your sleeve with your heart going like a hammer. The ticking in the tunnel does not change. You are fairly sure you got away with it.',
+                            fx: [setV('watching', 1), addV('returning', 2), setF('coughed')],
+                        },
+                        { text: 'Time passes, a great deal of it, and your knees go numb.', fx: [setV('watching', 1), addV('returning', 2)] },
+                    ],
+                },
+                {
+                    id: 'slip',
+                    label: 'Gather what you have learned and slip away',
+                    when: [v('clues')],
+                    outcomes: [
+                        { when: [f('k_tenant')], text: 'You leave quietly, and a little taller. You know whose house this is.', end: 'success' },
+                        { text: 'You leave quietly with half a story, which is the kind that keeps you awake.', end: 'neutral' },
+                    ],
+                },
+                {
+                    id: 'leave',
+                    label: 'Leave without touching anything',
+                    outcomes: [{ text: 'You back away from the nest, the way you would leave a stranger’s bedroom.', end: 'neutral' }],
+                },
+            ],
+        },
+        ash: {
+            id: 'ash',
+            intro: 'Blackened fibre and a smell of scorched hair. The tunnel is silent. Whatever lived here will not forgive this.',
+            options: [{ id: 'leave', label: 'Leave', outcomes: [{ text: 'You leave quickly.', end: 'neutral' }] }],
+        },
+    },
+    reactions: [
+        {
+            when: [v('returning', 3), v('watching')],
+            outcomes: [
+                {
+                    chance: chance(0.45, [tag('quiet'), 0.3], [tag('muffle'), 0.2], [tag('clumsy'), -0.2]),
+                    text: 'It comes down the tunnel like something poured. Pale. The size of a cart. Too many careful hands. It pauses to taste the Glimmerjaw jaw on the bone pile, then moves on, and never once looks your way. You do not breathe for a very long time.',
+                    fx: [setF('k_tenant_seen'), codex('the_tenant_seen')],
+                    end: 'success',
+                },
+                {
+                    text: 'A head the size of a door swings round to your crevice. You do not remember running, only the tunnel mouth, and the camp lights, and the sound behind you of something that has decided not to bother.',
+                    end: 'setback',
+                    toCamp: true,
+                },
+            ],
+        },
+        {
+            when: [v('returning', 3)],
+            outcomes: [
+                {
+                    chance: chance(0.4, [tag('quiet'), 0.3], [tag('muffle'), 0.2], [tag('clumsy'), -0.2]),
+                    text: 'You hear it in time, the tick of claws, and slip out through the back crack as it comes in the front. You never see it. You are not sorry.',
+                    end: 'neutral',
+                },
+                {
+                    text: 'It is in the tunnel mouth before you hear it. You drop what you are holding and run.',
+                    end: 'setback',
+                    toCamp: true,
+                },
+            ],
+        },
+    ],
+};
+
+Object.assign(__exports, { emptyNest });
+};
+__defs["content/index"] = function (__exports, __req) {
+const { CODEX } = __req("content/codex");
+const { breathingGarden } = __req("content/encounters/garden");
+const { glimmerjaw } = __req("content/encounters/glimmerjaw");
+const { silentLift } = __req("content/encounters/lift");
+const { sleepingMachine } = __req("content/encounters/machine");
+const { emptyNest } = __req("content/encounters/nest");
+const { ITEMS } = __req("content/items");
+const { MAP } = __req("content/map");
+const { TRAITS } = __req("content/traits");
+const { validateContent } = __req("content/validate");
+class ContentError extends Error {
+    problems;
+    constructor(problems) {
+        super(`Invalid game content:\n- ${problems.join('\n- ')}`);
+        this.problems = problems;
+    }
+}
+/** Every trait gets a codex entry, written from its own field note. */
+function traitEntries() {
+    return TRAITS.map((t) => ({ id: `trait_${t.id}`, category: 'trait', title: t.name, note: t.note }));
+}
+function buildContent() {
+    return {
+        items: Object.fromEntries(ITEMS.map((i) => [i.id, i])),
+        traits: Object.fromEntries(TRAITS.map((t) => [t.id, t])),
+        codex: Object.fromEntries([...CODEX, ...traitEntries()].map((c) => [c.id, c])),
+        encounters: Object.fromEntries([glimmerjaw, silentLift, breathingGarden, sleepingMachine, emptyNest].map((e) => [e.id, e])),
+        map: MAP,
+        startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
+        startingItems: [
+            { item: 'hatchet', qty: 1 },
+            { item: 'crowbar', qty: 1 },
+            { item: 'rope', qty: 1 },
+            { item: 'scarf', qty: 1 },
+            { item: 'lamp', qty: 1 },
+            { item: 'bell', qty: 2 },
+            { item: 'flare', qty: 1 },
+        ],
+    };
+}
+function loadContent() {
+    const content = buildContent();
+    const problems = validateContent(content);
+    if (problems.length)
+        throw new ContentError(problems);
+    return content;
+}
+
+Object.assign(__exports, { ContentError, buildContent, loadContent });
+};
+__defs["content/items"] = function (__exports, __req) {
+const ITEMS = [
+    { id: 'hatchet', name: 'Hatchet', description: 'Short, heavy, chipped brass at the head.', tags: ['blade'] },
+    { id: 'crowbar', name: 'Crowbar', description: 'Good for opening things that were meant to stay closed.', tags: ['force'] },
+    { id: 'rope', name: 'Rope', description: 'Thirty feet of waxed cord, knotted every arm’s length.', tags: ['climb'] },
+    { id: 'scarf', name: 'Wool scarf', description: 'Thick, a little damp. It has covered your face in worse places.', tags: ['cloth'] },
+    { id: 'lamp', name: 'Hand lamp', description: 'A steady, honest light in a brass cage.', tags: ['lamp'] },
+    { id: 'cracked_lamp', name: 'Cracked lamp', description: 'The glass is splintered and the light comes out sickly and low.', tags: ['lamp_dim'] },
+    { id: 'bell', name: 'Tin bell', description: 'Throw it far enough and it sounds like a person.', tags: ['noisemaker'] },
+    { id: 'flare', name: 'Flare', description: 'One struck match from a white, ferocious fire.', tags: ['flare'] },
+    { id: 'glimmer_shard', name: 'Glimmer shard', description: 'A crystal splinter that holds a little light of its own.', tags: ['glow'] },
+    { id: 'glimmer_tooth', name: 'Glimmerjaw tooth', description: 'Long, faintly luminous, still faintly warm.', tags: ['trophy'] },
+    { id: 'spore_pod', name: 'Spore pod', description: 'Soft as a plum, sweet-smelling, closed tight.', tags: ['spore'] },
+    { id: 'brass_cog', name: 'Brass cog', description: 'A hand-sized gear, bright where it was never exposed to the air.', tags: ['gears'] },
+    { id: 'dormant_core', name: 'Dormant core', description: 'A dull green cylinder. It is warm, and it hums when you are not paying attention.', tags: ['core'] },
+    { id: 'nest_down', name: 'Nest down', description: 'Pale, impossibly soft fibre. It swallows sound.', tags: ['muffle'] },
+    { id: 'shed_scale', name: 'Shed scale', description: 'A plate the size of a saucer, dark and tough as horn.', tags: ['tough'] },
+];
+
+Object.assign(__exports, { ITEMS });
+};
+__defs["content/map"] = function (__exports, __req) {
+const MAP = [
+    {
+        coord: { q: 0, r: 0 },
+        name: 'Lantern Camp',
+        description: 'A ring of rope lights and a cold stove. Home, for now. The dark beyond the lights hums faintly.',
+    },
+    {
+        coord: { q: 1, r: 0 },
+        name: 'The Breathing Garden',
+        description: 'A cavern of pale vines, shivering slowly. The air here tastes faintly of fruit.',
+        encounterId: 'breathing_garden',
+    },
+    {
+        coord: { q: 0, r: -1 },
+        name: 'Glimmerjaw Hollow',
+        description: 'Crystals line the walls, throwing back your lamplight in pieces. The air smells of wet stone and old bone.',
+        encounterId: 'glimmerjaw',
+    },
+    {
+        coord: { q: -1, r: 0 },
+        name: 'The Silent Shaft',
+        description: 'A landing at the edge of a dead shaft. The air does not move here.',
+        encounterId: 'silent_lift',
+    },
+    {
+        coord: { q: -1, r: 1 },
+        name: 'The Dormant Hall',
+        description: 'A long hall, and in it, something the size of a barn, ticking.',
+        encounterId: 'sleeping_machine',
+    },
+    {
+        coord: { q: 0, r: 1 },
+        name: 'The Ridge',
+        description: 'A rough shelf of rock above a drop. In its angle, a bowl of fibre.',
+        encounterId: 'empty_nest',
+    },
+    {
+        coord: { q: 1, r: -1 },
+        name: 'Crystal Run',
+        description: 'A quiet gallery of leaning crystals, humming softly in the dark. Nothing here but light and echo.',
+        find: { item: 'glimmer_shard', text: 'A loose shard of crystal has fallen across the path, and still holds some light. You pocket it.' },
+    },
+];
+
+Object.assign(__exports, { MAP });
+};
+__defs["content/traits"] = function (__exports, __req) {
+// Descriptions say how a trait feels. What it actually does is expressed only through `tags`,
+// which encounter rules respond to, and is never listed for the player.
+const TRAITS = [
+    {
+        id: 'soft_footed',
+        name: 'Soft-footed',
+        description: 'You have always walked as if the floor were listening.',
+        note: 'I move quietly. I never learned to; it is just how I am made.',
+        tags: ['quiet'],
+    },
+    {
+        id: 'tinkerer',
+        name: 'Tinkerer’s Hands',
+        description: 'Your fingers itch near anything with a gear in it.',
+        note: 'Machines make sense to me in a way people never have.',
+        tags: ['mechanical'],
+        evolves: [
+            {
+                with: 'hum_in_the_bones',
+                into: 'machine_whisperer',
+                text: 'The hum in your bones and the itch in your fingers find each other, and something settles. The old brass has started to feel like company.',
+            },
+        ],
+    },
+    {
+        id: 'keen_eyed',
+        name: 'Keen-eyed',
+        description: 'You notice what others walk past.',
+        note: 'Small things announce themselves to me: a displaced stone, a scuffed floor.',
+        tags: ['observant'],
+    },
+    {
+        id: 'lantern_eyed',
+        name: 'Lantern-eyed',
+        description: 'The dark has softened, and the bright things have grown sharper.',
+        note: 'Since the garden’s dew, my eyes drink in the dark. The lamp feels louder than it used to.',
+        tags: ['dark_sight', 'light_sensitive'],
+    },
+    {
+        id: 'reader_of_signs',
+        name: 'Reader of Signs',
+        description: 'Scratches, droppings, a displaced stone: they read like sentences now.',
+        note: 'After the nest, I cannot stop reading the ground. Every scuff is a sentence.',
+        tags: ['tracking', 'observant'],
+    },
+    {
+        id: 'hum_in_the_bones',
+        name: 'Hum in the Bones',
+        description: 'Something under your breastbone keeps time with distant machines. Sometimes it seems to be keeping time with you.',
+        note: 'The machine’s ticking got into me. I can feel old brass the way you feel someone staring.',
+        tags: ['resonant', 'hum'],
+    },
+    {
+        id: 'machine_whisperer',
+        name: 'Whisperer to Machines',
+        description: 'The old brass listens when you ask.',
+        note: 'My hands and the hum agree about things now. The machines seem to agree with both.',
+        tags: ['mechanical', 'resonant', 'hum', 'machine_trust'],
+    },
+    {
+        id: 'old_wound',
+        name: 'Old Wound',
+        description: 'It aches when the weather turns, which underground means always.',
+        note: 'I came away from that hurt, and favour it still. It will fade, I think, if I give it time.',
+        tags: ['clumsy'],
+        fadesAfter: 2,
+    },
+    {
+        id: 'spore_lung',
+        name: 'Spore-lung',
+        description: 'A tickle that comes and goes. You had stopped noticing it.',
+        note: 'There is garden-dust in my lungs. It tickles when I am trying hardest to be silent. I wonder what else it does.',
+        tags: ['spore_cough', 'spore_resist'],
+        revealWhen: [{ flag: 'coughed', min: 1 }],
+    },
+];
+
+Object.assign(__exports, { TRAITS });
+};
+__defs["content/validate"] = function (__exports, __req) {
+function validateContent(c) {
+    const p = [];
+    const cond = (x, where) => {
+        if ('trait' in x && !c.traits[x.trait])
+            p.push(`${where}: unknown trait "${x.trait}"`);
+        else if ('item' in x && !c.items[x.item])
+            p.push(`${where}: unknown item "${x.item}"`);
+        else if ('not' in x)
+            cond(x.not, where);
+        else if ('any' in x)
+            x.any.forEach((y) => cond(y, where));
+        else if (!('tag' in x) && !('flag' in x) && !('var' in x) && !('trait' in x) && !('item' in x))
+            p.push(`${where}: malformed condition`);
+    };
+    const conds = (xs, where) => xs?.forEach((x) => cond(x, where));
+    const effects = (xs, where) => {
+        for (const e of xs ?? []) {
+            if ((e.op === 'give' || e.op === 'take') && !c.items[e.item])
+                p.push(`${where}: unknown item "${e.item}"`);
+            if (e.op === 'swap' && (!c.items[e.from] || !c.items[e.to]))
+                p.push(`${where}: swap uses unknown item`);
+            if ((e.op === 'trait' || e.op === 'dropTrait' || e.op === 'reveal') && !c.traits[e.id])
+                p.push(`${where}: unknown trait "${e.id}"`);
+            if (e.op === 'codex' && !c.codex[e.id])
+                p.push(`${where}: unknown codex entry "${e.id}"`);
+        }
+    };
+    const outcomes = (list, d, where) => {
+        if (list.length === 0)
+            p.push(`${where}: no outcomes`);
+        list.forEach((o, i) => {
+            conds(o.when, where);
+            o.chance?.mods?.forEach((m) => cond(m.when, where));
+            effects(o.fx, where);
+            if (o.goto && !d.nodes[o.goto])
+                p.push(`${where}: goes to unknown node "${o.goto}"`);
+            if (!o.text)
+                p.push(`${where}: outcome ${i} has no text`);
+            if (o.chance && (o.chance.base < 0 || o.chance.base > 1))
+                p.push(`${where}: chance base out of range`);
+        });
+        const last = list[list.length - 1];
+        if (last && (last.when || last.chance))
+            p.push(`${where}: last outcome must be unconditional`);
+    };
+    const reactions = (rs, d, where, needsFallback) => {
+        rs?.forEach((r, i) => {
+            conds(r.when, `${where}[${i}]`);
+            if (needsFallback)
+                outcomes(r.outcomes, d, `${where}[${i}]`);
+        });
+    };
+    for (const [k, t] of Object.entries(c.traits)) {
+        if (t.id !== k)
+            p.push(`trait "${k}" has mismatched id`);
+        if (!t.name || !t.description || !t.note)
+            p.push(`trait "${k}" needs name, description and note`);
+        for (const e of t.evolves ?? [])
+            if (!c.traits[e.with] || !c.traits[e.into])
+                p.push(`trait "${k}" evolves via unknown trait`);
+        conds(t.revealWhen, `trait "${k}"`);
+        if (!c.codex[`trait_${k}`])
+            p.push(`trait "${k}" has no codex entry`);
+    }
+    for (const [k, i] of Object.entries(c.items))
+        if (i.id !== k)
+            p.push(`item "${k}" has mismatched id`);
+    for (const [k, e] of Object.entries(c.codex))
+        if (e.id !== k || !e.note)
+            p.push(`codex "${k}" is malformed`);
+    for (const t of c.startingTraits)
+        if (!c.traits[t])
+            p.push(`unknown starting trait "${t}"`);
+    for (const s of c.startingItems)
+        if (!c.items[s.item])
+            p.push(`unknown starting item "${s.item}"`);
+    for (const [k, d] of Object.entries(c.encounters)) {
+        if (d.id !== k)
+            p.push(`encounter "${k}" has mismatched id`);
+        if (d.starts.length === 0)
+            p.push(`encounter "${k}" has no starts`);
+        else if (d.starts[d.starts.length - 1].when)
+            p.push(`encounter "${k}": last start must be unconditional`);
+        for (const s of d.starts) {
+            if (!d.nodes[s.node])
+                p.push(`encounter "${k}": start uses unknown node "${s.node}"`);
+            conds(s.when, `encounter "${k}" start`);
+            effects(s.fx, `encounter "${k}" start`);
+        }
+        for (const [nid, n] of Object.entries(d.nodes)) {
+            if (n.id !== nid)
+                p.push(`encounter "${k}": node "${nid}" has mismatched id`);
+            if (n.options.length === 0)
+                p.push(`encounter "${k}": node "${nid}" has no options`);
+            const seen = new Set();
+            for (const o of n.options) {
+                const where = `encounter "${k}" / ${nid} / ${o.id}`;
+                if (seen.has(o.id))
+                    p.push(`${where}: duplicate option id`);
+                seen.add(o.id);
+                conds(o.when, where);
+                outcomes(o.outcomes, d, where);
+            }
+            n.state?.forEach((s) => conds(s.when, `encounter "${k}" / ${nid} state`));
+        }
+        reactions(d.guards, d, `encounter "${k}" guards`, true);
+        reactions(d.reactions, d, `encounter "${k}" reactions`, true);
+        effects(d.endOfRound, `encounter "${k}" endOfRound`);
+    }
+    for (const h of c.map) {
+        if (h.encounterId && !c.encounters[h.encounterId])
+            p.push(`hex "${h.name}" uses unknown encounter "${h.encounterId}"`);
+        if (h.find && !c.items[h.find.item])
+            p.push(`hex "${h.name}" finds unknown item`);
+    }
+    return p;
+}
+
+Object.assign(__exports, { validateContent });
+};
+__defs["engine/conditions"] = function (__exports, __req) {
+function itemCount(character, itemId) {
+    return character.inventory.find((s) => s.itemId === itemId)?.quantity ?? 0;
+}
+/** Hidden capabilities: the union of tags from every trait held and every item carried. */
+function characterTags(character, content) {
+    const tags = new Set();
+    for (const t of character.traits)
+        for (const tag of content.traits[t.id]?.tags ?? [])
+            tags.add(tag);
+    for (const s of character.inventory)
+        for (const tag of content.items[s.itemId]?.tags ?? [])
+            tags.add(tag);
+    return tags;
+}
+const within = (value, min, max, defaultMin = 1) => value >= (min ?? defaultMin) && value <= (max ?? Infinity);
+function check(cond, ctx) {
+    if ('tag' in cond)
+        return characterTags(ctx.state.character, ctx.content).has(cond.tag);
+    if ('trait' in cond)
+        return ctx.state.character.traits.some((t) => t.id === cond.trait);
+    if ('item' in cond)
+        return itemCount(ctx.state.character, cond.item) > 0;
+    if ('flag' in cond)
+        return within(ctx.state.flags[cond.flag] ?? 0, cond.min, cond.max);
+    if ('var' in cond)
+        return within(ctx.vars[cond.var] ?? 0, cond.min, cond.max);
+    if ('not' in cond)
+        return !check(cond.not, ctx);
+    return cond.any.some((c) => check(c, ctx));
+}
+function allHold(conds, ctx) {
+    return (conds ?? []).every((c) => check(c, ctx));
+}
+/** Probability in [0.05, 0.95]; nothing is ever certain or impossible. */
+function probability(chance, ctx) {
+    let p = chance.base;
+    for (const m of chance.mods ?? [])
+        if (check(m.when, ctx))
+            p += m.add;
+    return Math.min(0.95, Math.max(0.05, p));
+}
+
+Object.assign(__exports, { itemCount, characterTags, check, allHold, probability });
+};
+__defs["engine/effects"] = function (__exports, __req) {
+// Applying effects. These mutate the working copy of the state that the caller owns.
+const { itemCount, allHold } = __req("engine/conditions");
+function evalCtx(w) {
+    return { state: w.state, content: w.content, vars: w.enc?.vars ?? {} };
+}
+const clamp0 = (n) => Math.max(0, n);
+function giveItem(w, itemId, qty = 1) {
+    const stack = w.state.character.inventory.find((s) => s.itemId === itemId);
+    if (stack)
+        stack.quantity += qty;
+    else
+        w.state.character.inventory.push({ itemId, quantity: qty });
+    if (w.enc && !w.enc.report.items.includes(itemId))
+        w.enc.report.items.push(itemId);
+}
+function takeItem(w, itemId, qty = 1) {
+    const inv = w.state.character.inventory;
+    const stack = inv.find((s) => s.itemId === itemId);
+    if (!stack)
+        return;
+    stack.quantity -= qty;
+    if (stack.quantity <= 0)
+        inv.splice(inv.indexOf(stack), 1);
+}
+function addCodex(w, id) {
+    if (!w.content.codex[id] || w.state.codex.includes(id))
+        return;
+    w.state.codex.push(id);
+    w.enc?.report.codex.push(id);
+}
+function noteTrait(w, id) {
+    addCodex(w, `trait_${id}`);
+    if (w.enc && !w.enc.report.traits.includes(id))
+        w.enc.report.traits.push(id);
+}
+function addTrait(w, id, origin) {
+    const def = w.content.traits[id];
+    if (!def || w.state.character.traits.some((t) => t.id === id))
+        return;
+    const revealed = !(def.revealWhen && def.revealWhen.length > 0);
+    w.state.character.traits.push({ id, origin, revealed, age: 0 });
+    if (revealed)
+        noteTrait(w, id);
+    evolveTraits(w);
+}
+function revealTrait(w, id) {
+    const t = w.state.character.traits.find((x) => x.id === id);
+    if (!t || t.revealed)
+        return;
+    t.revealed = true;
+    noteTrait(w, id);
+}
+function removeTrait(w, id) {
+    w.state.character.traits = w.state.character.traits.filter((t) => t.id !== id);
+}
+/** Two traits that interact turn into a third. */
+function evolveTraits(w) {
+    for (const t of [...w.state.character.traits]) {
+        for (const e of w.content.traits[t.id]?.evolves ?? []) {
+            if (!w.state.character.traits.some((x) => x.id === e.with) || !w.state.character.traits.some((x) => x.id === t.id))
+                continue;
+            removeTrait(w, t.id);
+            removeTrait(w, e.with);
+            addTrait(w, e.into, 'acquired');
+            w.enc?.log.push({ kind: 'result', text: e.text });
+            return;
+        }
+    }
+}
+/** Hidden traits come to light when their discovery conditions hold. */
+function checkReveals(w) {
+    for (const t of w.state.character.traits) {
+        if (t.revealed)
+            continue;
+        const def = w.content.traits[t.id];
+        if (def?.revealWhen && allHold(def.revealWhen, evalCtx(w)))
+            revealTrait(w, t.id);
+    }
+}
+function applyEffects(w, effects) {
+    for (const e of effects ?? []) {
+        switch (e.op) {
+            case 'var': {
+                if (!w.enc)
+                    break;
+                let v = w.enc.vars[e.name] ?? 0;
+                if (e.set !== undefined)
+                    v = e.set;
+                if (e.add !== undefined)
+                    v += e.add;
+                if (e.mod !== undefined)
+                    v = v % e.mod;
+                w.enc.vars[e.name] = clamp0(v);
+                break;
+            }
+            case 'flag': {
+                let v = w.state.flags[e.name] ?? 0;
+                if (e.set !== undefined)
+                    v = e.set;
+                if (e.add !== undefined)
+                    v += e.add;
+                w.state.flags[e.name] = clamp0(v);
+                break;
+            }
+            case 'give':
+                giveItem(w, e.item, e.qty);
+                break;
+            case 'take':
+                takeItem(w, e.item, e.qty);
+                break;
+            case 'swap':
+                if (itemCount(w.state.character, e.from) > 0) {
+                    takeItem(w, e.from);
+                    giveItem(w, e.to);
+                }
+                break;
+            case 'trait':
+                addTrait(w, e.id, e.origin);
+                break;
+            case 'dropTrait':
+                removeTrait(w, e.id);
+                break;
+            case 'reveal':
+                revealTrait(w, e.id);
+                break;
+            case 'codex':
+                addCodex(w, e.id);
+                break;
+            case 'revealMap':
+                w.state.mapRevealed = true;
+                break;
+        }
+    }
+}
+
+Object.assign(__exports, { evalCtx, giveItem, takeItem, addCodex, addTrait, revealTrait, removeTrait, evolveTraits, checkReveals, applyEffects });
+};
+__defs["engine/game"] = function (__exports, __req) {
+// Run-level operations: starting an expedition, moving, entering scenes.
+const { createEncounter, HOME } = __req("engine/scene");
+const { addTrait, giveItem } = __req("engine/effects");
+const { hexKey, isAdjacent } = __req("engine/hex");
+const SAVE_VERSION = 2;
+function hexAt(content, c) {
+    return content.map.find((h) => h.coord.q === c.q && h.coord.r === c.r);
+}
+/** `codex` carries discoveries over from earlier expeditions. */
+function newGame(seed, startingTrait, content, codex = []) {
+    if (!content.startingTraits.includes(startingTrait))
+        throw new Error(`"${startingTrait}" is not a starting trait`);
+    const state = {
+        version: SAVE_VERSION,
+        rngState: seed >>> 0,
+        character: { name: 'Tamsin Vale', traits: [], inventory: [] },
+        position: { ...HOME },
+        visited: [hexKey(HOME)],
+        mapRevealed: false,
+        flags: {},
+        encounter: null,
+        codex: [...codex],
+        note: '',
+    };
+    const w = { state, content, enc: null };
+    for (const s of content.startingItems)
+        giveItem(w, s.item, s.qty);
+    addTrait(w, startingTrait, 'selected');
+    return state;
+}
+/** Whether the scene at the current hex can be (re)entered. */
+function sceneAvailable(state, content) {
+    const hex = hexAt(content, state.position);
+    const d = hex?.encounterId ? content.encounters[hex.encounterId] : undefined;
+    if (!d || state.encounter)
+        return false;
+    if (d.replay === 'always')
+        return true;
+    if (d.replay === 'until_success')
+        return !(state.flags[`done_${d.id}`] ?? 0);
+    return !(state.flags[`visits_${d.id}`] ?? 0);
+}
+function beginScene(state, content) {
+    const hex = hexAt(content, state.position);
+    if (!hex?.encounterId || !sceneAvailable(state, content))
+        return { ok: false, state, error: 'There is nothing more to do here.' };
+    return { ok: true, state: createEncounter({ ...state, note: '' }, hex.encounterId, content) };
+}
+function moveTo(state, target, content) {
+    if (state.encounter)
+        return { ok: false, state, error: 'You cannot leave while the situation is unresolved.' };
+    const hex = hexAt(content, target);
+    if (!hex)
+        return { ok: false, state, error: 'There is nothing in that direction but solid rock.' };
+    if (!isAdjacent(state.position, target))
+        return { ok: false, state, error: 'That is too far to walk in one go.' };
+    const next = structuredClone(state);
+    next.position = { ...target };
+    next.note = '';
+    const key = hexKey(target);
+    const first = !next.visited.includes(key);
+    if (first)
+        next.visited.push(key);
+    if (hex.encounterId) {
+        if (first && sceneAvailable(next, content))
+            return { ok: true, state: createEncounter(next, hex.encounterId, content) };
+        return { ok: true, state: next };
+    }
+    if (first && hex.find) {
+        giveItem({ state: next, content, enc: null }, hex.find.item);
+        next.note = hex.find.text;
+    }
+    return { ok: true, state: next };
+}
+
+Object.assign(__exports, { SAVE_VERSION, hexAt, newGame, sceneAvailable, beginScene, moveTo });
+};
+__defs["engine/hex"] = function (__exports, __req) {
+const DIRECTIONS = [
+    { q: 1, r: 0 },
+    { q: 1, r: -1 },
+    { q: 0, r: -1 },
+    { q: -1, r: 0 },
+    { q: -1, r: 1 },
+    { q: 0, r: 1 },
+];
+const DIRECTION_NAMES = ['east', 'northeast', 'northwest', 'west', 'southwest', 'southeast'];
+function hexKey(c) {
+    return `${c.q},${c.r}`;
+}
+function neighbours(c) {
+    return DIRECTIONS.map((d) => ({ q: c.q + d.q, r: c.r + d.r }));
+}
+function isAdjacent(a, b) {
+    return neighbours(a).some((n) => n.q === b.q && n.r === b.r);
+}
+/** Compass name for an adjacent hex on the pointy-top layout used by the map. */
+function directionName(from, to) {
+    const i = DIRECTIONS.findIndex((d) => d.q === to.q - from.q && d.r === to.r - from.r);
+    return DIRECTION_NAMES[i] ?? 'onward';
+}
+
+Object.assign(__exports, { hexKey, neighbours, isAdjacent, directionName });
+};
+__defs["engine/persistence"] = function (__exports, __req) {
+// Serialization. No storage access here: the caller decides where the string goes.
+const { SAVE_VERSION } = __req("engine/game");
+class SaveError extends Error {
+}
+function serializeGame(state) {
+    return JSON.stringify({ version: SAVE_VERSION, state });
+}
+const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+function deserializeGame(json, content) {
+    let parsed;
+    try {
+        parsed = JSON.parse(json);
+    }
+    catch {
+        throw new SaveError('Save data is not valid JSON.');
+    }
+    if (!isObj(parsed) || parsed.version !== SAVE_VERSION)
+        throw new SaveError('Unsupported save version.');
+    const s = parsed.state;
+    if (!isObj(s) || typeof s.rngState !== 'number' || !isObj(s.character) || !isObj(s.position) || !isObj(s.flags) || !Array.isArray(s.codex)) {
+        throw new SaveError('Save data is malformed.');
+    }
+    const state = s;
+    for (const t of state.character.traits)
+        if (!content.traits[t.id])
+            throw new SaveError(`Unknown trait "${t.id}".`);
+    for (const i of state.character.inventory)
+        if (!content.items[i.itemId] || !(i.quantity > 0))
+            throw new SaveError(`Invalid item "${i.itemId}".`);
+    for (const c of state.codex)
+        if (!content.codex[c])
+            throw new SaveError(`Unknown codex entry "${c}".`);
+    if (!content.map.some((h) => h.coord.q === state.position.q && h.coord.r === state.position.r))
+        throw new SaveError('Position is outside the map.');
+    const enc = state.encounter;
+    if (enc) {
+        const d = content.encounters[enc.defId];
+        if (!d || !d.nodes[enc.nodeId])
+            throw new SaveError('Encounter references unknown content.');
+    }
+    return { ...state, version: SAVE_VERSION };
+}
+
+Object.assign(__exports, { SaveError, serializeGame, deserializeGame });
+};
+__defs["engine/rng"] = function (__exports, __req) {
+// Injectable, seedable random number generator (mulberry32).
+// Its whole state is one 32-bit number so it can live inside saved game state.
+function createRng(seed) {
+    let s = seed >>> 0;
+    return {
+        next() {
+            s = (s + 0x6d2b79f5) >>> 0;
+            let t = s;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        },
+        getState() {
+            return s;
+        },
+    };
+}
+/** True with the given probability (clamped to [0.02, 0.98] so nothing is certain). */
+function chance(rng, probability) {
+    const p = Math.min(0.98, Math.max(0.02, probability));
+    return rng.next() < p;
+}
+/** Integer in [min, max] inclusive. */
+function randInt(rng, min, max) {
+    return min + Math.floor(rng.next() * (max - min + 1));
+}
+/** Test helper: an RNG that returns the given values in order, then repeats the last. */
+function scriptedRng(values) {
+    let i = 0;
+    return {
+        next() {
+            const v = values[Math.min(i, values.length - 1)] ?? 0;
+            i++;
+            return v;
+        },
+        getState() {
+            return i;
+        },
+    };
+}
+
+Object.assign(__exports, { createRng, chance, randInt, scriptedRng });
+};
+__defs["engine/scene"] = function (__exports, __req) {
+// The encounter engine. One generic machine runs every encounter from data:
+// option -> outcome -> guards -> world reaction -> guards -> end-of-round -> next node.
+const { allHold, probability } = __req("engine/conditions");
+const { applyEffects, checkReveals, evalCtx } = __req("engine/effects");
+const { createRng } = __req("engine/rng");
+const HOME = { q: 0, r: 0 };
+class SceneError extends Error {
+}
+function def(content, enc) {
+    const d = content.encounters[enc.defId];
+    if (!d)
+        throw new SceneError(`Unknown encounter "${enc.defId}"`);
+    return d;
+}
+function enterNode(w, nodeId) {
+    const enc = w.enc;
+    const node = def(w.content, enc).nodes[nodeId];
+    if (!node)
+        throw new SceneError(`Unknown node "${nodeId}"`);
+    enc.nodeId = nodeId;
+    enc.log.push({ kind: 'scene', text: node.intro });
+}
+/** Older traits that are meant to fade do so as new encounters begin. */
+function ageTraits(w) {
+    const faded = [];
+    for (const t of w.state.character.traits)
+        t.age += 1;
+    w.state.character.traits = w.state.character.traits.filter((t) => {
+        const limit = w.content.traits[t.id]?.fadesAfter;
+        if (limit !== undefined && t.age >= limit) {
+            faded.push(t.id);
+            return false;
+        }
+        return true;
+    });
+    return faded;
+}
+function createEncounter(state, defId, content) {
+    const d = content.encounters[defId];
+    if (!d)
+        throw new SceneError(`Unknown encounter "${defId}"`);
+    const next = structuredClone(state);
+    const enc = {
+        defId,
+        nodeId: '',
+        vars: { ...(d.startVars ?? {}) },
+        used: [],
+        log: [],
+        report: { codex: [], items: [], traits: [] },
+        ended: null,
+    };
+    next.encounter = enc;
+    const w = { state: next, content, enc };
+    next.flags[`visits_${defId}`] = (next.flags[`visits_${defId}`] ?? 0) + 1;
+    for (const id of ageTraits(w)) {
+        enc.log.push({ kind: 'scene', text: content.traits[id]?.note ? `Something old in you has quietened: ${content.traits[id].name.toLowerCase()}.` : '' });
+    }
+    enc.log = enc.log.filter((l) => l.text);
+    const start = d.starts.find((s) => allHold(s.when, evalCtx(w)));
+    if (!start)
+        throw new SceneError(`Encounter "${defId}" has no valid start`);
+    applyEffects(w, start.fx);
+    if (start.text)
+        enc.log.push({ kind: 'scene', text: start.text });
+    enterNode(w, start.node);
+    checkReveals(w);
+    return next;
+}
+function availableOptions(state, content) {
+    const enc = state.encounter;
+    if (!enc || enc.ended)
+        return [];
+    const node = def(content, enc).nodes[enc.nodeId];
+    if (!node)
+        return [];
+    const w = { state, content, enc };
+    return node.options.filter((o) => !(o.once && enc.used.includes(o.id)) && allHold(o.when, evalCtx(w)));
+}
+/** Lines describing how things stand right now. */
+function situation(state, content) {
+    const enc = state.encounter;
+    if (!enc || enc.ended)
+        return [];
+    const node = def(content, enc).nodes[enc.nodeId];
+    const w = { state, content, enc };
+    return (node?.state ?? []).filter((v) => allHold(v.when, evalCtx(w))).map((v) => v.text);
+}
+function pick(outcomes, w, rng) {
+    for (const o of outcomes) {
+        if (!allHold(o.when, evalCtx(w)))
+            continue;
+        if (o.chance && !(rng.next() < probability(o.chance, evalCtx(w))))
+            continue;
+        return o;
+    }
+    throw new SceneError('No outcome applied; content must end each list with an unconditional outcome.');
+}
+function run(w, o, step) {
+    const enc = w.enc;
+    if (o.text)
+        enc.log.push({ kind: 'result', text: o.text });
+    applyEffects(w, o.fx);
+    if (o.goto)
+        step.goto = o.goto;
+    if (o.end) {
+        enc.ended = o.end;
+        if (o.toCamp)
+            w.state.position = { ...HOME };
+    }
+}
+function firstReaction(list, w) {
+    return (list ?? []).find((r) => allHold(r.when, evalCtx(w)));
+}
+function resolve(list, w, rng, step) {
+    const r = firstReaction(list, w);
+    if (r)
+        run(w, pick(r.outcomes, w, rng), step);
+}
+function choose(state, optionId, content, rngOverride) {
+    const option = availableOptions(state, content).find((o) => o.id === optionId);
+    if (!state.encounter || !option)
+        return { ok: false, state, error: 'That is not something you can try right now.' };
+    const next = structuredClone(state);
+    const enc = next.encounter;
+    const d = def(content, enc);
+    const rng = rngOverride ?? createRng(next.rngState);
+    const w = { state: next, content, enc };
+    const step = {};
+    enc.log.push({ kind: 'you', text: option.label });
+    run(w, pick(option.outcomes, w, rng), step);
+    if (option.once)
+        enc.used.push(option.id);
+    if (!enc.ended)
+        resolve(d.guards, w, rng, step);
+    if (!enc.ended && !step.goto) {
+        resolve(d.reactions, w, rng, step);
+        if (!enc.ended)
+            resolve(d.guards, w, rng, step);
+    }
+    if (!enc.ended && !step.goto)
+        applyEffects(w, d.endOfRound);
+    if (!enc.ended && step.goto)
+        enterNode(w, step.goto);
+    checkReveals(w);
+    if (enc.ended === 'success')
+        next.flags[`done_${enc.defId}`] = 1;
+    next.rngState = rng.getState();
+    return { ok: true, state: next };
+}
+/** Close a finished encounter and return to exploration. */
+function leaveEncounter(state) {
+    if (!state.encounter?.ended)
+        return state;
+    return { ...structuredClone(state), encounter: null };
+}
+
+Object.assign(__exports, { HOME, SceneError, createEncounter, availableOptions, situation, choose, leaveEncounter });
+};
+__defs["engine/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["ui/main"] = function (__exports, __req) {
+// Presentation only. Renders GameState as a field journal and forwards choices to the engine.
+// It never decides whether anything succeeds and shows no numbers, bars or probabilities.
+const { loadContent } = __req("content/index");
+const { directionName, hexKey, neighbours } = __req("engine/hex");
+const { beginScene, hexAt, moveTo, newGame, sceneAvailable } = __req("engine/game");
+const { deserializeGame, serializeGame } = __req("engine/persistence");
+const { availableOptions, choose, leaveEncounter, situation } = __req("engine/scene");
+const SAVE_KEY = 'underdeep.save.v2';
+const CODEX_KEY = 'underdeep.codex.v2';
+const content = loadContent();
+const root = document.getElementById('app');
+let state = loadSave();
+let panel = 'none';
+let message = '';
+let confirmNew = false;
+// ---- storage (every call guarded; storage can be blocked) -------------------------------------
+function loadSave() {
+    try {
+        const s = localStorage.getItem(SAVE_KEY);
+        if (s)
+            return deserializeGame(s, content);
+    }
+    catch {
+        /* fall through to a fresh start */
+    }
+    return null;
+}
+function savedCodex() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(CODEX_KEY) ?? '[]');
+        return Array.isArray(raw) ? raw.filter((id) => typeof id === 'string' && id in content.codex) : [];
+    }
+    catch {
+        return [];
+    }
+}
+function persist() {
+    if (!state)
+        return;
+    try {
+        localStorage.setItem(SAVE_KEY, serializeGame(state));
+        localStorage.setItem(CODEX_KEY, JSON.stringify(state.codex));
+    }
+    catch {
+        /* the game still works without storage */
+    }
+}
+function h(tag, attrs = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs))
+        el.setAttribute(k, v);
+    for (const c of children)
+        if (c)
+            el.append(c);
+    return el;
+}
+function button(cls, onClick, ...children) {
+    const b = h('button', { type: 'button', class: cls }, ...children);
+    b.addEventListener('click', onClick);
+    return b;
+}
+const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
+const count = (n) => WORDS[n] ?? 'several';
+const itemName = (id) => content.items[id]?.name ?? id;
+const traitName = (id) => content.traits[id]?.name ?? id;
+// ---- actions -----------------------------------------------------------------------------------
+function commit(next, scrollToNew = false) {
+    state = next;
+    message = '';
+    confirmNew = false;
+    persist();
+    render(scrollToNew);
+}
+function apply(r, scrollToNew = false) {
+    if (r.ok)
+        commit(r.state, scrollToNew);
+    else {
+        message = r.error;
+        render();
+    }
+}
+function startExpedition(traitId) {
+    panel = 'none';
+    commit(newGame(Date.now() >>> 0, traitId, content, state?.codex ?? savedCodex()));
+}
+function pressNew() {
+    // confirm() is unavailable in some hosts, so confirmation is built into the page.
+    if (!confirmNew) {
+        confirmNew = true;
+        message = 'Tap "New" again to close this journal and begin another. Your field notes are kept.';
+        render();
+        return;
+    }
+    panel = 'none';
+    const codex = state?.codex ?? savedCodex();
+    state = null;
+    confirmNew = false;
+    message = '';
+    try {
+        localStorage.setItem(CODEX_KEY, JSON.stringify(codex));
+        localStorage.removeItem(SAVE_KEY);
+    }
+    catch {
+        /* ignore */
+    }
+    render();
+}
+function togglePanel(p) {
+    panel = panel === p ? 'none' : p;
+    confirmNew = false;
+    message = '';
+    render();
+}
+// ---- rendering -----------------------------------------------------------------------------------
+function render(scrollToNew = false) {
+    const parts = [renderHeader()];
+    if (message)
+        parts.push(h('p', { class: 'message', role: 'status' }, message));
+    if (!state)
+        parts.push(renderStart());
+    else {
+        if (panel === 'self')
+            parts.push(renderSelf(state));
+        else if (panel === 'journal')
+            parts.push(renderJournal(state));
+        else
+            parts.push(state.encounter ? renderEncounter(state) : renderExploration(state));
+    }
+    root.replaceChildren(...parts.filter((p) => Boolean(p)));
+    if (scrollToNew) {
+        const first = root.querySelector('[data-new]');
+        if (first)
+            first.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+}
+function renderHeader() {
+    const where = state ? hexAt(content, state.position)?.name ?? '' : 'A field journal';
+    return h('header', { class: 'top' }, h('div', {}, h('h1', {}, 'Underdeep'), h('div', { class: 'where' }, where)), state
+        ? h('nav', { class: 'menu' }, button(panel === 'self' ? 'tab on' : 'tab', () => togglePanel('self'), 'You'), button(panel === 'journal' ? 'tab on' : 'tab', () => togglePanel('journal'), 'Journal'), button('tab', pressNew, 'New'))
+        : null);
+}
+function renderStart() {
+    const wrap = h('div', {});
+    const known = savedCodex().length;
+    wrap.append(h('section', { class: 'page' }, h('p', { class: 'prose' }, 'Below the last lantern the world keeps going. Nobody maps it. Nobody comes back and agrees about it. You have a lamp, a coil of rope, a short list of things you do not know, and a blank journal.'), known ? h('p', { class: 'faint' }, 'Your earlier field notes are still in the back of the journal.') : null, h('h2', { class: 'ask' }, 'What are you, when you set out?')));
+    for (const id of content.startingTraits) {
+        const t = content.traits[id];
+        wrap.append(button('choice', () => startExpedition(id), h('span', { class: 'label' }, t.name), h('span', { class: 'desc' }, t.description)));
+    }
+    return wrap;
+}
+function renderExploration(s) {
+    const hex = hexAt(content, s.position);
+    const wrap = h('div', {});
+    wrap.append(h('section', { class: 'page' }, h('div', { class: 'eyebrow' }, 'You are at'), h('h2', {}, hex.name), h('p', { class: 'prose' }, hex.description), s.note ? h('p', { class: 'prose note' }, s.note) : null, sceneAvailable(s, content) && hex.encounterId
+        ? button('choice', () => apply(beginScene(s, content), true), h('span', { class: 'label' }, content.encounters[hex.encounterId].title), h('span', { class: 'desc' }, 'Look closer.'))
+        : null), h('section', { class: 'page' }, renderMap(s), renderTravel(s)));
+    return wrap;
+}
+const SQRT3 = Math.sqrt(3);
+const center = (q, r, size) => [size * SQRT3 * (q + r / 2), size * 1.5 * r];
+function hexPoints(cx, cy, size) {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 180) * (60 * i - 30);
+        pts.push(`${(cx + size * Math.cos(a)).toFixed(1)},${(cy + size * Math.sin(a)).toFixed(1)}`);
+    }
+    return pts.join(' ');
+}
+function knownHex(s, hex) {
+    return s.mapRevealed || s.visited.includes(hexKey(hex.coord));
+}
+function renderMap(s) {
+    const size = 40;
+    const ns = 'http://www.w3.org/2000/svg';
+    const centers = content.map.map((hx) => center(hx.coord.q, hx.coord.r, size));
+    const xs = centers.map((c) => c[0]);
+    const ys = centers.map((c) => c[1]);
+    const pad = size + 6;
+    const minX = Math.min(...xs) - pad;
+    const minY = Math.min(...ys) - pad;
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `${minX} ${minY} ${Math.max(...xs) + pad - minX} ${Math.max(...ys) + pad - minY}`);
+    svg.setAttribute('class', 'map');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Sketch map of nearby places');
+    const adjacent = new Set(neighbours(s.position).map(hexKey));
+    content.map.forEach((hx, i) => {
+        const [cx, cy] = centers[i];
+        const here = hexKey(hx.coord) === hexKey(s.position);
+        const known = knownHex(s, hx);
+        const go = adjacent.has(hexKey(hx.coord));
+        const poly = document.createElementNS(ns, 'polygon');
+        poly.setAttribute('class', ['hex', here ? 'here' : '', known ? '' : 'unknown', go ? 'go' : ''].filter(Boolean).join(' '));
+        poly.setAttribute('points', hexPoints(cx, cy, size - 2));
+        if (go)
+            poly.addEventListener('click', () => apply(moveTo(s, hx.coord, content), true));
+        const text = document.createElementNS(ns, 'text');
+        text.setAttribute('x', String(cx));
+        text.setAttribute('y', String(cy + 4));
+        text.textContent = known ? hx.name.replace(/^The /, '').split(' ')[0] : '?';
+        svg.append(poly, text);
+    });
+    return svg;
+}
+function renderTravel(s) {
+    const box = h('div', { class: 'travel' });
+    for (const n of neighbours(s.position)) {
+        const hx = hexAt(content, n);
+        if (!hx)
+            continue;
+        const dir = directionName(s.position, n);
+        const known = knownHex(s, hx);
+        box.append(button('choice', () => apply(moveTo(s, n, content), true), h('span', { class: 'label' }, known ? `Go ${dir}: ${hx.name}` : `Explore ${dir}`), h('span', { class: 'desc' }, known ? 'A place you know of.' : 'An unexplored passage.')));
+    }
+    return box;
+}
+function renderEncounter(s) {
+    const enc = s.encounter;
+    const def = content.encounters[enc.defId];
+    const wrap = h('div', {});
+    const page = h('section', { class: 'page' }, h('div', { class: 'eyebrow' }, def.title));
+    // Mark where the newest writing begins, so the page can scroll to it.
+    let newStart = enc.log.length - 1;
+    while (newStart > 0 && enc.log[newStart].kind !== 'you')
+        newStart--;
+    if (enc.log.length <= 2 || enc.log[newStart].kind !== 'you')
+        newStart = Math.max(0, enc.log.length - 1);
+    enc.log.forEach((e, i) => {
+        const cls = e.kind === 'you' ? 'entry you' : e.kind === 'scene' ? 'entry prose' : 'entry prose result';
+        const el = h('p', { class: i < newStart ? `${cls} old` : cls }, e.text);
+        if (i === newStart)
+            el.setAttribute('data-new', '');
+        page.append(el);
+    });
+    if (!enc.ended)
+        for (const line of situation(s, content))
+            page.append(h('p', { class: 'entry state' }, line));
+    wrap.append(page);
+    if (enc.ended) {
+        const r = enc.report;
+        wrap.append(h('section', { class: 'page close' }, r.codex.length ? h('p', { class: 'gain' }, 'Written in your journal: ' + r.codex.map((id) => content.codex[id]?.title ?? id).join(', ') + '.') : null, r.items.length ? h('p', { class: 'gain' }, 'You now carry: ' + r.items.map(itemName).join(', ') + '.') : null, r.traits.length ? h('p', { class: 'gain' }, 'Something has changed in you: ' + r.traits.map(traitName).join(', ') + '.') : null, button('primary', () => commit(leaveEncounter(s)), 'Close the journal and move on')));
+    }
+    else {
+        const list = h('div', { class: 'options' });
+        for (const o of availableOptions(s, content))
+            list.append(button('choice', () => apply(choose(s, o.id, content), true), h('span', { class: 'label' }, o.label)));
+        wrap.append(list);
+    }
+    return wrap;
+}
+function renderSelf(s) {
+    const c = s.character;
+    const traits = h('ul', { class: 'list' });
+    for (const t of c.traits) {
+        if (!t.revealed)
+            continue;
+        const def = content.traits[t.id];
+        const how = t.origin === 'selected' ? 'chosen' : t.origin === 'acquired' ? 'gained' : 'forced on you';
+        traits.append(h('li', {}, h('strong', {}, def.name), h('span', { class: 'faint' }, ` (${how})`), h('div', { class: 'desc' }, def.description)));
+    }
+    const pack = h('ul', { class: 'list' });
+    for (const st of c.inventory) {
+        const def = content.items[st.itemId];
+        if (def)
+            pack.append(h('li', {}, h('strong', {}, def.name), st.quantity > 1 ? h('span', { class: 'faint' }, `, ${count(st.quantity)}`) : null, h('div', { class: 'desc' }, def.description)));
+    }
+    return h('section', { class: 'page' }, h('h2', {}, c.name), h('h3', {}, 'What you are'), traits, h('h3', {}, 'What you carry'), pack);
+}
+const CATEGORY_TITLES = {
+    creature: 'Creatures',
+    phenomenon: 'Strange places and things',
+    technology: 'Old machinery',
+    trait: 'About myself',
+};
+function renderJournal(s) {
+    const page = h('section', { class: 'page' }, h('h2', {}, 'Field notes'));
+    if (s.codex.length === 0)
+        page.append(h('p', { class: 'faint' }, 'The pages are blank. They will not stay that way.'));
+    for (const cat of Object.keys(CATEGORY_TITLES)) {
+        const entries = s.codex.map((id) => content.codex[id]).filter((e) => e?.category === cat);
+        if (!entries.length)
+            continue;
+        page.append(h('h3', {}, CATEGORY_TITLES[cat]));
+        for (const e of entries)
+            page.append(h('div', { class: 'note-entry' }, h('strong', {}, e.title), h('p', { class: 'prose' }, e.note)));
+    }
+    return page;
+}
+render();
+
+Object.assign(__exports, {  });
+};
+
+__req('ui/main');
+})();
+</script>
+</body>
+</html>

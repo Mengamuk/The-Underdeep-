@@ -1,0 +1,14 @@
+{
+  "name": "underdeep",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Underground exploration RPG - Milestone 1: first encounter prototype",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-static.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "rm -rf .test-build && tsc -p tsconfig.test.json && node --test --test-reporter=spec \".test-build/tests/*.test.js\"",
+    "serve": "node scripts/serve.mjs",
+    "start": "npm run build && npm run serve"
+  }
+}
