@@ -38,6 +38,8 @@ export interface GameState {
   engagement: string | null;
   /** Shared encounter records. Local for now; a server-backed store can replace this without changing the rules. */
   encounters: Record<string, EncounterRecord>;
+  /** The fight whose aftermath has not been shown to the player yet. */
+  pendingReport: string | null;
   /** Set when the character has died. */
   dead: { region: string; hex: { q: number; r: number }; at: number } | null;
   encounter: EncounterState | null;

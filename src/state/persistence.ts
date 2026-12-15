@@ -64,6 +64,7 @@ export function loadGame(json: string, content: Content): { state: GameState; re
   state.engagement ??= null;
   state.encounters ??= {};
   state.dead ??= null;
+  state.pendingReport ??= null;
   state.world.caches ??= [];
   state.encounter ??= null;
   state.note ??= '';
@@ -118,6 +119,7 @@ export function loadGame(json: string, content: Content): { state: GameState; re
     }
   }
   if (state.engagement && !state.encounters[state.engagement]) state.engagement = null;
+  if (state.pendingReport && !state.encounters[state.pendingReport]) state.pendingReport = null;
   return { state, report };
 }
 

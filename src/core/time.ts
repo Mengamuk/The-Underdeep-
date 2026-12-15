@@ -20,3 +20,10 @@ export function nextNightfall(now: number, c: DayCycle): number {
   const dayStart = now - p;
   return p <= c.nightStartMs ? dayStart + c.nightStartMs : dayStart + c.lengthMs + c.nightStartMs;
 }
+
+/** The in-world clock, for display. The cycle is shared by everyone, so it does not depend on a time zone. */
+export function clockOf(now: number, c: DayCycle): { hours: number; minutes: number; night: boolean } {
+  const p = pos(now, c);
+  const minutesInDay = Math.floor((p / c.lengthMs) * 24 * 60);
+  return { hours: Math.floor(minutesInDay / 60), minutes: minutesInDay % 60, night: isNight(now, c) };
+}

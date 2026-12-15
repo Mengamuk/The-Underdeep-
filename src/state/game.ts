@@ -38,6 +38,7 @@ export function newGame(seed: number, startingTrait: string, content: Content, c
     refuge: Refuge.createRefuge(content.refuge),
     engagement: null,
     encounters: {},
+    pendingReport: null,
     dead: null,
     encounter: null,
     flags: {},
@@ -178,12 +179,12 @@ export function useLink(state: GameState, linkId: string, content: Content): Ste
 }
 
 /** Where the character has been and what is left to do there. */
-export function hexState(state: GameState, content: Content, region: string, coord: HexCoord): 'unknown' | 'glimpsed' | 'visited' | 'explored' {
+export function hexState(state: GameState, content: Content, region: string, coord: HexCoord, nowMs?: number): 'unknown' | 'glimpsed' | 'visited' | 'explored' {
   const k = state.world.hexes[World.hexRef(region, coord)];
   if (!k) return 'unknown';
   if (k === 'glimpsed') return 'glimpsed';
   const pois = World.hexAt(content.world, region, coord)?.location?.pois.filter((p) => !p.hidden && p.kind !== 'refuge') ?? [];
-  return pois.length > 0 && pois.every((p) => poiDone(state, p, content)) ? 'explored' : 'visited';
+  return pois.length > 0 && pois.every((p) => poiDone(state, p, content, nowMs)) ? 'explored' : 'visited';
 }
 
 // ---- equipment ---------------------------------------------------------------------------------------
@@ -332,6 +333,9 @@ export function prepareEncounter(state: GameState, readied: Readied, nowMs: numb
   return fightStep(state, nowMs, content, (rec, me) => Fight.ready(rec, me, readied, nowMs, content));
 }
 
+export const setStance = (state: GameState, stance: Stance, nowMs: number, content: Content): StepResult =>
+  fightStep(state, nowMs, content, (rec, me) => Fight.setStance(rec, me, stance, nowMs));
+
 export const callForHelp = (state: GameState, text: string, nowMs: number, content: Content): StepResult =>
   fightStep(state, nowMs, content, (rec, me) => Fight.requestHelp(rec, me, text, nowMs, content));
 
@@ -400,7 +404,17 @@ function applyOutcome(next: GameState, rec: EncounterRecord, content: Content): 
   }
   out.appliedTo.push(me);
   next.engagement = null;
+  next.pendingReport = rec.id;
   next.note = notes.join(' ');
+}
+
+/** The player has read the aftermath. */
+export function dismissReport(state: GameState): StepResult {
+  if (!state.pendingReport) return { ok: true, state };
+  const next = structuredClone(state);
+  next.pendingReport = null;
+  next.note = '';
+  return { ok: true, state: next };
 }
 
 // ---- what a fallen character left behind --------------------------------------------------------------------

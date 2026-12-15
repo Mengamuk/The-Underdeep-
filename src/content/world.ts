@@ -79,7 +79,10 @@ export const WORLD: WorldDef = {
           location: {
             id: 'the_ridge',
             autoPoi: 'the_nest',
-            pois: [{ id: 'the_nest', name: 'The nest', description: 'Look closer.', kind: 'encounter', encounterId: 'empty_nest' }],
+            pois: [
+              { id: 'the_nest', name: 'The nest', description: 'Look closer.', kind: 'encounter', encounterId: 'empty_nest' },
+              { id: 'the_ledge', name: 'The ledge above the nest', description: 'Fibre hangs from the ceiling here. Something up there is listening.', kind: 'hostile', combatId: 'stalker_ledge' },
+            ],
           },
         },
         {
@@ -97,6 +100,13 @@ export const WORLD: WorldDef = {
                 kind: 'resource',
                 yields: [{ item: 'glimmer_shard', qty: 1 }],
                 text: 'A loose shard of crystal has fallen across the path, and still holds some light. You pocket it.',
+              },
+              {
+                id: 'gnawling_burrow',
+                name: 'A chewed-out burrow',
+                description: 'Rope ends, boot soles and a great deal of gnawing.',
+                kind: 'hostile',
+                combatId: 'gnawling_den',
               },
               {
                 id: 'humming_wall',
@@ -136,7 +146,15 @@ export const WORLD: WorldDef = {
             ],
           },
         },
-        { coord: { q: 1, r: 0 }, name: 'The Warm Gallery', description: 'A long, low gallery. The walls are faintly warm to the touch, and nothing here has been explored yet.' },
+        {
+          coord: { q: 1, r: 0 },
+          name: 'The Warm Gallery',
+          description: 'A long, low gallery. The walls are faintly warm to the touch, and nothing here has been explored yet.',
+          location: {
+            id: 'warm_gallery',
+            pois: [{ id: 'the_deep_lair', name: 'A dark mouth in the wall', description: 'The warmth comes from in there. So does a very slow breathing.', kind: 'hostile', combatId: 'deep_lair' }],
+          },
+        },
       ],
     },
   ],

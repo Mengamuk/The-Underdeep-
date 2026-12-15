@@ -1,27 +1,43 @@
 // What a screen is allowed to know about the app. Screens render state and forward choices;
 // they never decide whether anything succeeds.
 import type { Content, GameState, StepResult } from '../state/types.js';
+import type { CodexCategory } from '../systems/codex/types.js';
+import type { IconName } from './components/icons.js';
 
 export type Tab = 'refuge' | 'world' | 'character' | 'inventory' | 'journal';
-export const TABS: { id: Tab; label: string }[] = [
-  { id: 'refuge', label: 'Refuge' },
-  { id: 'world', label: 'World' },
-  { id: 'character', label: 'Character' },
-  { id: 'inventory', label: 'Inventory' },
-  { id: 'journal', label: 'Journal' },
+// The world sits in the middle of the dock, where the thumb rests.
+export const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'refuge', label: 'Refuge', icon: 'home' },
+  { id: 'character', label: 'Character', icon: 'person' },
+  { id: 'world', label: 'World', icon: 'compass' },
+  { id: 'inventory', label: 'Inventory', icon: 'bag' },
+  { id: 'journal', label: 'Journal', icon: 'book' },
 ];
+
+export type RefugeTab = 'rooms' | 'people' | 'work' | 'store' | 'radio';
+export type FightPanel = 'ability' | 'item' | 'help' | null;
 
 /** Interface state that is not part of the game: which tab, which sub-view. Never saved. */
 export interface ViewState {
   tab: Tab;
   worldView: 'region' | 'world';
   refugeRoom: string | null;
+  refugeTab: RefugeTab;
+  fightPanel: FightPanel;
+  /** Set after the first tap on a fight that looks deadly, so it takes a second tap. */
+  fightArmed: boolean;
+  callText: string | null;
+  packSelection: string | null;
+  gearSelection: string | null;
+  journalCategory: CodexCategory | 'all';
 }
 
 export interface Ctx {
   state: GameState;
   content: Content;
   view: ViewState;
+  /** The real time, read by the app and handed to the rules. */
+  now(): number;
   /** Replace the game state (and save it). */
   commit(next: GameState, scrollToNew?: boolean): void;
   /** Commit a successful step; show the reason for a refused one. */
@@ -30,4 +46,6 @@ export interface Ctx {
   show(tab: Tab): void;
   /** Change a piece of view state and redraw. */
   setView(patch: Partial<ViewState>): void;
+  /** Close a finished journal and begin another, keeping the field notes. */
+  startAnew(): void;
 }

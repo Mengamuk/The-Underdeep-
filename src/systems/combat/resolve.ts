@@ -210,12 +210,13 @@ export function resolveEncounter(rec: EncounterRecord, defs: CombatDefs, resolve
     costly_victory: `${names} brought the ${foe} down, and paid for it.`,
     stalemate: `${names} could not put the ${foe} down, and it could not get through them. It gave up the ground.`,
     retreat: `${names} could not hold against the ${foe} and fell back.`,
-    disaster: `${names} were overrun by the ${foe}.`,
+    disaster: `${names} ${ev.active.length > 1 ? 'were' : 'was'} overrun by the ${foe}.`,
     withdrawn: '',
   };
   story.push(opening[band] + place);
   if (brought.length) story.push(`They had ${list(brought)} ready, and it was all spent.`);
-  if (ev.env.length && ev.env.some((e) => rules.environments[e]?.unless)) story.push('The place worked against anyone who came unprepared for it.');
+  const caughtOut = ev.active.some((p) => ev.env.some((e) => { const u = rules.environments[e]?.unless; return u && !p.tags.includes(u.tag); }));
+  if (caughtOut) story.push('The place worked against anyone who came unprepared for it.');
   if (hurt.length) story.push(`${list(hurt)} came away hurt.`);
   if (dead.length) story.push(`${list(dead)} did not come back.`);
   void nameOf;

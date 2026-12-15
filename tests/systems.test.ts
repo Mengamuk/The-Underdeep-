@@ -175,6 +175,8 @@ describe('world: regions, locations and points of interest', () => {
     s = walk(s, [1, -1]);
     assert.equal(hexState(s, content, home, { q: 1, r: -1 }), 'visited'); // the wall is still unread
     s = ok(visitPoi(s, 'humming_wall', content));
+    assert.equal(hexState(s, content, home, { q: 1, r: -1 }), 'visited'); // the burrow is still a danger
+    recordChange(s.world, 'cleared:gnawling_burrow');
     assert.equal(hexState(s, content, home, { q: 1, r: -1 }), 'explored');
   });
 

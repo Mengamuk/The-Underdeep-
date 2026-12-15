@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { createRng } from '../src/core/rng.js';
-import { isNight, nextNightfall } from '../src/core/time.js';
+import { clockOf, isNight, nextNightfall } from '../src/core/time.js';
 import {
-  callForHelp, cachesHere, dangerOf, initiateEncounter, lootCache, moveTo, poiList, prepareEncounter, settleEncounters, startEncounter, visitPoi, withdrawFromEncounter,
+  callForHelp, cachesHere, dangerOf, dismissReport, initiateEncounter, lootCache, moveTo, poiList, prepareEncounter, setStance, settleEncounters, startEncounter, visitPoi, withdrawFromEncounter,
 } from '../src/state/game.js';
 import { deserializeGame, loadGame, serializeGame } from '../src/state/persistence.js';
 import type { Content, GameState, StepResult } from '../src/state/types.js';
@@ -53,6 +53,10 @@ describe('time of day', () => {
     assert.equal(isNight(MORNING, cycle), false);
     assert.equal(isNight(19 * HOUR, cycle), true);
     assert.equal(isNight(DAY + MORNING, cycle), false);
+  });
+  it('shows an in-world clock, with night marked', () => {
+    assert.deepEqual(clockOf(MORNING + 30 * 60_000, cycle), { hours: 10, minutes: 30, night: false });
+    assert.deepEqual(clockOf(DAY + 19 * HOUR, cycle), { hours: 19, minutes: 0, night: true });
   });
   it('finds the next nightfall', () => {
     assert.equal(nextNightfall(MORNING, cycle), 18 * HOUR);
@@ -150,6 +154,18 @@ describe('resolution', () => {
     const lost = resolveEncounter(record('deep_lair', [who('a', ['clumsy'])], MORNING, { seed: 3 }), c, MORNING);
     assert.ok(!['rout', 'victory', 'costly_victory'].includes(lost.band));
     assert.ok(lost.world.every((w) => !w.change.startsWith('cleared')));
+  });
+
+  it('narrates a lone explorer in the singular, and only blames the place when someone was unprepared', () => {
+    let story = '';
+    for (let seed = 0; seed < 300 && !story; seed++) {
+      const out = resolveEncounter(record('deep_lair', [who('a', ['clumsy'], 'Tamsin')], 20 * HOUR, { seed }), c, 20 * HOUR);
+      if (out.band === 'disaster') story = out.story.join(' ');
+    }
+    assert.match(story, /Tamsin was overrun/);
+    assert.doesNotMatch(story, /were overrun/);
+    const prepared = resolveEncounter(record('gnawling_den', [who('a', ['lamp', 'blade'])], MORNING, { seed: 1 }), c, MORNING);
+    assert.doesNotMatch(prepared.story.join(' '), /unprepared/);
   });
 
   it('describes danger in words, never numbers', () => {
@@ -378,6 +394,35 @@ describe('in the game', () => {
     assert.ok(!carries(hit!, 'nest_down'));
   });
 
+  it('the initiator can change what happens if time runs out, until it resolves', () => {
+    let s = ok(startEncounter(at0(), 'ledge', MORNING, c));
+    assert.equal(s.encounters['fight:ledge']!.stance, 'withdraw_if_outmatched');
+    s = ok(setStance(s, 'fight', MORNING, c));
+    assert.equal(s.encounters['fight:ledge']!.stance, 'fight');
+    assert.equal(setStance(s, 'withdraw_if_outmatched', 18 * HOUR, c).ok, false); // it has resolved by then: nothing left to change
+  });
+
+  it('knows whether a call for help is possible, for the interface', () => {
+    const vermin = ok(startEncounter(at0(), 'den', MORNING, c)).encounters['fight:den']!;
+    const stalker = ok(startEncounter(at0(), 'ledge', MORNING, c)).encounters['fight:ledge']!;
+    assert.equal(Fight.canCallForHelp(vermin, c), false);
+    assert.equal(Fight.canCallForHelp(stalker, c), true);
+    const called = ok(callForHelp(ok(startEncounter(at0(), 'ledge', MORNING, c)), 'x', MORNING, c)).encounters['fight:ledge']!;
+    assert.equal(Fight.canCallForHelp(called, c), false);
+  });
+
+  it('what happened is kept until the player has read it', () => {
+    const s = ok(startEncounter(at0(), 'den', MORNING, c));
+    assert.equal(s.pendingReport, null);
+    const back = ok(settleEncounters(s, 2 * DAY, c));
+    assert.equal(back.pendingReport, 'fight:den');
+    assert.deepEqual(ok(deserializeGame(serializeGame(back), c) ? { ok: true, state: deserializeGame(serializeGame(back), c) } : { ok: false, state: back, error: '' }).pendingReport, 'fight:den');
+    const read = ok(dismissReport(back));
+    assert.equal(read.pendingReport, null);
+    assert.equal(read.note, '');
+    assert.equal(dismissReport(read).state, read);
+  });
+
   it('survives saving and loading mid-fight and after it', () => {
     const mid = ok(startEncounter(fresh(), 'ledge', MORNING, c));
     assert.deepEqual(deserializeGame(serializeGame(mid), c), mid);
@@ -420,8 +465,28 @@ describe('combat content', () => {
     assert.match(validateContent(orphan).join('\n'), /hostile without a valid combat/);
   });
 
-  it('the shipped map has no hostile site yet, so nothing is a dead end', () => {
-    for (const r of baseContent.world.regions) for (const h of r.hexes) for (const p of h.location?.pois ?? []) assert.notEqual(p.kind, 'hostile');
+  it('the shipped map has hostile sites you can actually reach, from vermin to deadly', () => {
+    const tiers = new Set<number>();
+    for (const r of baseContent.world.regions) {
+      for (const h of r.hexes) {
+        for (const p of h.location?.pois ?? []) {
+          if (p.kind !== 'hostile') continue;
+          const def = baseContent.combats[p.combatId!]!;
+          for (const e of def.enemies) tiers.add(baseContent.enemies[e.enemy]!.tier);
+        }
+      }
+    }
+    assert.deepEqual([...tiers].sort(), [0, 1, 2]);
+  });
+
+  it('a hostile site on the shipped map can be approached, and left again', () => {
+    let s = ok(moveTo(fresh(), { q: 1, r: -1 }, baseContent)); // Crystal Run
+    const burrow = poiList(s, baseContent, MORNING).find((v) => v.poi.id === 'gnawling_burrow')!;
+    assert.equal(burrow.open, true);
+    s = ok(startEncounter(s, 'gnawling_burrow', MORNING, baseContent));
+    assert.equal(s.engagement, 'fight:gnawling_burrow');
+    s = ok(withdrawFromEncounter(s, MORNING, baseContent));
+    assert.equal(s.engagement, null);
   });
 
   it('shows the player no numbers: enemy and ability text has no digits or stat words', () => {

@@ -2,12 +2,14 @@
 import type { HexCoord } from '../../core/hex.js';
 import { svg } from '../dom.js';
 
-export type CellStyle = 'here' | 'go' | 'plain' | 'unknown' | 'glimpsed' | 'explored';
+export type CellStyle = 'here' | 'go' | 'plain' | 'unknown' | 'glimpsed' | 'visited' | 'explored';
+export type CellMark = 'hostile' | 'refuge';
 
 export interface MapCell {
   coord: HexCoord;
   label: string;
   style: CellStyle;
+  marks?: CellMark[];
   onClick?: () => void;
 }
 
@@ -33,11 +35,25 @@ export function renderHexMap(cells: MapCell[], label: string, size = 40): SVGSVG
   const map = svg('svg', { viewBox: `${minX} ${minY} ${Math.max(...xs) + pad - minX} ${Math.max(...ys) + pad - minY}`, class: 'map', role: 'img', 'aria-label': label });
   cells.forEach((cell, i) => {
     const [cx, cy] = centers[i]!;
-    const poly = svg('polygon', { class: `hex ${cell.style}`, points: hexPoints(cx, cy, size - 2) });
-    if (cell.onClick) poly.addEventListener('click', cell.onClick);
-    const text = svg('text', { x: String(cx), y: String(cy + 4) });
+    const g = svg('g', { class: `cell ${cell.style}${cell.onClick ? ' tappable' : ''}` });
+    g.append(svg('polygon', { class: 'hex-shadow', points: hexPoints(cx, cy + 3, size - 2) }), svg('polygon', { class: 'hex', points: hexPoints(cx, cy, size - 2) }));
+    const text = svg('text', { x: String(cx), y: String(cy + (cell.style === 'here' ? 16 : 4)) });
     text.textContent = cell.label;
-    map.append(poly, text);
+    g.append(text);
+    if (cell.style === 'here') {
+      // A small figure with a lamp: you are here.
+      g.append(svg('circle', { cx: String(cx), cy: String(cy - 12), r: '5', class: 'me-head' }), svg('path', { d: `M${cx - 8} ${cy + 6}c0-8 4-12 8-12s8 4 8 12z`, class: 'me-body' }));
+    }
+    for (const mark of cell.marks ?? []) {
+      const mx = cx + (mark === 'hostile' ? size * 0.5 : -size * 0.5);
+      const my = cy - size * 0.5;
+      g.append(svg('circle', { cx: String(mx), cy: String(my), r: '9', class: `mark ${mark}` }));
+      const glyph = svg('text', { x: String(mx), y: String(my + 4), class: 'mark-glyph' });
+      glyph.textContent = mark === 'hostile' ? '!' : '⌂';
+      g.append(glyph);
+    }
+    if (cell.onClick) g.addEventListener('click', cell.onClick);
+    map.append(g);
   });
   return map;
 }

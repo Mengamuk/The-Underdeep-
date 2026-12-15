@@ -8,109 +8,348 @@
 </head>
 <body>
 <style>
-/* One look: a lamp-lit journal page. Single dark theme by design. */
+/* Underdeep: warm stone, aged brass, living green, turquoise crystal, electric blue and amber.
+   One design language; each section tints it with its own colour (--sec). */
 :root {
   color-scheme: dark;
-  --bg: #15110e;
-  --page: #1d1813;
-  --page-2: #26201a;
-  --line: #3a3027;
-  --text: #ebe1cf;
-  --muted: #a39580;
-  --accent: #e3a548;
-  --ink: #1a1209;
-  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --night: #17110c;
+  --stone-1: #2b2218;
+  --stone-2: #382c1f;
+  --stone-3: #4a3a29;
+  --brick: #c9b48a;
+  --paper: #eadcb8;
+  --paper-2: #dccb9d;
+  --ink: #2d2012;
+  --ink-soft: #5a4730;
+  --cream: #f3e8cd;
+  --muted: #b3a283;
+  --brass: #c79a45;
+  --brass-dim: #7d6128;
+  --brass-hi: #f2d58f;
+  --moss: #6fa85a;
+  --teal: #2fc0ad;
+  --volt: #4eaaff;
+  --amber: #ffb23e;
+  --rust: #d4613f;
+  --sec: var(--teal);
+  --display: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --body: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --brick-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='56'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.3' stroke-width='2'%3E%3Cpath d='M0 28h72M0 0h72M36 0v28M0 28v28M72 28v28'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.025'%3E%3Crect x='2' y='2' width='32' height='24'/%3E%3Crect x='38' y='30' width='32' height='24'/%3E%3C/g%3E%3C/svg%3E");
+  --gear-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23f2d58f' stroke-width='5' stroke-linejoin='round'%3E%3Ccircle cx='50' cy='50' r='14'/%3E%3Ccircle cx='50' cy='50' r='30'/%3E%3Cpath d='M44 12h12l2 10h-16zM44 88h12l2-10h-16zM12 44v12l10 2v-16zM88 44v12l-10 2v-16zM23 23l9 -3 7 7 -3 9zM77 77l-9 3-7-7 3-9zM77 23l3 9-7 7-9-3zM23 77l-3-9 7-7 9 3z'/%3E%3C/g%3E%3C/svg%3E");
 }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; background: var(--night); }
 body {
-  margin: 0;
-  min-height: 100vh;
-  background: radial-gradient(120% 50% at 50% 0%, #2a1f15 0%, var(--bg) 60%) no-repeat, var(--bg);
-  color: var(--text);
-  font-family: var(--serif);
-  line-height: 1.6;
+  margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--cream); font-family: var(--body); line-height: 1.55;
+  background: linear-gradient(180deg, #2a2016, var(--night) 70%);
+  background:
+    radial-gradient(70% 38% at 100% 0%, color-mix(in srgb, var(--sec) 24%, transparent), transparent 70%),
+    radial-gradient(60% 34% at 0% 42%, rgba(255, 178, 62, .1), transparent 70%),
+    var(--brick-tile), linear-gradient(180deg, #2a2016, var(--night) 70%);
+  background-attachment: fixed;
 }
-#app { max-width: 640px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-left, 0px)) 56px; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-h1, h2, h3 { font-weight: 600; margin: 0; }
-h1 { font-size: 22px; letter-spacing: .04em; }
-h2 { font-size: 22px; }
-h3 { font-size: 13px; font-family: var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 18px 0 6px; }
-.eyebrow { font-family: var(--sans); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1, h2, h3 { margin: 0; font-weight: 700; font-family: var(--display); }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; }
+.icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 14px; flex-wrap: wrap; }
-.where { font-family: var(--sans); font-size: 13px; color: var(--muted); }
-.menu { display: flex; gap: 6px; }
-.tab { font: 13px var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; min-height: 36px; cursor: pointer; }
-.tab.on { background: var(--page-2); border-color: var(--accent); }
+/* Per-section tint. */
+[data-section="world"] { --sec: var(--teal); }
+[data-section="refuge"] { --sec: var(--amber); }
+[data-section="character"] { --sec: var(--volt); }
+[data-section="inventory"] { --sec: var(--brass); }
+[data-section="journal"] { --sec: var(--moss); }
 
-.page { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 18px 18px; margin-bottom: 14px; }
-.prose { font-size: 18px; margin: 10px 0 0; }
-.prose.note { color: var(--accent); font-style: italic; }
-.entry { margin: 12px 0 0; }
-.entry.you { font-family: var(--sans); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-top: 20px; }
-.entry.result { font-size: 18px; }
-.entry.state { font-style: italic; color: var(--muted); font-size: 16px; }
-.entry.old { opacity: .6; }
-.ask { margin-top: 18px; }
-.faint, .desc { color: var(--muted); font-size: 14px; font-family: var(--sans); }
-.message { font: 14px var(--sans); color: var(--accent); margin: 0 0 12px; }
+.shell { max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 
-button { font: inherit; color: var(--text); }
-.choice {
-  display: block; width: 100%; text-align: left; background: var(--page-2); border: 1px solid var(--line);
-  border-radius: 6px; padding: 12px 16px; min-height: 52px; margin: 0 0 8px; cursor: pointer;
-  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+/* ---- top bar ---- */
+.topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+  background: linear-gradient(180deg, #1a130d, rgba(26, 19, 13, .94)); border-bottom: 2px solid var(--brass-dim); box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
 }
-.choice:hover { border-color: var(--accent); }
-.choice:active { transform: translateY(1px); }
-.choice .label { display: block; font-size: 17px; }
-.choice .desc { display: block; margin-top: 2px; }
-.primary { display: block; width: 100%; background: var(--accent); color: var(--ink); border: 0; border-radius: 6px; padding: 14px; font: 600 16px var(--sans); cursor: pointer; min-height: 52px; margin-top: 14px; }
-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.options { margin-bottom: 14px; }
-.close .gain { font-size: 16px; color: var(--accent); margin: 0 0 8px; font-style: italic; }
+.brand { display: flex; align-items: center; gap: 6px; font: 700 15px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--brass-hi); margin-right: auto; white-space: nowrap; }
+.brand .icon { width: 22px; height: 22px; color: var(--brass); animation: turn 24s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.chips { display: flex; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font: 600 12px var(--ui); color: var(--cream); background: rgba(0, 0, 0, .35); border: 1px solid var(--brass-dim); border-radius: 99px; padding: 4px 8px 4px 6px; white-space: nowrap; }
+.chip .icon { width: 15px; height: 15px; color: var(--brass-hi); }
+.chip.night { color: #bcd7ff; border-color: #3d6aa8; }
+.chip.night .icon { color: var(--volt); }
+.chip.day .icon { color: var(--amber); }
+.chip.warn { border-color: var(--rust); }
+.menu-btn { flex: none; width: 38px; height: 38px; display: grid; place-items: center; background: rgba(0, 0, 0, .35); border: 1px solid var(--brass-dim); border-radius: 10px; cursor: pointer; color: var(--brass-hi); }
+.menu-btn.armed { border-color: var(--rust); color: var(--rust); }
 
+.stage { flex: 1; padding: 12px max(12px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.message { font: 600 14px var(--ui); color: var(--brass-hi); background: rgba(0, 0, 0, .4); border: 1px solid var(--brass-dim); border-left: 4px solid var(--sec); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+
+/* ---- surfaces ---- */
+.panel {
+  position: relative; margin: 0 0 12px; padding: 14px 14px 14px; border: 2px solid var(--brass-dim); border-radius: 14px;
+  background: linear-gradient(180deg, var(--stone-2), var(--stone-1)); box-shadow: inset 0 0 0 1px rgba(255, 226, 160, .1), 0 6px 16px rgba(0, 0, 0, .4);
+}
+.panel::before, .panel::after { content: ""; position: absolute; inset: 5px; pointer-events: none; border-radius: 9px;
+  background:
+    radial-gradient(circle at 3px 3px, var(--brass-hi) 0 1.6px, transparent 2.2px) top left / 100% 100% no-repeat,
+    radial-gradient(circle at calc(100% - 3px) 3px, var(--brass-hi) 0 1.6px, transparent 2.2px) top left / 100% 100% no-repeat; opacity: .8; }
+.panel::after { background:
+    radial-gradient(circle at 3px calc(100% - 3px), var(--brass-hi) 0 1.6px, transparent 2.2px) top left / 100% 100% no-repeat,
+    radial-gradient(circle at calc(100% - 3px) calc(100% - 3px), var(--brass-hi) 0 1.6px, transparent 2.2px) top left / 100% 100% no-repeat; }
+.panel > h3:first-child { margin-top: 0; }
+.panel.paper { color: var(--ink); background: linear-gradient(180deg, var(--paper), var(--paper-2)); border-color: var(--brass); box-shadow: inset 0 0 40px rgba(120, 80, 20, .18), 0 6px 16px rgba(0, 0, 0, .4); }
+.paper .faint, .paper .desc, .paper .eyebrow { color: var(--ink-soft); }
+.paper h3 { color: var(--ink-soft); }
+h3 { font: 700 12px var(--ui); text-transform: uppercase; letter-spacing: .14em; color: var(--brass-hi); margin: 16px 0 8px; }
+.eyebrow { font: 700 11px var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--sec); margin-bottom: 2px; }
+.prose { font-size: 17px; margin: 8px 0 0; }
+.prose.note { color: var(--brass-hi); font-style: italic; }
+.paper .prose.note { color: #7a4a10; }
+.faint, .desc { color: var(--muted); font: 14px/1.45 var(--ui); }
+.faint { margin: 8px 0 0; }
+.done { margin: 8px 0 0; }
+
+/* section hero */
+.hero { position: relative; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 14px; border-radius: 14px; border: 2px solid var(--brass-dim); overflow: hidden;
+  background: linear-gradient(120deg, #2c2a22 0%, #231a12 70%);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--sec) 26%, #1b140e) 0%, #231a12 70%); box-shadow: 0 6px 16px rgba(0, 0, 0, .4); }
+.hero::after { content: ""; position: absolute; right: -26px; top: -26px; width: 130px; height: 130px; background: var(--gear-art) center / contain no-repeat; opacity: .13; animation: turn 60s linear infinite; }
+.medal { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: #20150a; border: 3px solid var(--brass-hi);
+  background: var(--sec);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--sec) 70%, #fff) 0%, var(--sec) 55%, color-mix(in srgb, var(--sec) 60%, #000) 100%); box-shadow: 0 0 18px color-mix(in srgb, var(--sec) 55%, transparent), inset 0 -3px 6px rgba(0, 0, 0, .3); }
+.medal .icon { width: 28px; height: 28px; stroke-width: 1.9; }
+.hero-text { min-width: 0; position: relative; z-index: 1; }
+.hero h2 { font-size: 22px; line-height: 1.15; color: var(--cream); }
+.hero p { margin: 2px 0 0; font: 13px/1.4 var(--ui); color: var(--muted); }
+
+/* ---- controls ---- */
+.choice { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 0 0 8px; padding: 10px 14px; min-height: 56px; cursor: pointer; touch-action: manipulation;
+  background: linear-gradient(180deg, #3d3123, #30261a); border: 1.5px solid var(--brass-dim); border-left: 5px solid var(--sec); border-radius: 12px; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+.choice:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.choice[aria-disabled="true"] { opacity: .5; }
+.choice-icon { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: var(--sec); background: rgba(0, 0, 0, .3); border: 1px solid var(--brass-dim); }
+.choice-text { display: block; min-width: 0; }
+.choice .label { display: block; font: 600 17px/1.3 var(--display); color: var(--cream); }
+.choice .desc { display: block; margin-top: 1px; }
+.paper .choice { color: var(--cream); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; margin-top: 12px; padding: 12px 16px; cursor: pointer; touch-action: manipulation;
+  font: 700 16px var(--ui); letter-spacing: .04em; color: #251808; background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, #a57a2c); border: 2px solid #6c5120; border-radius: 12px; box-shadow: 0 4px 0 #5a4219, 0 8px 14px rgba(0, 0, 0, .35); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #5a4219; }
+.small { font: 600 13px var(--ui); color: var(--cream); background: rgba(0, 0, 0, .3); border: 1px solid var(--brass); border-radius: 99px; padding: 6px 12px; min-height: 36px; cursor: pointer; touch-action: manipulation; }
+.small.warn { border-color: var(--rust); color: #ffb9a3; }
+.small:active { background: rgba(255, 255, 255, .08); }
+.paper .small { color: var(--ink); background: rgba(255, 255, 255, .35); border-color: var(--brass-dim); }
+
+.segments { display: flex; gap: 4px; margin: 0 0 12px; padding: 4px; overflow-x: auto; scrollbar-width: none; background: rgba(0, 0, 0, .35); border: 1px solid var(--brass-dim); border-radius: 14px; }
+.segments::-webkit-scrollbar { display: none; }
+.segment { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 42px; padding: 6px 10px; cursor: pointer; font: 600 13px var(--ui); color: var(--muted); background: transparent; border: 0; border-radius: 10px; white-space: nowrap; }
+.segment .icon { width: 16px; height: 16px; }
+.segment em { font: 700 11px var(--ui); font-style: normal; background: var(--sec); color: #1b1209; border-radius: 99px; padding: 1px 6px; }
+.segment.on { color: #1b1209; background: var(--sec); background: linear-gradient(180deg, color-mix(in srgb, var(--sec) 75%, #fff), var(--sec)); box-shadow: 0 0 12px color-mix(in srgb, var(--sec) 45%, transparent); }
+.segment.on em { background: #1b1209; color: var(--cream); }
+
+.badge { display: inline-block; font: 700 11px var(--ui); letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; color: #1b1209; background: var(--brass); }
+.badge.good { background: var(--moss); }
+.badge.wait { background: var(--amber); }
+.badge.bad { background: var(--rust); color: #fff; }
+.badge.cool { background: var(--teal); }
+
+/* list rows */
 .list { list-style: none; margin: 0; padding: 0; }
-.list li { padding: 10px 0; border-top: 1px solid var(--line); }
-.note-entry { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
-.note-entry .prose { font-size: 16px; margin-top: 4px; }
-
-.map { width: 100%; max-height: 240px; display: block; }
-.map .hex { fill: var(--page-2); stroke: var(--line); stroke-width: 2; }
-.map .hex.here { stroke: var(--accent); stroke-width: 3; }
-.map .hex.unknown { fill: #17130f; stroke-dasharray: 4 4; }
-.map .hex.go { cursor: pointer; }
-.map text { fill: var(--muted); font: 11px var(--sans); text-anchor: middle; pointer-events: none; }
-.travel { margin-top: 14px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
-
-/* ---- navigation, rows, rooms ---- */
-#app { padding-bottom: 88px; }
-.tabbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 2px; justify-content: center;
-  background: #120e0b; border-top: 1px solid var(--line); padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
-}
-.tabbtn { flex: 1; max-width: 120px; font: 12px var(--sans); color: var(--muted); background: transparent; border: 0; border-radius: 6px; padding: 10px 2px; min-height: 48px; cursor: pointer; touch-action: manipulation; }
-.tabbtn.on { color: var(--accent); background: var(--page-2); }
-.choice[aria-disabled="true"] { opacity: .55; }
-.small { font: 13px var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; min-height: 36px; cursor: pointer; touch-action: manipulation; }
-.small:hover { border-color: var(--accent); }
+.list li { padding: 10px 0; border-top: 1px solid rgba(255, 226, 160, .14); }
+.list li:first-child { border-top: 0; padding-top: 2px; }
+.paper .list li { border-color: rgba(90, 60, 20, .25); }
 .row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
 .row .grow { flex: 1; min-width: 0; }
 .row .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.done { margin: 8px 0 0; }
-.map .hex.glimpsed { fill: #1d1813; stroke: var(--muted); stroke-dasharray: 2 5; }
-.map .hex.explored { fill: #2d2519; }
-.map .hex.go { cursor: pointer; stroke: var(--muted); }
+
+/* ---- bottom dock ---- */
+.dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; gap: 2px; margin: 0 auto; max-width: 560px;
+  padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: linear-gradient(180deg, #2a2016, #150f0a); border-top: 2px solid var(--brass); box-shadow: 0 -6px 18px rgba(0, 0, 0, .55); border-radius: 16px 16px 0 0;
+}
+.dock-btn { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 5px; min-height: 58px; cursor: pointer; background: transparent; border: 0; border-radius: 12px; color: var(--muted); touch-action: manipulation; }
+.dock-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; }
+.dock-icon .icon { width: 22px; height: 22px; }
+.dock-label { font: 600 11px var(--ui); letter-spacing: .02em; }
+.dock-btn.on { color: var(--brass-hi); }
+.dock-btn.on .dock-icon { color: #1b1209; background: linear-gradient(180deg, var(--brass-hi), var(--brass)); box-shadow: 0 0 14px rgba(242, 213, 143, .5); }
+.dock-btn.world .dock-icon { width: 44px; }
+.dock-btn .pip { position: absolute; top: 4px; right: calc(50% - 22px); width: 10px; height: 10px; border-radius: 50%; background: var(--rust); border: 2px solid #150f0a; }
+
+/* ---- maps ---- */
+.map { width: 100%; max-height: 320px; display: block; }
+.map .hex { fill: #3b3021; stroke: var(--brass-dim); stroke-width: 2.5; stroke-linejoin: round; }
+.map .hex-shadow { fill: rgba(0, 0, 0, .45); }
+.map .cell.unknown .hex { fill: #1b150f; stroke: #4b3b25; stroke-dasharray: 4 5; }
+.map .cell.glimpsed .hex { fill: #2a2217; stroke: var(--muted); stroke-dasharray: 2 5; }
+.map .cell.explored .hex { fill: #3a4a31; stroke: var(--moss); }
+.map .cell.go .hex { fill: #274840; stroke: var(--teal); stroke-width: 3; filter: drop-shadow(0 0 6px rgba(47, 192, 173, .7)); }
+.map .cell.here .hex { fill: #5a4320; stroke: var(--amber); stroke-width: 3.5; filter: drop-shadow(0 0 8px rgba(255, 178, 62, .8)); }
+.map .cell.tappable { cursor: pointer; }
+.map text { fill: var(--cream); font: 600 11px var(--ui); text-anchor: middle; pointer-events: none; }
+.map .cell.unknown text { fill: #6a5a40; }
+.map .me-head { fill: var(--amber); } .map .me-body { fill: var(--amber); }
+.map .mark { stroke: #1b1209; stroke-width: 2; }
+.map .mark.hostile { fill: var(--rust); } .map .mark.refuge { fill: var(--brass); }
+.map .mark-glyph { fill: #fff; font: 700 12px var(--ui); } .map .mark.refuge + .mark-glyph { fill: #1b1209; }
+.travel { margin-top: 10px; }
+
+/* ---- scenes: written on parchment ---- */
+.entry { margin: 12px 0 0; }
+.entry.you { font: 700 12px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: #7a4a10; margin-top: 20px; }
+.entry.result { font-size: 18px; }
+.entry.state { font-style: italic; color: var(--ink-soft); font-size: 16px; }
+.entry.old { opacity: .6; }
+.paper .prose { font-size: 18px; }
+.close .gain { font-size: 16px; color: #6a3f0c; margin: 0 0 8px; font-style: italic; }
+.options { margin-bottom: 12px; }
+
+/* ---- fight ---- */
+.banner { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--brass); box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
+.banner strong { display: block; font: 700 21px/1.15 var(--display); color: #fff; }
+.banner span { display: block; font: 13.5px/1.4 var(--ui); color: rgba(255, 255, 255, .82); margin-top: 2px; }
+.banner-icon { flex: none; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, .35); border: 2px solid rgba(255, 255, 255, .55); }
+.banner-icon .icon { width: 28px; height: 28px; color: #fff; }
+.banner.danger { background: linear-gradient(120deg, #8d2f1c, #5e1f14 75%); border-color: #e07a55; }
+.banner.calm { background: linear-gradient(120deg, #1f5e56, #16403b 75%); border-color: var(--teal); }
+.banner.gain { background: linear-gradient(120deg, #4c7a3a, #2e4d25 75%); border-color: var(--moss); }
+.banner.grave { background: linear-gradient(120deg, #3a2a2a, #1b1414 75%); border-color: #7a5a5a; }
+.timer { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: linear-gradient(180deg, var(--paper), var(--paper-2)); color: var(--ink); border: 2px solid var(--brass); box-shadow: 0 4px 10px rgba(0, 0, 0, .35); }
+.timer .icon { width: 28px; height: 28px; color: #7a4a10; }
+.timer b { display: block; font: 700 12px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.timer span { font: 700 20px var(--display); }
+.danger-meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 4px; }
+.danger-meter div { text-align: center; padding: 8px 4px; font: 700 12px var(--ui); letter-spacing: .08em; text-transform: uppercase; border-radius: 10px; color: var(--muted); background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 226, 160, .15); }
+.danger-meter .on.manageable { background: var(--moss); color: #12200c; border-color: #a6d58f; box-shadow: 0 0 14px rgba(111, 168, 90, .6); }
+.danger-meter .on.risky { background: var(--amber); color: #2b1a05; border-color: #ffd58a; box-shadow: 0 0 14px rgba(255, 178, 62, .6); }
+.danger-meter .on.deadly { background: var(--rust); color: #fff; border-color: #ff9d7f; box-shadow: 0 0 14px rgba(212, 97, 63, .7); }
+.party { display: flex; flex-direction: column; gap: 8px; }
+.member { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(0, 0, 0, .3); border: 1px solid var(--brass-dim); border-radius: 12px; }
+.avatar { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--brass); background: radial-gradient(circle at 35% 30%, #4a6a8c, #25364a); color: var(--cream); }
+.member .who { flex: 1; min-width: 0; }
+.member .who strong { display: block; font: 700 15px var(--display); }
+.member .who span { display: block; font: 12.5px/1.35 var(--ui); color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 0; }
+.tile { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 92px; padding: 10px 4px 8px; cursor: pointer; touch-action: manipulation; text-align: center; border-radius: 14px; border: 2px solid var(--t-edge, var(--brass)); color: #fff;
+  background: linear-gradient(180deg, var(--t-hi, #5d7f3f), var(--t-lo, #354b24)); box-shadow: 0 4px 0 rgba(0, 0, 0, .45), 0 8px 14px rgba(0, 0, 0, .3); }
+.tile:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .45); }
+.tile[aria-disabled="true"] { opacity: .45; filter: saturate(.5); }
+.tile.on { outline: 3px solid var(--brass-hi); outline-offset: 2px; }
+.tile-icon .icon { width: 30px; height: 30px; stroke-width: 1.8; }
+.tile-title { font: 700 13px/1.1 var(--display); }
+.tile-sub { font: 10.5px/1.2 var(--ui); opacity: .85; }
+.tile.fight { --t-hi: #5f9444; --t-lo: #2f5420; --t-edge: #a5d98a; grid-column: 1 / -1; flex-direction: row; justify-content: center; min-height: 66px; gap: 12px; padding: 10px; }
+.tile.fight .tile-icon .icon { width: 34px; height: 34px; }
+.tile.fight .tile-title { font-size: 21px; } .tile.fight .tile-sub { font-size: 12px; }
+.tile.fight .tile-sub::before { content: " · "; }
+.tile.ability { --t-hi: #b9852e; --t-lo: #6c4a14; --t-edge: var(--brass-hi); }
+.tile.item { --t-hi: #3f7fc9; --t-lo: #1f4478; --t-edge: #8cc0ff; }
+.tile.help { --t-hi: #2fa595; --t-lo: #17584f; --t-edge: #7ae8d6; }
+.tile.wait { --t-hi: #c9842c; --t-lo: #7a4a10; --t-edge: #ffd08a; }
+.sheet { margin-top: 12px; padding-top: 4px; border-top: 1px dashed var(--brass-dim); }
+.pick { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 8px; padding: 10px 12px; min-height: 54px; text-align: left; cursor: pointer; background: rgba(0, 0, 0, .3); border: 1.5px solid var(--brass-dim); border-radius: 12px; }
+.pick .icon { color: var(--sec); width: 24px; height: 24px; }
+.pick .pick-text { flex: 1; min-width: 0; }
+.pick strong { display: block; font: 600 16px var(--display); }
+.pick .desc { display: block; }
+.pick.on { border-color: var(--brass-hi); background: rgba(242, 213, 143, .12); box-shadow: 0 0 12px rgba(242, 213, 143, .25); }
+.pick .tick { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--brass-dim); color: transparent; }
+.pick.on .tick { background: var(--brass-hi); color: #1b1209; border-color: var(--brass-hi); }
+.pick .tick .icon { width: 14px; height: 14px; stroke-width: 3; }
+.stepper { display: flex; align-items: center; gap: 8px; flex: none; }
+.stepper button { width: 36px; height: 36px; border-radius: 50%; font: 700 18px var(--ui); cursor: pointer; background: rgba(0, 0, 0, .35); border: 1.5px solid var(--brass); color: var(--cream); }
+.stepper b { min-width: 18px; text-align: center; font: 700 16px var(--ui); }
+.field { width: 100%; padding: 12px; margin: 6px 0 4px; font: 16px var(--ui); color: var(--cream); background: rgba(0, 0, 0, .4); border: 1.5px solid var(--brass-dim); border-radius: 10px; }
+.field:focus { outline: 2px solid var(--teal); }
+.onair { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--teal); background: rgba(47, 192, 173, .1); }
+.onair .icon { width: 26px; height: 26px; color: var(--teal); margin-top: 2px; }
+.onair strong { display: block; font: 700 13px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+.onair p { margin: 2px 0 0; font: 15px/1.4 var(--display); font-style: italic; }
+.linkish { display: block; margin: 12px auto 0; padding: 10px 14px; min-height: 44px; font: 600 14px var(--ui); color: var(--muted); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.result-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.result-list li { display: flex; align-items: center; gap: 10px; font: 600 15px var(--ui); color: var(--ink); padding: 8px 10px; background: rgba(255, 255, 255, .35); border-radius: 10px; border: 1px solid rgba(90, 60, 20, .3); }
+.result-list .icon { color: #7a4a10; }
+.cache { display: flex; align-items: center; gap: 12px; }
+
+/* ---- character / inventory ---- */
+.portrait { position: relative; flex: none; width: 96px; height: 120px; border-radius: 48px 48px 12px 12px; border: 3px solid var(--brass); overflow: hidden; background: radial-gradient(circle at 50% 30%, #2b4f78 0%, #17283d 70%); box-shadow: inset 0 0 18px rgba(0, 0, 0, .6), 0 0 18px rgba(78, 170, 255, .35); }
+.portrait svg { width: 100%; height: 100%; }
+.sheetrow { display: flex; gap: 14px; align-items: center; }
+.sheetrow h3 { margin: 0 0 4px; }
+.sheetrow > .icon { width: 34px; height: 34px; color: var(--teal); }
+.sheetrow h2 { font-size: 26px; }
+.status { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font: 700 13px var(--ui); padding: 4px 10px; border-radius: 99px; background: rgba(111, 168, 90, .2); border: 1px solid var(--moss); color: #bfe6a9; }
+.status.hurt { background: rgba(212, 97, 63, .2); border-color: var(--rust); color: #ffc0ad; }
+.chips-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.trait { flex: 1 1 100%; background: rgba(0, 0, 0, .3); border: 1px solid var(--brass-dim); border-left: 4px solid var(--volt); border-radius: 12px; padding: 0; }
+.trait summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; cursor: pointer; font: 600 16px var(--display); }
+.trait summary::-webkit-details-marker { display: none; }
+.trait summary .icon { color: var(--volt); }
+.trait summary small { margin-left: auto; font: 11px var(--ui); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.trait .desc { padding: 0 12px 10px 44px; }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.slots.five { grid-template-columns: repeat(5, 1fr); }
+.slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 96px; padding: 8px 4px; text-align: center; cursor: pointer; border-radius: 12px; border: 2px solid var(--brass-dim);
+  background: linear-gradient(180deg, #43362a, #30261b); box-shadow: inset 0 0 12px rgba(0, 0, 0, .35); }
+.slots.five .slot { min-height: 80px; }
+.slot.void { cursor: default; border-style: dashed; background: rgba(0, 0, 0, .25); }
+.slot.on { border-color: var(--brass-hi); box-shadow: 0 0 14px rgba(242, 213, 143, .45), inset 0 0 12px rgba(0, 0, 0, .35); }
+.slot-icon .icon { width: 30px; height: 30px; color: var(--sec); }
+.slot-name { font: 600 12px/1.15 var(--ui); color: var(--cream); overflow-wrap: anywhere; }
+.slot-qty { position: absolute; top: 4px; right: 6px; font: 700 12px var(--ui); font-style: normal; color: #1b1209; background: var(--brass-hi); border-radius: 99px; padding: 0 6px; }
+.slot-tag { font: 700 9px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.slot-empty { font: 11px var(--ui); color: #7a6a4e; text-transform: uppercase; letter-spacing: .1em; }
+.detail { margin-top: 12px; padding: 12px; background: rgba(0, 0, 0, .3); border: 1px solid var(--brass-dim); border-radius: 12px; }
+.detail h4 { margin: 0; font: 700 18px var(--display); }
+.detail .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* ---- refuge ---- */
 .roomgrid { display: grid; gap: 8px; margin-top: 8px; }
-.room { font: 12px var(--sans); text-align: center; color: var(--text); background: var(--page-2); border: 1px solid var(--line); border-radius: 6px; min-height: 76px; padding: 8px 4px; display: flex; flex-direction: column; justify-content: center; gap: 2px; cursor: pointer; touch-action: manipulation; }
-.room.empty { visibility: hidden; }
-.room.ruined { border-style: dashed; color: var(--muted); }
-.room.built { border-color: #6b5530; }
-.room.on { border-color: var(--accent); }
+.room { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; min-height: 88px; padding: 8px 4px; text-align: center; cursor: pointer; touch-action: manipulation; font: 600 12px var(--ui); color: var(--cream);
+  background: var(--brick-tile), linear-gradient(180deg, #5b4a35, #3d3022); border: 2px solid var(--brass-dim); border-radius: 10px; box-shadow: inset 0 0 14px rgba(0, 0, 0, .4); }
+.room .rname { font: 700 13px/1.15 var(--display); }
 .room .rsub { color: var(--muted); font-size: 11px; }
+.room .icon { width: 20px; height: 20px; color: var(--sec); }
+.room.empty { visibility: hidden; }
+.room.ruined { border-style: dashed; color: var(--muted); background: linear-gradient(180deg, #2a2118, #1f1811); }
+.room.cleared { border-color: var(--moss); }
+.room.built { border-color: var(--brass); background: var(--brick-tile), linear-gradient(180deg, #6a5538, #463724); box-shadow: inset 0 0 14px rgba(0, 0, 0, .4), 0 0 12px rgba(255, 178, 62, .22); }
+.room.on { outline: 3px solid var(--brass-hi); outline-offset: 2px; }
+.call { display: flex; gap: 10px; align-items: flex-start; padding: 10px; margin: 0 0 8px; background: rgba(0, 0, 0, .3); border: 1px solid var(--brass-dim); border-radius: 12px; }
+.call .avatar { width: 38px; height: 38px; }
+.call .grow { flex: 1; min-width: 0; }
+.call strong { font: 700 15px var(--display); }
+.call small { font: 12px var(--ui); color: var(--muted); margin-left: 6px; }
+.call p { margin: 2px 0 0; font: 15px/1.4 var(--ui); }
+.signal { display: inline-flex; gap: 2px; align-items: flex-end; height: 16px; }
+.signal i { width: 4px; background: var(--teal); border-radius: 1px; } .signal i:nth-child(1) { height: 5px; } .signal i:nth-child(2) { height: 9px; } .signal i:nth-child(3) { height: 13px; }
+.signal.off i { background: #5a4a33; }
+
+/* ---- journal: a book ---- */
+.note-entry { border-top: 1px solid rgba(90, 60, 20, .3); padding-top: 10px; margin-top: 10px; }
+.note-entry:first-of-type { border-top: 0; margin-top: 0; }
+.note-entry strong { font: 700 18px var(--display); color: var(--ink); }
+.note-entry .prose { font-size: 16.5px; margin-top: 2px; font-style: italic; }
+.ribbon { display: inline-block; margin: 0 0 10px; padding: 3px 14px 3px 10px; font: 700 12px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: #12200c; background: var(--moss); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%); }
+
+/* ---- start ---- */
+.crest { display: grid; place-items: center; text-align: center; padding: 8px 0 4px; }
+.crest .medal { width: 84px; height: 84px; } .crest .medal .icon { width: 46px; height: 46px; }
+.crest h1 { margin-top: 12px; font-size: 34px; letter-spacing: .14em; text-transform: uppercase; color: var(--brass-hi); text-shadow: 0 2px 0 #000, 0 0 22px rgba(255, 178, 62, .35); }
+.crest p { margin: 4px 0 0; font: 13px var(--ui); color: var(--muted); letter-spacing: .08em; }
+.ask { margin-top: 18px; font-size: 20px; }
+
+@media (max-width: 420px) { .segment .icon { display: none; } .segment { padding: 6px 4px; font-size: 12.5px; } }
+@media (max-width: 399px) { .brand span { display: none; } }
+@media (max-width: 359px) {
+  .chip { padding: 3px 6px 3px 5px; font-size: 11px; }
+  .tile-sub { display: none; } .tile { min-height: 76px; }
+  .slots.five { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 560px) { .dock { border-radius: 16px 16px 0 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 </style>
 <div id="app"></div>
@@ -2085,7 +2324,10 @@ const WORLD = {
                     location: {
                         id: 'the_ridge',
                         autoPoi: 'the_nest',
-                        pois: [{ id: 'the_nest', name: 'The nest', description: 'Look closer.', kind: 'encounter', encounterId: 'empty_nest' }],
+                        pois: [
+                            { id: 'the_nest', name: 'The nest', description: 'Look closer.', kind: 'encounter', encounterId: 'empty_nest' },
+                            { id: 'the_ledge', name: 'The ledge above the nest', description: 'Fibre hangs from the ceiling here. Something up there is listening.', kind: 'hostile', combatId: 'stalker_ledge' },
+                        ],
                     },
                 },
                 {
@@ -2103,6 +2345,13 @@ const WORLD = {
                                 kind: 'resource',
                                 yields: [{ item: 'glimmer_shard', qty: 1 }],
                                 text: 'A loose shard of crystal has fallen across the path, and still holds some light. You pocket it.',
+                            },
+                            {
+                                id: 'gnawling_burrow',
+                                name: 'A chewed-out burrow',
+                                description: 'Rope ends, boot soles and a great deal of gnawing.',
+                                kind: 'hostile',
+                                combatId: 'gnawling_den',
                             },
                             {
                                 id: 'humming_wall',
@@ -2142,7 +2391,15 @@ const WORLD = {
                         ],
                     },
                 },
-                { coord: { q: 1, r: 0 }, name: 'The Warm Gallery', description: 'A long, low gallery. The walls are faintly warm to the touch, and nothing here has been explored yet.' },
+                {
+                    coord: { q: 1, r: 0 },
+                    name: 'The Warm Gallery',
+                    description: 'A long, low gallery. The walls are faintly warm to the touch, and nothing here has been explored yet.',
+                    location: {
+                        id: 'warm_gallery',
+                        pois: [{ id: 'the_deep_lair', name: 'A dark mouth in the wall', description: 'The warmth comes from in there. So does a very slow breathing.', kind: 'hostile', combatId: 'deep_lair' }],
+                    },
+                },
             ],
         },
     ],
@@ -2254,8 +2511,14 @@ function nextNightfall(now, c) {
     const dayStart = now - p;
     return p <= c.nightStartMs ? dayStart + c.nightStartMs : dayStart + c.lengthMs + c.nightStartMs;
 }
+/** The in-world clock, for display. The cycle is shared by everyone, so it does not depend on a time zone. */
+function clockOf(now, c) {
+    const p = pos(now, c);
+    const minutesInDay = Math.floor((p / c.lengthMs) * 24 * 60);
+    return { hours: Math.floor(minutesInDay / 60), minutes: minutesInDay % 60, night: isNight(now, c) };
+}
 
-Object.assign(__exports, { isNight, nextNightfall });
+Object.assign(__exports, { isNight, nextNightfall, clockOf });
 };
 __defs["state/game"] = function (__exports, __req) {
 // Run-level operations: starting an expedition, moving, visiting points of interest,
@@ -2291,6 +2554,7 @@ function newGame(seed, startingTrait, content, codex = []) {
         refuge: Refuge.createRefuge(content.refuge),
         engagement: null,
         encounters: {},
+        pendingReport: null,
         dead: null,
         encounter: null,
         flags: {},
@@ -2432,14 +2696,14 @@ function useLink(state, linkId, content) {
     return { ok: true, state: arrive(next, r.hex, r.first, content) };
 }
 /** Where the character has been and what is left to do there. */
-function hexState(state, content, region, coord) {
+function hexState(state, content, region, coord, nowMs) {
     const k = state.world.hexes[World.hexRef(region, coord)];
     if (!k)
         return 'unknown';
     if (k === 'glimpsed')
         return 'glimpsed';
     const pois = World.hexAt(content.world, region, coord)?.location?.pois.filter((p) => !p.hidden && p.kind !== 'refuge') ?? [];
-    return pois.length > 0 && pois.every((p) => poiDone(state, p, content)) ? 'explored' : 'visited';
+    return pois.length > 0 && pois.every((p) => poiDone(state, p, content, nowMs)) ? 'explored' : 'visited';
 }
 // ---- equipment ---------------------------------------------------------------------------------------
 function equipItem(state, itemId, content) {
@@ -2580,6 +2844,7 @@ function prepareEncounter(state, readied, nowMs, content) {
             return fail(state, 'You are not carrying that.');
     return fightStep(state, nowMs, content, (rec, me) => Fight.ready(rec, me, readied, nowMs, content));
 }
+const setStance = (state, stance, nowMs, content) => fightStep(state, nowMs, content, (rec, me) => Fight.setStance(rec, me, stance, nowMs));
 const callForHelp = (state, text, nowMs, content) => fightStep(state, nowMs, content, (rec, me) => Fight.requestHelp(rec, me, text, nowMs, content));
 /** Start the fight now rather than waiting for help. The result is applied straight away. */
 function initiateEncounter(state, nowMs, content) {
@@ -2652,7 +2917,17 @@ function applyOutcome(next, rec, content) {
     }
     out.appliedTo.push(me);
     next.engagement = null;
+    next.pendingReport = rec.id;
     next.note = notes.join(' ');
+}
+/** The player has read the aftermath. */
+function dismissReport(state) {
+    if (!state.pendingReport)
+        return { ok: true, state };
+    const next = structuredClone(state);
+    next.pendingReport = null;
+    next.note = '';
+    return { ok: true, state: next };
 }
 // ---- what a fallen character left behind --------------------------------------------------------------------
 const cachesHere = (state) => World.cachesAt(state.world, state.world.position.region, state.world.position.hex);
@@ -2679,7 +2954,7 @@ function lootCache(state, cacheId, content) {
     return { ok: true, state: next };
 }
 
-Object.assign(__exports, { SAVE_VERSION, newGame, position, currentHex, currentRegion, encounterAvailable, hostileCleared, poiDone, poiList, atRefuge, visitPoi, sceneAvailable, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, startEncounter, prepareEncounter, callForHelp, initiateEncounter, withdrawFromEncounter, dangerOf, settleEncounters, cachesHere, lootCache });
+Object.assign(__exports, { SAVE_VERSION, newGame, position, currentHex, currentRegion, encounterAvailable, hostileCleared, poiDone, poiList, atRefuge, visitPoi, sceneAvailable, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, startEncounter, prepareEncounter, setStance, callForHelp, initiateEncounter, withdrawFromEncounter, dangerOf, settleEncounters, dismissReport, cachesHere, lootCache });
 };
 __defs["state/migrations"] = function (__exports, __req) {
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
@@ -2837,6 +3112,7 @@ function loadGame(json, content) {
     state.engagement ??= null;
     state.encounters ??= {};
     state.dead ??= null;
+    state.pendingReport ??= null;
     state.world.caches ??= [];
     state.encounter ??= null;
     state.note ??= '';
@@ -2892,6 +3168,8 @@ function loadGame(json, content) {
     }
     if (state.engagement && !state.encounters[state.engagement])
         state.engagement = null;
+    if (state.pendingReport && !state.encounters[state.pendingReport])
+        state.pendingReport = null;
     return { state, report };
 }
 function deserializeGame(json, content) {
@@ -3114,7 +3392,10 @@ function ready(rec, id, readied, now, defs) {
     p.readied = { ability: readied.ability, items: readied.items.map((i) => ({ ...i })) };
     return OK;
 }
-/** Only dangerous enemies are worth other people's trouble: a call for help needs real danger. */
+/** The most dangerous enemy in the fight. */
+const tierOf = (rec, defs) => Math.max(0, ...(defs.combats[rec.defId]?.enemies ?? []).map((e) => defs.enemies[e.enemy]?.tier ?? 0));
+/** Only dangerous enemies are worth other people's trouble, and a call can be made once. */
+const canCallForHelp = (rec, defs) => rec.status === 'preparing' && rec.call === null && tierOf(rec, defs) >= 1;
 function requestHelp(rec, id, text, now, defs) {
     const o = open(rec, now);
     if (!o.ok)
@@ -3123,10 +3404,19 @@ function requestHelp(rec, id, text, now, defs) {
         return fail('You are not in this.');
     if (rec.call)
         return fail('You have already called for help.');
-    const tier = Math.max(0, ...(defs.combats[rec.defId]?.enemies ?? []).map((e) => defs.enemies[e.enemy]?.tier ?? 0));
-    if (tier < 1)
+    if (tierOf(rec, defs) < 1)
         return fail('This is nothing you need anyone else for.');
     rec.call = { raisedAt: now, text };
+    return OK;
+}
+/** What the initiator will do if the deadline passes with the fight still lost. */
+function setStance(rec, id, stance, now) {
+    const o = open(rec, now);
+    if (!o.ok)
+        return o;
+    if (id !== rec.initiatorId)
+        return fail('Only the one who found it can decide that.');
+    rec.stance = stance;
     return OK;
 }
 /** Leave before it resolves. If nobody is left, the encounter is closed without a fight. */
@@ -3166,7 +3456,7 @@ function resolveIfDue(rec, now, defs) {
     return true;
 }
 
-Object.assign(__exports, { deadlineFor, createEncounter, readyCount, join, ready, requestHelp, leave, initiate, resolveIfDue });
+Object.assign(__exports, { deadlineFor, createEncounter, readyCount, join, ready, tierOf, canCallForHelp, requestHelp, setStance, leave, initiate, resolveIfDue });
 };
 __defs["systems/combat/resolve"] = function (__exports, __req) {
 // Automated resolution. A pure function of a frozen EncounterRecord: no clock, no save, no ambient randomness.
@@ -3366,13 +3656,14 @@ function resolveEncounter(rec, defs, resolvedAt, rng = createRng(rec.seed)) {
         costly_victory: `${names} brought the ${foe} down, and paid for it.`,
         stalemate: `${names} could not put the ${foe} down, and it could not get through them. It gave up the ground.`,
         retreat: `${names} could not hold against the ${foe} and fell back.`,
-        disaster: `${names} were overrun by the ${foe}.`,
+        disaster: `${names} ${ev.active.length > 1 ? 'were' : 'was'} overrun by the ${foe}.`,
         withdrawn: '',
     };
     story.push(opening[band] + place);
     if (brought.length)
         story.push(`They had ${list(brought)} ready, and it was all spent.`);
-    if (ev.env.length && ev.env.some((e) => rules.environments[e]?.unless))
+    const caughtOut = ev.active.some((p) => ev.env.some((e) => { const u = rules.environments[e]?.unless; return u && !p.tags.includes(u.tag); }));
+    if (caughtOut)
         story.push('The place worked against anyone who came unprepared for it.');
     if (hurt.length)
         story.push(`${list(hurt)} came away hurt.`);
@@ -4243,28 +4534,31 @@ Object.assign(__exports, { hexRef, regionOf, hexAt, locationAt, findPoi, linksFr
 __defs["ui/app"] = function (__exports, __req) {
 // The app shell. It owns the interface state, loads and saves, and decides which screen is shown.
 // It never decides whether anything succeeds: every rule lives in the systems.
+const { clockOf } = __req("core/time");
 const { loadContent } = __req("content/index");
-const { newGame, syncRefuge } = __req("state/game");
+const { newGame, settleEncounters, syncRefuge } = __req("state/game");
 const { loadGame, normalizeCodex, serializeGame } = __req("state/persistence");
-const { currentHex } = __req("state/game");
+const { slotsUsed } = __req("systems/inventory/inventory");
 const { button, h } = __req("ui/dom");
-const { TABS } = __req("ui/context");
-const { renderTabBar } = __req("ui/components/tabbar");
+const { renderDock } = __req("ui/components/dock");
+const { icon } = __req("ui/components/icons");
+const { chip, duration } = __req("ui/components/ui");
 const { renderCharacter } = __req("ui/screens/character");
 const { renderInventory } = __req("ui/screens/inventory");
 const { renderJournal } = __req("ui/screens/journal");
 const { renderRefuge } = __req("ui/screens/refuge");
 const { renderStart } = __req("ui/screens/start");
 const { renderWorld } = __req("ui/screens/world");
-const SAVE_KEY = 'underdeep.save.v3';
-const LEGACY_SAVE_KEY = 'underdeep.save.v2';
+const SAVE_KEY = 'underdeep.save.v4';
+const OLDER_SAVE_KEYS = ['underdeep.save.v3', 'underdeep.save.v2'];
 const CODEX_KEY = 'underdeep.codex.v2';
 function start(root) {
     const content = loadContent();
     let state = null;
     let message = '';
     let confirmNew = false;
-    const view = { tab: 'world', worldView: 'region', refugeRoom: null };
+    const view = { tab: 'world', worldView: 'region', refugeRoom: null, refugeTab: 'rooms', fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
+    const now = () => Date.now();
     // ---- storage (every call guarded; storage can be blocked) ------------------------------------
     const read = (key) => {
         try {
@@ -4300,8 +4594,8 @@ function start(root) {
         write(CODEX_KEY, JSON.stringify(state.codex));
     };
     const loadSave = () => {
-        // A v3 save if there is one; otherwise the old prototype's save, which is migrated on the way in.
-        for (const key of [SAVE_KEY, LEGACY_SAVE_KEY]) {
+        // The newest save if there is one; otherwise an older build's save, which is migrated on the way in.
+        for (const key of [SAVE_KEY, ...OLDER_SAVE_KEYS]) {
             const raw = read(key);
             if (!raw)
                 continue;
@@ -4319,6 +4613,7 @@ function start(root) {
         state: s,
         content,
         view,
+        now,
         commit: (next, scroll = false) => {
             const startedScene = !s.encounter && !!next.encounter;
             state = next;
@@ -4345,38 +4640,45 @@ function start(root) {
             view.tab = tab;
             confirmNew = false;
             message = '';
-            render();
+            render(true);
         },
         setView: (patch) => {
             Object.assign(view, patch);
             render();
         },
+        startAnew: () => restart(),
     });
+    const resetView = () => {
+        Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, refugeTab: 'rooms', fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' });
+    };
     const begin = (traitId) => {
-        view.tab = 'world';
-        view.worldView = 'region';
-        view.refugeRoom = null;
-        state = newGame(Date.now() >>> 0, traitId, content, state?.codex ?? savedCodex());
+        resetView();
+        state = newGame(now() >>> 0, traitId, content, state?.codex ?? savedCodex());
         message = '';
         persist();
-        render();
+        render(true);
     };
-    const pressNew = () => {
-        // confirm() is unavailable in some hosts, so confirmation is built into the page.
-        if (!confirmNew) {
-            confirmNew = true;
-            message = 'Tap "New" again to close this journal and begin another. Your field notes are kept.';
-            render();
-            return;
-        }
+    /** Put the journal away, keeping the field notes, and go back to the start. */
+    function restart() {
         const codex = state?.codex ?? savedCodex();
         state = null;
         confirmNew = false;
         message = '';
         write(CODEX_KEY, JSON.stringify(codex));
-        write(SAVE_KEY, null);
-        write(LEGACY_SAVE_KEY, null);
-        render();
+        for (const key of [SAVE_KEY, ...OLDER_SAVE_KEYS])
+            write(key, null);
+        resetView();
+        render(true);
+    }
+    const pressNew = () => {
+        // confirm() is unavailable in some hosts, so confirmation is built into the page.
+        if (!confirmNew) {
+            confirmNew = true;
+            message = 'Tap the book again to close this journal and begin another. Your field notes are kept.';
+            render();
+            return;
+        }
+        restart();
     };
     // ---- rendering --------------------------------------------------------------------------------
     const SCREENS = {
@@ -4386,19 +4688,35 @@ function start(root) {
         inventory: renderInventory,
         journal: renderJournal,
     };
-    function header() {
-        const where = state ? (view.tab === 'world' ? currentHex(state, content)?.name ?? '' : TABS.find((t) => t.id === view.tab)?.label ?? '') : 'A field journal';
-        return h('header', { class: 'top' }, h('div', {}, h('h1', {}, 'Underdeep'), h('div', { class: 'where' }, where)), state ? button('tab', pressNew, 'New') : null);
+    function topbar() {
+        const bar = h('header', { class: 'topbar' }, h('div', { class: 'brand' }, icon('gear'), h('span', {}, 'Underdeep')));
+        if (!state)
+            return bar;
+        const clock = clockOf(now(), content.combat.dayCycle);
+        const time = chip(clock.night ? 'moon' : 'sun', `${String(clock.hours).padStart(2, '0')}:${String(clock.minutes).padStart(2, '0')}`, clock.night ? 'night' : 'day');
+        time.setAttribute('data-clock', '');
+        time.setAttribute('title', clock.night ? 'Night in the Underdeep' : 'Daylight above, lamplight below');
+        const full = slotsUsed(state.character) >= content.carrySlots;
+        bar.append(h('div', { class: 'chips' }, time, chip('bag', `${slotsUsed(state.character)}/${content.carrySlots}`, full ? 'warn' : ''), chip('people', String(state.refuge.inhabitants.length))), button(`menu-btn${confirmNew ? ' armed' : ''}`, pressNew, icon('book')));
+        const menu = bar.querySelector('.menu-btn');
+        menu?.setAttribute('aria-label', 'Begin a new journal');
+        return bar;
     }
     function render(scrollToNew = false) {
-        const parts = [header()];
+        const section = state ? view.tab : 'world';
+        document.body.setAttribute('data-section', section);
+        root.className = 'shell';
+        const stage = [];
         if (message)
-            parts.push(h('p', { class: 'message', role: 'status' }, message));
+            stage.push(h('p', { class: 'message', role: 'status' }, message));
         if (!state)
-            parts.push(renderStart(content, savedCodex().length, begin));
-        else {
-            parts.push(SCREENS[view.tab](ctxFor(state)));
-            parts.push(renderTabBar(view.tab, (t) => ctxFor(state).show(t)));
+            stage.push(renderStart(content, savedCodex().length, begin));
+        else
+            stage.push(SCREENS[view.tab](ctxFor(state)));
+        const parts = [topbar(), h('main', { class: 'stage' }, ...stage)];
+        if (state) {
+            const attention = !!state.engagement || !!state.pendingReport || !!state.dead;
+            parts.push(renderDock(view.tab, (t) => ctxFor(state).show(t), { world: attention && view.tab !== 'world' }));
         }
         root.replaceChildren(...parts.filter((p) => Boolean(p)));
         if (scrollToNew) {
@@ -4409,29 +4727,68 @@ function start(root) {
                 window.scrollTo({ top: 0 });
         }
     }
-    // The Refuge runs on real time: catch up on load, when the page comes back, and now and then.
+    // ---- real time ---------------------------------------------------------------------------------
+    // The Refuge and every fight run on real time. Whatever came due while the page was closed, hidden or
+    // asleep is settled here, in the same way and with the same result as if the player had been watching.
     const catchUp = () => {
         if (!state)
             return;
-        const r = syncRefuge(state, Date.now(), content);
-        if (r.ok && r.state !== state) {
-            state = r.state;
-            persist();
-            if (!state.encounter)
-                render();
-        }
+        const before = state;
+        const t = now();
+        const refuge = syncRefuge(before, t, content);
+        const settled = settleEncounters(refuge.ok ? refuge.state : before, t, content);
+        const next = settled.ok ? settled.state : refuge.ok ? refuge.state : before;
+        if (next === before)
+            return;
+        state = next;
+        persist();
+        const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead;
+        if (fightChanged || !state.encounter)
+            render();
+    };
+    const tick = () => {
+        const t = now();
+        root.querySelectorAll('[data-until]').forEach((el) => {
+            el.textContent = duration(Number(el.getAttribute('data-until')) - t);
+        });
+        const c = clockOf(t, content.combat.dayCycle);
+        root.querySelectorAll('[data-clock] span').forEach((el) => {
+            el.textContent = `${String(c.hours).padStart(2, '0')}:${String(c.minutes).padStart(2, '0')}`;
+        });
     };
     state = loadSave();
     catchUp();
     render();
-    setInterval(catchUp, 30_000);
+    setInterval(() => {
+        catchUp();
+        tick();
+    }, 15_000);
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden)
+        if (!document.hidden) {
             catchUp();
+            tick();
+        }
     });
 }
 
 Object.assign(__exports, { start });
+};
+__defs["ui/components/dock"] = function (__exports, __req) {
+// Bottom navigation: five sections, always within thumb reach.
+const { button, h } = __req("ui/dom");
+const { TABS } = __req("ui/context");
+const { icon } = __req("ui/components/icons");
+/** `alerts` marks sections that want attention, such as a fight that has been decided while you were away. */
+function renderDock(current, onPick, alerts = {}) {
+    return h('nav', { class: 'dock', 'aria-label': 'Sections' }, ...TABS.map((t) => {
+        const b = button(`dock-btn ${t.id}${t.id === current ? ' on' : ''}`, () => onPick(t.id), h('span', { class: 'dock-icon' }, icon(t.icon)), h('span', { class: 'dock-label' }, t.label), alerts[t.id] ? h('span', { class: 'pip', 'aria-label': 'needs attention' }) : null);
+        if (t.id === current)
+            b.setAttribute('aria-current', 'page');
+        return b;
+    }));
+}
+
+Object.assign(__exports, { renderDock });
 };
 __defs["ui/components/hexmap"] = function (__exports, __req) {
 const { svg } = __req("ui/dom");
@@ -4455,21 +4812,83 @@ function renderHexMap(cells, label, size = 40) {
     const map = svg('svg', { viewBox: `${minX} ${minY} ${Math.max(...xs) + pad - minX} ${Math.max(...ys) + pad - minY}`, class: 'map', role: 'img', 'aria-label': label });
     cells.forEach((cell, i) => {
         const [cx, cy] = centers[i];
-        const poly = svg('polygon', { class: `hex ${cell.style}`, points: hexPoints(cx, cy, size - 2) });
-        if (cell.onClick)
-            poly.addEventListener('click', cell.onClick);
-        const text = svg('text', { x: String(cx), y: String(cy + 4) });
+        const g = svg('g', { class: `cell ${cell.style}${cell.onClick ? ' tappable' : ''}` });
+        g.append(svg('polygon', { class: 'hex-shadow', points: hexPoints(cx, cy + 3, size - 2) }), svg('polygon', { class: 'hex', points: hexPoints(cx, cy, size - 2) }));
+        const text = svg('text', { x: String(cx), y: String(cy + (cell.style === 'here' ? 16 : 4)) });
         text.textContent = cell.label;
-        map.append(poly, text);
+        g.append(text);
+        if (cell.style === 'here') {
+            // A small figure with a lamp: you are here.
+            g.append(svg('circle', { cx: String(cx), cy: String(cy - 12), r: '5', class: 'me-head' }), svg('path', { d: `M${cx - 8} ${cy + 6}c0-8 4-12 8-12s8 4 8 12z`, class: 'me-body' }));
+        }
+        for (const mark of cell.marks ?? []) {
+            const mx = cx + (mark === 'hostile' ? size * 0.5 : -size * 0.5);
+            const my = cy - size * 0.5;
+            g.append(svg('circle', { cx: String(mx), cy: String(my), r: '9', class: `mark ${mark}` }));
+            const glyph = svg('text', { x: String(mx), y: String(my + 4), class: 'mark-glyph' });
+            glyph.textContent = mark === 'hostile' ? '!' : '⌂';
+            g.append(glyph);
+        }
+        if (cell.onClick)
+            g.addEventListener('click', cell.onClick);
+        map.append(g);
     });
     return map;
 }
 
 Object.assign(__exports, { renderHexMap });
 };
+__defs["ui/components/icons"] = function (__exports, __req) {
+const { svg } = __req("ui/dom");
+const PATHS = {
+    gear: 'M10.3 3h3.4l.5 2.4 1.7.7 2-1.4 2.4 2.4-1.4 2 .7 1.7 2.4.5v3.4l-2.4.5-.7 1.7 1.4 2-2.4 2.4-2-1.4-1.7.7-.5 2.4h-3.4l-.5-2.4-1.7-.7-2 1.4-2.4-2.4 1.4-2-.7-1.7L3 13.7v-3.4l2.4-.5.7-1.7-1.4-2 2.4-2.4 2 1.4 1.7-.7z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+    crystal: 'M12 2l5 7-5 13-5-13z M7 9h10 M10 9l2 13 M14 9l-2 13',
+    leaf: 'M5 19C5 10 10 5 20 4c0 10-5 15-14 15z M5 19l8-8',
+    people: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6 M17 10a2.5 2.5 0 1 0 0-5 M16.5 14c2.6.3 4.5 2.5 4.5 5',
+    person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8',
+    sword: 'M19 5l-9 9 M16 5h3v3 M7 12l5 5 M5 19l3-3',
+    flask: 'M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3 M7.5 15h9',
+    radio: 'M4 9h16v11H4z M8 9l8-5 M15 14.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M7 17h1',
+    hourglass: 'M6 3h12 M6 21h12 M7 3c0 5 3 6 5 9-2 3-5 4-5 9 M17 3c0 5-3 6-5 9 2 3 5 4 5 9',
+    skull: 'M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14z M9 12h.01 M15 12h.01 M10 20v-2 M14 20v-2',
+    bag: 'M7 8h10l2 12H5z M9 8V6a3 3 0 0 1 6 0v2 M9 13h6',
+    book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z M4 5v16 M8 7h7',
+    compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M15.5 8.5l-2 5-5 2 2-5z',
+    map: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14',
+    home: 'M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-6h4v6',
+    lamp: 'M9 3h6 M8 3l-1 4h10l-1-4 M7 7v10a5 5 0 0 0 10 0V7 M12 10v5',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+    cloak: 'M8 4h8l3 16H5z M9 4c0 3 6 3 6 0',
+    star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+    flame: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z',
+    bell: 'M6 17h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v5z M10 20a2 2 0 0 0 4 0',
+    sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M19 5l-1.5 1.5 M6.5 17.5L5 19',
+    moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
+    alert: 'M12 4v10 M12 19h.01',
+    check: 'M5 12l5 5 9-10',
+    wrench: 'M14 6a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 1-2-2z',
+    door: 'M6 21V4h12v17 M4 21h16 M14 12h.01',
+    box: 'M3 8l9-5 9 5v9l-9 5-9-5z M3 8l9 5 9-5 M12 13v9',
+    flag: 'M6 3v18 M6 4h11l-2 4 2 4H6',
+    menu: 'M4 7h16 M4 12h16 M4 17h16',
+};
+function icon(name, cls = '') {
+    const el = svg('svg', { viewBox: '0 0 24 24', class: `icon ${cls}`.trim(), 'aria-hidden': 'true', focusable: 'false' });
+    const p = svg('path', { d: PATHS[name] });
+    el.append(p);
+    return el;
+}
+const BY_ID = { flare: 'flame', bell: 'bell', rope: 'gear', crowbar: 'wrench', glimmer_shard: 'crystal', glimmer_tooth: 'star' };
+const BY_CATEGORY = { weapon: 'sword', tool: 'wrench', garment: 'cloak', light: 'lamp', consumable: 'flask', material: 'leaf', relic: 'crystal', curio: 'star' };
+const itemIcon = (def) => BY_ID[def.id] ?? BY_CATEGORY[def.category];
+
+Object.assign(__exports, { icon, itemIcon });
+};
 __defs["ui/components/roomgrid"] = function (__exports, __req) {
 // The Refuge's own spatial layout: a grid of rooms, not a hex map.
 const { button, h } = __req("ui/dom");
+const { icon } = __req("ui/components/icons");
+const ROOM_ICON = { ruined: 'wrench', cleared: 'door', built: 'gear' };
 function renderRoomGrid(rooms, grid, facilityName, selected, onPick) {
     const el = h('div', { class: 'roomgrid', style: `grid-template-columns: repeat(${grid.w}, 1fr)`, role: 'group', 'aria-label': 'Rooms of the Refuge' });
     for (let y = 0; y < grid.h; y++) {
@@ -4482,7 +4901,7 @@ function renderRoomGrid(rooms, grid, facilityName, selected, onPick) {
             const label = room.name.replace(/^The /, '');
             const fac = room.state === 'built' && room.facility ? facilityName(room.facility) : '';
             const sub = fac ? (fac.toLowerCase() === label.toLowerCase() ? 'in use' : fac) : room.state === 'ruined' ? 'ruined' : 'empty';
-            el.append(button(`room ${room.state}${room.id === selected ? ' on' : ''}`, () => onPick(room.id), h('span', { class: 'rname' }, label), h('span', { class: 'rsub' }, sub)));
+            el.append(button(`room ${room.state}${room.id === selected ? ' on' : ''}`, () => onPick(room.id), icon(ROOM_ICON[room.state]), h('span', { class: 'rname' }, label), h('span', { class: 'rsub' }, sub)));
         }
     }
     return el;
@@ -4490,51 +4909,108 @@ function renderRoomGrid(rooms, grid, facilityName, selected, onPick) {
 
 Object.assign(__exports, { renderRoomGrid });
 };
-__defs["ui/components/tabbar"] = function (__exports, __req) {
-const { button, h } = __req("ui/dom");
-const { TABS } = __req("ui/context");
-function renderTabBar(current, onPick) {
-    return h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, ...TABS.map((t) => {
-        const b = button(t.id === current ? 'tabbtn on' : 'tabbtn', () => onPick(t.id), t.label);
-        if (t.id === current)
-            b.setAttribute('aria-current', 'page');
-        return b;
-    }));
-}
-
-Object.assign(__exports, { renderTabBar });
-};
 __defs["ui/components/ui"] = function (__exports, __req) {
-// Reusable pieces. Each returns plain DOM and knows nothing about game rules.
+// The shared design language as reusable pieces. Each returns plain DOM and knows nothing about game rules.
 const { button, h } = __req("ui/dom");
-const page = (...children) => h('section', { class: 'page' }, ...children);
+const { icon } = __req("ui/components/icons");
+// ---- surfaces ------------------------------------------------------------------------------------
+/** A brass-bound stone panel: the basic surface. */
+const page = (...children) => h('section', { class: 'panel' }, ...children);
+/** A sheet of parchment, for things that are written down: scenes, journal notes, aftermath. */
+const paper = (...children) => h('section', { class: 'panel paper' }, ...children);
 const eyebrow = (text) => h('div', { class: 'eyebrow' }, text);
 const prose = (text, extra = '') => h('p', { class: `prose ${extra}`.trim() }, text);
 const faint = (text) => h('p', { class: 'faint' }, text);
 const heading = (text) => h('h3', {}, text);
+/** The band that opens every section: a medallion, a title and one line of context. */
+function hero(name, title, sub, ...extra) {
+    return h('header', { class: 'hero' }, h('div', { class: 'medal' }, icon(name)), h('div', { class: 'hero-text' }, h('h2', {}, title), sub ? h('p', {}, sub) : null), ...extra);
+}
+/** A compact fact with an icon, used in the top bar and elsewhere. */
+function chip(name, text, tone = '') {
+    return h('span', { class: `chip ${tone}`.trim() }, icon(name), h('span', {}, text));
+}
+const badge = (text, tone = '') => h('span', { class: `badge ${tone}`.trim() }, text);
+/** A banner with a loud icon: an encounter, an aftermath. */
+function banner(tone, name, title, sub) {
+    return h('div', { class: `banner ${tone}` }, h('div', { class: 'banner-icon' }, icon(name)), h('div', {}, h('strong', {}, title), sub ? h('span', {}, sub) : null));
+}
+// ---- controls ------------------------------------------------------------------------------------
 /** A large tappable row: a label with an optional line of detail. */
 function choice(label, detail, onClick, opts = {}) {
-    const b = button('choice', onClick, h('span', { class: 'label' }, label), detail ? h('span', { class: 'desc' }, detail) : null);
+    const b = button('choice', onClick, opts.icon ? h('span', { class: 'choice-icon' }, icon(opts.icon)) : null, h('span', { class: 'choice-text' }, h('span', { class: 'label' }, label), detail ? h('span', { class: 'desc' }, detail) : null));
     if (opts.disabled)
         b.setAttribute('aria-disabled', 'true');
     return b;
 }
-const small = (label, onClick) => button('small', onClick, label);
+const small = (label, onClick, tone = '') => button(`small ${tone}`.trim(), onClick, label);
+function primary(label, onClick, name) {
+    return button('btn', onClick, name ? icon(name) : null, h('span', {}, label));
+}
+/** A row of exclusive choices that share one line, for sub-views inside a section. */
+function segmented(items, current, onPick) {
+    const bar = h('div', { class: 'segments', role: 'tablist' });
+    for (const it of items) {
+        const b = button(`segment${it.id === current ? ' on' : ''}`, () => onPick(it.id), it.icon ? icon(it.icon) : null, h('span', {}, it.label), it.count ? h('em', {}, String(it.count)) : null);
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(it.id === current));
+        bar.append(b);
+    }
+    return bar;
+}
+/** A big square action button with an icon, as used for the choices in a fight. */
+function tile(kind, name, title, sub, onClick, opts = {}) {
+    const b = button(`tile ${kind}${opts.on ? ' on' : ''}`, onClick, h('span', { class: 'tile-icon' }, icon(name)), h('span', { class: 'tile-title' }, title), h('span', { class: 'tile-sub' }, sub));
+    if (opts.disabled)
+        b.setAttribute('aria-disabled', 'true');
+    b.setAttribute('aria-pressed', String(!!opts.on));
+    return b;
+}
+/** One place in a pack, or one worn slot: an icon, a name, and a count if there is more than one. */
+function slot(opts, onClick) {
+    const filled = Boolean(opts.name);
+    const kids = filled
+        ? [h('span', { class: 'slot-icon' }, opts.icon ? icon(opts.icon) : null), h('span', { class: 'slot-name' }, opts.name), opts.qty && opts.qty > 1 ? h('em', { class: 'slot-qty' }, String(opts.qty)) : null, opts.tag ? h('span', { class: 'slot-tag' }, opts.tag) : null]
+        : [opts.tag ? h('span', { class: 'slot-tag' }, opts.tag) : null, h('span', { class: 'slot-empty' }, 'empty')];
+    const cls = `slot${filled ? '' : ' void'}${opts.on ? ' on' : ''}`;
+    if (!filled || !onClick)
+        return h('div', { class: cls }, ...kids);
+    const b = button(cls, onClick, ...kids);
+    b.setAttribute('aria-pressed', String(!!opts.on));
+    return b;
+}
+// ---- lists ------------------------------------------------------------------------------------------
 /** A titled entry in a list, with a description and optional actions on the right. */
 function row(title, detail, ...actions) {
     return h('li', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, title), detail ? h('div', { class: 'desc' }, detail) : null), actions.some(Boolean) ? h('div', { class: 'acts' }, ...actions) : null);
 }
 const list = (...rows) => h('ul', { class: 'list' }, ...rows);
+// ---- time -------------------------------------------------------------------------------------------
+/** "7h 12m", "45m", "less than a minute". Words for a person, not a stopwatch. */
+function duration(ms) {
+    if (ms < 60_000)
+        return 'less than a minute';
+    const m = Math.floor(ms / 60_000);
+    const hrs = Math.floor(m / 60);
+    const d = Math.floor(hrs / 24);
+    if (d >= 1)
+        return `${d}d ${hrs % 24}h`;
+    return hrs >= 1 ? `${hrs}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
+}
+function ago(ms) {
+    return ms < 60_000 ? 'just now' : `${duration(ms)} ago`;
+}
 
-Object.assign(__exports, { page, eyebrow, prose, faint, heading, choice, small, row, list });
+Object.assign(__exports, { page, paper, eyebrow, prose, faint, heading, hero, chip, badge, banner, choice, small, primary, segmented, tile, slot, row, list, duration, ago });
 };
 __defs["ui/context"] = function (__exports, __req) {
+// The world sits in the middle of the dock, where the thumb rests.
 const TABS = [
-    { id: 'refuge', label: 'Refuge' },
-    { id: 'world', label: 'World' },
-    { id: 'character', label: 'Character' },
-    { id: 'inventory', label: 'Inventory' },
-    { id: 'journal', label: 'Journal' },
+    { id: 'refuge', label: 'Refuge', icon: 'home' },
+    { id: 'character', label: 'Character', icon: 'person' },
+    { id: 'world', label: 'World', icon: 'compass' },
+    { id: 'inventory', label: 'Inventory', icon: 'bag' },
+    { id: 'journal', label: 'Journal', icon: 'book' },
 ];
 
 Object.assign(__exports, { TABS });
@@ -4573,91 +5049,310 @@ start(document.getElementById('app'));
 
 Object.assign(__exports, {  });
 };
-__defs["ui/screens/character"] = function (__exports, __req) {
+__defs["ui/screens/aftermath"] = function (__exports, __req) {
+// What a fight left behind, and what a death means. Both are written down, not animated.
+const { currentHex, dismissReport } = __req("state/game");
 const { h } = __req("ui/dom");
+const { icon } = __req("ui/components/icons");
+const { ago, banner, eyebrow, paper, primary, prose } = __req("ui/components/ui");
+const TITLES = {
+    rout: { title: 'A clean victory', tone: 'gain' },
+    victory: { title: 'Victory', tone: 'gain' },
+    costly_victory: { title: 'A costly victory', tone: 'gain' },
+    stalemate: { title: 'A standoff', tone: 'calm' },
+    retreat: { title: 'Forced back', tone: 'danger' },
+    disaster: { title: 'Disaster', tone: 'danger' },
+    withdrawn: { title: 'You slipped away', tone: 'calm' },
+};
+const line = (name, text) => h('li', {}, icon(name), h('span', {}, text));
+function renderAftermath(ctx) {
+    const { state: s, content } = ctx;
+    const rec = s.encounters[s.pendingReport];
+    const out = rec.outcome;
+    const mine = out.results[s.character.id];
+    const def = content.combats[rec.defId];
+    const t = TITLES[out.band];
+    const name = (id) => content.items[id]?.name.toLowerCase() ?? id;
+    const away = ctx.now() - out.resolvedAt > 2 * 60_000;
+    const results = h('ul', { class: 'result-list' });
+    for (const l of mine?.loot ?? [])
+        results.append(line('bag', `You took ${l.qty > 1 ? `${l.qty} ` : 'a '}${name(l.item)}.`));
+    for (const c of mine?.consumed ?? [])
+        results.append(line('flask', `Used up: ${name(c.item)}${c.qty > 1 ? ` (${c.qty})` : ''}.`));
+    if (mine?.injuries.length)
+        results.append(line('alert', 'You came away hurt.'));
+    for (const d of mine?.discoveries ?? [])
+        results.append(line('book', `Written in your journal: ${content.codex[d]?.title ?? d}.`));
+    const won = out.world.some((w) => w.change.startsWith('cleared:'));
+    const bolder = out.world.some((w) => w.change.startsWith('emboldened:'));
+    if (out.band !== 'withdrawn')
+        results.append(line('flag', won ? 'The place is quiet now, for a while.' : bolder ? 'Whatever lives there is bolder now.' : 'It is still there, and less sure of itself.'));
+    return h('div', {}, banner(t.tone, out.band === 'withdrawn' ? 'door' : won ? 'flag' : 'skull', t.title, `${def.title}${out.atNight ? ', at night' : ''}`), paper(away ? eyebrow(`While you were away · ${ago(ctx.now() - out.resolvedAt)}`) : eyebrow('Written down afterwards'), prose(s.note), results.children.length ? results : null, primary('Close the journal and move on', () => ctx.apply(dismissReport(s), true), 'check')));
+}
+function renderDeath(ctx) {
+    const { state: s, content } = ctx;
+    const where = currentHex(s, content)?.name ?? 'the dark';
+    return h('div', {}, banner('grave', 'skull', 'You did not come back', 'Your story ends here.'), paper(eyebrow('The last page'), prose(s.note), prose(`It lies at ${where}. Whoever finds it may take it.`, 'note'), primary('Begin another journal', () => ctx.startAnew(), 'book')));
+}
+
+Object.assign(__exports, { renderAftermath, renderDeath });
+};
+__defs["ui/screens/character"] = function (__exports, __req) {
+const { svg, h } = __req("ui/dom");
 const { EQUIP_SLOTS } = __req("systems/inventory/types");
 const { unequipSlot } = __req("state/game");
-const { heading, list, page, row, small } = __req("ui/components/ui");
-const SLOT_NAMES = { hand: 'In hand', body: 'Worn on the body', head: 'About the head', light: 'Light', charm: 'Charm' };
+const { icon, itemIcon } = __req("ui/components/icons");
+const { faint, heading, hero, page, slot, small } = __req("ui/components/ui");
+const SLOT_TAGS = { hand: 'Hand', body: 'Body', head: 'Head', light: 'Light', charm: 'Charm' };
+/** A hooded figure with a lamp, drawn rather than pictured: there is no portrait art yet. */
+function portrait() {
+    const art = svg('svg', { viewBox: '0 0 96 120', 'aria-hidden': 'true' });
+    art.append(svg('circle', { cx: '66', cy: '78', r: '16', fill: 'rgba(255,178,62,.35)' }), svg('path', { d: 'M18 120c0-26 12-40 30-40s30 14 30 40z', fill: '#3b2f22' }), svg('path', { d: 'M30 52c0-14 8-24 18-24s18 10 18 24c0 8-8 14-18 14s-18-6-18-14z', fill: '#4a3a29' }), svg('circle', { cx: '48', cy: '54', r: '9', fill: '#d9b98a' }), svg('path', { d: 'M62 74h8v12h-8z', fill: '#c79a45' }), svg('circle', { cx: '66', cy: '90', r: '5', fill: '#ffb23e' }));
+    return h('div', { class: 'portrait' }, art);
+}
 function renderCharacter(ctx) {
-    const { state: s, content } = ctx;
+    const { state: s, content, view } = ctx;
     const c = s.character;
-    const traits = list();
+    const wrap = h('div', {});
+    const hurt = c.conditions.filter((k) => k.revealed);
+    wrap.append(hero('person', 'Character', 'Who you are, and what you have on you'));
+    wrap.append(page(h('div', { class: 'sheetrow' }, portrait(), h('div', {}, h('h2', {}, c.name), h('span', { class: `status${hurt.length ? ' hurt' : ''}` }, icon(hurt.length ? 'alert' : 'check'), hurt.length ? 'Hurt' : 'Steady'), faint(hurt.length ? 'Something is wrong, and it will not mend on its own quickly.' : 'A reliable pair of hands, always looking for what others miss.')))));
+    // Traits and what is wrong: only what has been revealed.
+    const traits = h('div', { class: 'chips-wrap' });
     for (const t of c.traits) {
         if (!t.revealed)
             continue; // hidden traits stay hidden until the story reveals them
         const def = content.traits[t.id];
-        const how = t.origin === 'selected' ? 'chosen' : t.origin === 'acquired' ? 'gained' : 'forced on you';
-        traits.append(row(`${def.name} (${how})`, def.description));
+        const how = t.origin === 'selected' ? 'chosen' : t.origin === 'acquired' ? 'gained' : 'forced';
+        const d = h('details', { class: 'trait' }, h('summary', {}, icon('star'), def.name, h('small', {}, how)), h('p', { class: 'desc' }, def.description));
+        traits.append(d);
     }
-    const conditions = list();
-    for (const k of c.conditions) {
-        if (!k.revealed)
-            continue;
-        const def = content.conditions[k.id];
-        conditions.append(row(def.name + (k.severity === 'serious' ? ' (deep)' : ''), def.description));
+    wrap.append(page(heading('What you are'), traits.children.length ? traits : faint('Nothing you could put a name to yet.')));
+    if (hurt.length) {
+        const ul = h('div', { class: 'chips-wrap' });
+        for (const k of hurt) {
+            const def = content.conditions[k.id];
+            ul.append(h('details', { class: 'trait hurt' }, h('summary', {}, icon('alert'), def.name + (k.severity === 'serious' ? ' (deep)' : '')), h('p', { class: 'desc' }, def.description)));
+        }
+        wrap.append(page(heading('What is wrong'), ul));
     }
-    const gear = list();
-    for (const slot of EQUIP_SLOTS) {
-        const inst = c.equipment[slot];
+    // Worn and held.
+    const slots = h('div', { class: 'slots five' });
+    for (const sl of EQUIP_SLOTS) {
+        const inst = c.equipment[sl];
         const def = inst ? content.items[inst.itemId] : undefined;
-        const fitted = inst?.mods?.length ? `Fitted: ${inst.mods.map((m) => content.items[m]?.name ?? m).join(', ')}` : null;
-        gear.append(row(SLOT_NAMES[slot], def ? `${def.name}. ${def.description}${fitted ? ' ' + fitted + '.' : ''}` : 'Nothing.', def ? small('Put away', () => ctx.apply(unequipSlot(s, slot, ctx.content))) : null));
+        slots.append(slot({ tag: SLOT_TAGS[sl], ...(def ? { name: def.name, icon: itemIcon(def) } : {}), on: view.gearSelection === sl }, def ? () => ctx.setView({ gearSelection: view.gearSelection === sl ? null : sl }) : undefined));
     }
-    return page(h('h2', {}, c.name), heading('What you are'), traits, conditions.children.length ? heading('What is wrong') : null, conditions.children.length ? conditions : null, heading('What you have on you'), gear);
+    const gear = page(heading('What you have on you'), slots);
+    const pick = view.gearSelection;
+    const inst = pick ? c.equipment[pick] : undefined;
+    const def = inst ? content.items[inst.itemId] : undefined;
+    if (pick && inst && def) {
+        const fitted = inst.mods?.length ? `Fitted: ${inst.mods.map((m) => content.items[m]?.name ?? m).join(', ')}.` : '';
+        gear.append(h('div', { class: 'detail' }, h('h4', {}, def.name), h('p', { class: 'desc' }, `${def.description} ${fitted}`.trim()), h('div', { class: 'acts' }, small('Put away', () => { ctx.view.gearSelection = null; ctx.apply(unequipSlot(s, pick, content)); }))));
+    }
+    else
+        gear.append(faint('Tap something you are wearing or holding to look at it.'));
+    wrap.append(gear);
+    return wrap;
 }
 
 Object.assign(__exports, { renderCharacter });
+};
+__defs["ui/screens/fight"] = function (__exports, __req) {
+// An asynchronous fight, seen from the one who found it: what you are facing, how it looks, what you bring,
+// whether to call for help, and whether to fight now or let the clock decide. No turns, no numbers.
+const { isNight } = __req("core/time");
+const { callForHelp, dangerOf, initiateEncounter, prepareEncounter, setStance, withdrawFromEncounter } = __req("state/game");
+const { canCallForHelp, tierOf } = __req("systems/combat/encounter");
+const { countOf } = __req("systems/inventory/inventory");
+const { button, h } = __req("ui/dom");
+const { icon, itemIcon } = __req("ui/components/icons");
+const { ago, badge, banner, duration, faint, heading, page, segmented, tile } = __req("ui/components/ui");
+const ABILITY_ICON = { ambush: 'person', dazzle: 'lamp', brace: 'shield' };
+const DANGER_WORDS = ['manageable', 'risky', 'deadly'];
+const DANGER_NOTE = {
+    manageable: 'You think you can handle this.',
+    risky: 'It could go either way.',
+    deadly: 'You are badly outmatched. Think hard before going in.',
+};
+function renderFight(ctx) {
+    const { state: s, content, view } = ctx;
+    const now = ctx.now();
+    const rec = s.encounters[s.engagement];
+    const def = content.combats[rec.defId];
+    const foe = content.enemies[def.enemies[0].enemy];
+    const me = rec.participants.find((p) => p.id === s.character.id);
+    const danger = dangerOf(s, now, content);
+    const wrap = h('div', {});
+    const prepare = (readied) => ctx.apply(prepareEncounter(s, readied, now, content));
+    const readied = me.readied;
+    wrap.append(banner('danger', 'skull', 'Encounter!', `${def.title}. ${foe.description}`));
+    // The clock.
+    wrap.append(h('div', { class: 'timer' }, icon('hourglass'), h('div', {}, h('b', {}, 'Settled for you in'), h('span', { 'data-until': String(rec.resolveAt) }, duration(rec.resolveAt - now)))));
+    // How it looks.
+    const look = page(heading('How it looks'));
+    look.append(h('div', { class: 'danger-meter', role: 'img', 'aria-label': danger ? `Danger: ${danger}` : 'Danger unknown' }, ...DANGER_WORDS.map((w) => h('div', { class: danger === w ? `on ${w}` : '' }, w))));
+    if (danger)
+        look.append(faint(DANGER_NOTE[danger] + (isNight(rec.resolveAt, content.combat.dayCycle) ? ' It will be dark by the time this is settled, and that favours the creature.' : '')));
+    wrap.append(look);
+    // The party.
+    const party = h('div', { class: 'party' });
+    for (const p of rec.participants) {
+        const bits = [p.readied.ability ? content.combat.abilities[p.readied.ability]?.name : null, ...p.readied.items.map((i) => `${content.items[i.item]?.name ?? i.item}${i.qty > 1 ? ` ×${i.qty}` : ''}`)].filter(Boolean);
+        party.append(h('div', { class: 'member' }, h('div', { class: 'avatar' }, p.name.slice(0, 1)), h('div', { class: 'who' }, h('strong', {}, p.id === s.character.id ? `${p.name} (you)` : p.name), h('span', {}, p.status === 'withdrawn' ? 'Has left.' : bits.length ? `Bringing: ${bits.join(', ')}` : 'Going in as they are.')), badge(p.status === 'withdrawn' ? 'Left' : 'Ready', p.status === 'withdrawn' ? 'bad' : 'good')));
+    }
+    const partyPanel = page(heading('Who is in it'), party, faint(`Room for ${def.maxParticipants}. Anyone who comes to help has to make the journey here.`));
+    // What happens if the clock runs out.
+    const stance = page(heading('If time runs out'));
+    stance.append(segmented([
+        { id: 'withdraw_if_outmatched', label: 'Slip away', icon: 'door' },
+        { id: 'fight', label: 'Fight on', icon: 'sword' },
+    ], rec.stance, (id) => ctx.apply(setStance(s, id, now, content))), faint((rec.stance === 'fight' ? 'You will fight whatever the odds.' : 'If you are outmatched when the time comes, you slip away and the creature stays.') +
+        (tierOf(rec, content) >= 2 ? ' Some things cannot be slipped away from.' : '')));
+    // Actions.
+    const hasCall = rec.call !== null;
+    const canCall = canCallForHelp(rec, content);
+    const armed = view.fightArmed && danger === 'deadly';
+    const actions = page(heading('What do you do?'));
+    const tiles = h('div', { class: 'tiles' });
+    tiles.append(tile('fight', 'sword', armed ? 'Fight anyway' : 'Fight', armed ? 'Tap again to be sure' : 'Engage it now', () => {
+        if (danger === 'deadly' && !view.fightArmed) {
+            view.fightArmed = true;
+            ctx.say('This looks deadly. Tap Fight again if you are sure.');
+            return;
+        }
+        const decided = setStance(s, 'fight', now, content);
+        view.fightArmed = false;
+        view.fightPanel = null;
+        ctx.apply(decided.ok ? initiateEncounter(decided.state, now, content) : decided, true);
+    }), tile('ability', 'star', 'Ability', readied.ability ? (content.combat.abilities[readied.ability]?.name ?? 'Chosen') : 'Choose one', () => ctx.setView({ fightPanel: view.fightPanel === 'ability' ? null : 'ability' }), { on: view.fightPanel === 'ability' }), tile('item', 'flask', 'Item', readied.items.length ? `${readied.items.reduce((n, i) => n + i.qty, 0)} ready` : 'Use a thing', () => ctx.setView({ fightPanel: view.fightPanel === 'item' ? null : 'item' }), { on: view.fightPanel === 'item' }), tile('help', 'radio', 'Help', hasCall ? 'On the air' : canCall ? 'Call for backup' : 'Not needed', () => ctx.setView({ fightPanel: view.fightPanel === 'help' ? null : 'help' }), { on: view.fightPanel === 'help', disabled: !canCall && !hasCall }), tile('wait', 'hourglass', 'Wait', 'Prepare more', () => {
+        view.fightPanel = null;
+        ctx.say('You settle in and wait. It will be settled for you when the time comes, whether you watch or not.');
+    }));
+    actions.append(tiles);
+    // The panel opened by a tile.
+    if (view.fightPanel === 'ability')
+        actions.append(abilityPanel(ctx, me.tags, readied, prepare));
+    if (view.fightPanel === 'item')
+        actions.append(itemPanel(ctx, readied, prepare));
+    if (view.fightPanel === 'help')
+        actions.append(helpPanel(ctx, foe.name, def.title, canCall));
+    wrap.append(actions, partyPanel, stance);
+    wrap.append(button('linkish', () => {
+        view.fightPanel = null;
+        view.fightArmed = false;
+        ctx.apply(withdrawFromEncounter(s, now, content));
+    }, 'Back away and leave it'));
+    return wrap;
+}
+function pickRow(ic, name, detail, on, onClick) {
+    const b = button(`pick${on ? ' on' : ''}`, onClick, icon(ic), h('span', { class: 'pick-text' }, h('strong', {}, name), h('span', { class: 'desc' }, detail)), h('span', { class: 'tick' }, icon('check')));
+    b.setAttribute('aria-pressed', String(on));
+    return b;
+}
+function abilityPanel(ctx, tags, readied, prepare) {
+    const sheet = h('div', { class: 'sheet' }, heading('Choose one way of going in'));
+    const mine = Object.values(ctx.content.combat.abilities).filter((a) => a.requires.every((t) => tags.includes(t)));
+    for (const a of mine) {
+        const on = readied.ability === a.id;
+        sheet.append(pickRow(ABILITY_ICON[a.id] ?? 'star', a.name, a.description, on, () => prepare({ ability: on ? null : a.id, items: readied.items })));
+    }
+    if (mine.length === 0)
+        sheet.append(faint('Nothing in particular comes to mind. You will go in with what you have.'));
+    return sheet;
+}
+function itemPanel(ctx, readied, prepare) {
+    const { content, state: s } = ctx;
+    const sheet = h('div', { class: 'sheet' }, heading('What will you use?'));
+    const usable = Object.keys(content.combat.itemPower).filter((id) => countOf(s.character, id) > 0);
+    const readyQty = (id) => readied.items.find((i) => i.item === id)?.qty ?? 0;
+    const set = (id, qty) => prepare({ ability: readied.ability, items: [...readied.items.filter((i) => i.item !== id), ...(qty > 0 ? [{ item: id, qty }] : [])] });
+    for (const id of usable) {
+        const def = content.items[id];
+        const have = countOf(s.character, id);
+        const q = readyQty(id);
+        const row = h('div', { class: `pick${q > 0 ? ' on' : ''}` }, icon(itemIcon(def)), h('span', { class: 'pick-text' }, h('strong', {}, def.name), h('span', { class: 'desc' }, def.description)));
+        const dec = button('', () => set(id, q - 1), '−');
+        const inc = button('', () => set(id, Math.min(have, q + 1)), '+');
+        dec.setAttribute('aria-label', `Bring one fewer ${def.name}`);
+        inc.setAttribute('aria-label', `Bring one more ${def.name}`);
+        row.append(h('span', { class: 'stepper' }, dec, h('b', {}, String(q)), inc));
+        sheet.append(row);
+    }
+    if (usable.length === 0)
+        sheet.append(faint('You are carrying nothing that would help here.'));
+    else
+        sheet.append(faint('Whatever you bring is used up, win or lose.'));
+    return sheet;
+}
+function helpPanel(ctx, foeName, title, canCall) {
+    const { state: s, content, view } = ctx;
+    const rec = s.encounters[s.engagement];
+    const sheet = h('div', { class: 'sheet' }, heading('Call for help'));
+    if (rec.call) {
+        sheet.append(h('div', { class: 'onair' }, icon('radio'), h('div', {}, h('strong', {}, 'On the air'), h('p', {}, `“${rec.call.text}”`), h('span', { class: 'desc' }, `Sent ${ago(ctx.now() - rec.call.raisedAt)}. Nobody has come yet. Whoever hears it has to travel here.`))));
+        return sheet;
+    }
+    if (!canCall) {
+        sheet.append(faint('This is nothing you need anyone else for.'));
+        return sheet;
+    }
+    const input = h('input', { class: 'field', type: 'text', maxlength: '120', 'aria-label': 'What to say on the radio' });
+    input.value = view.callText ?? `${foeName} at ${title.toLowerCase()}. Need hands.`;
+    input.addEventListener('input', () => {
+        view.callText = input.value;
+    });
+    sheet.append(faint('Others may hear it on the radio and come to help, for the loot or out of kindness. Only dangerous creatures are worth calling anyone for, and you can call once.'), input, button('btn', () => ctx.apply(callForHelp(s, input.value.trim() || `${foeName}. Need hands.`, ctx.now(), content)), icon('radio'), h('span', {}, 'Send the call')));
+    return sheet;
+}
+
+Object.assign(__exports, { renderFight });
 };
 __defs["ui/screens/inventory"] = function (__exports, __req) {
 const { count, h } = __req("ui/dom");
 const { discardItem, equipItem, fitRelic } = __req("state/game");
 const { equipped, slotsUsed } = __req("systems/inventory/inventory");
-const { faint, heading, list, page, row, small } = __req("ui/components/ui");
-const CATEGORY_TITLES = {
-    weapon: 'Weapons',
-    tool: 'Tools',
-    garment: 'Clothing',
-    light: 'Lights',
-    consumable: 'Used up in the doing',
-    material: 'Materials',
-    relic: 'Relics',
-    curio: 'Curiosities',
-};
+const { itemIcon } = __req("ui/components/icons");
+const { faint, heading, hero, page, slot, small } = __req("ui/components/ui");
 function renderInventory(ctx) {
-    const { state: s, content } = ctx;
+    const { state: s, content, view } = ctx;
     const pack = s.character.inventory;
-    const out = page(h('h2', {}, 'What you carry'));
-    out.append(faint(`${slotsUsed(s.character)} of ${content.carrySlots} places in your pack are taken. What you wear or hold takes none.`));
-    if (pack.length === 0)
-        out.append(faint('Your pack is empty.'));
+    const used = slotsUsed(s.character);
+    const wrap = h('div', {});
+    wrap.append(hero('bag', 'Your pack', `${used} of ${content.carrySlots} places taken. What you wear or hold takes none.`));
+    const grid = h('div', { class: 'slots' });
+    for (let i = 0; i < content.carrySlots; i++) {
+        const inst = pack[i];
+        const def = inst ? content.items[inst.itemId] : undefined;
+        const sel = inst && view.packSelection === inst.itemId;
+        grid.append(slot(inst && def ? { name: def.name, icon: itemIcon(def), qty: inst.quantity, on: !!sel } : {}, inst ? () => ctx.setView({ packSelection: sel ? null : inst.itemId }) : undefined));
+    }
+    const box = page(heading('Carried'), grid);
     // Things that can still take a relic.
     const sockets = [...equipped(s.character), ...pack].filter((i) => (content.items[i.itemId]?.sockets ?? 0) > (i.mods?.length ?? 0));
-    for (const cat of Object.keys(CATEGORY_TITLES)) {
-        const rows = pack.filter((i) => content.items[i.itemId]?.category === cat);
-        if (!rows.length)
-            continue;
-        out.append(heading(CATEGORY_TITLES[cat]));
-        const ul = list();
-        for (const inst of rows) {
-            const def = content.items[inst.itemId];
-            const actions = [small('Leave behind', () => ctx.apply(discardItem(s, inst.itemId)))];
-            if (def.slot)
-                actions.push(small(def.slot === 'hand' ? 'Hold' : 'Wear', () => ctx.apply(equipItem(s, inst.itemId, content))));
-            if (def.relic) {
-                for (const t of sockets) {
-                    const tdef = content.items[t.itemId];
-                    if (tdef && (!def.relic.fits || (tdef.slot && def.relic.fits.includes(tdef.slot))))
-                        actions.push(small(`Fit to ${tdef.name.toLowerCase()}`, () => ctx.apply(fitRelic(s, t.itemId, inst.itemId, content))));
-                }
+    const inst = pack.find((i) => i.itemId === view.packSelection);
+    const def = inst ? content.items[inst.itemId] : undefined;
+    if (inst && def) {
+        const actions = h('div', { class: 'acts' });
+        actions.append(small('Leave behind', () => { ctx.view.packSelection = null; ctx.apply(discardItem(s, inst.itemId)); }, 'warn'));
+        if (def.slot)
+            actions.append(small(def.slot === 'hand' ? 'Hold' : 'Wear', () => ctx.apply(equipItem(s, inst.itemId, content))));
+        if (def.relic) {
+            for (const t of sockets) {
+                const tdef = content.items[t.itemId];
+                if (tdef && (!def.relic.fits || (tdef.slot && def.relic.fits.includes(tdef.slot))))
+                    actions.append(small(`Fit to ${tdef.name.toLowerCase()}`, () => ctx.apply(fitRelic(s, t.itemId, inst.itemId, content))));
             }
-            ul.append(row(def.name + (inst.quantity > 1 ? `, ${count(inst.quantity)}` : '') + (inst.mods?.length ? ' (fitted)' : ''), def.description, ...actions));
         }
-        out.append(ul);
+        box.append(h('div', { class: 'detail' }, h('h4', {}, def.name + (inst.quantity > 1 ? `, ${count(inst.quantity)}` : '') + (inst.mods?.length ? ' (fitted)' : '')), h('p', { class: 'desc' }, def.description), actions));
     }
-    if (s.encounter)
-        out.append(faint('You cannot rearrange your things in the middle of something.'));
-    return out;
+    else
+        box.append(faint(pack.length ? 'Tap something to look at it.' : 'Your pack is empty.'));
+    if (s.encounter || s.engagement)
+        box.append(faint('You cannot rearrange your things in the middle of something.'));
+    wrap.append(box);
+    return wrap;
 }
 
 Object.assign(__exports, { renderInventory });
@@ -4665,96 +5360,131 @@ Object.assign(__exports, { renderInventory });
 __defs["ui/screens/journal"] = function (__exports, __req) {
 const { h } = __req("ui/dom");
 const { entriesByCategory } = __req("systems/codex/codex");
-const { heading, page } = __req("ui/components/ui");
+const { hero, paper, segmented } = __req("ui/components/ui");
 const CATEGORY_TITLES = {
     creature: 'Creatures',
-    phenomenon: 'Strange places and things',
+    phenomenon: 'Strange things',
     technology: 'Old machinery',
     place: 'Places',
     trait: 'About myself',
     condition: 'Hurts and healing',
 };
 function renderJournal(ctx) {
-    const { state: s, content } = ctx;
-    const out = page(h('h2', {}, 'Field notes'));
-    if (s.codex.length === 0)
-        out.append(h('p', { class: 'faint' }, 'The pages are blank. They will not stay that way.'));
-    const groups = entriesByCategory(s.codex, content.codex);
-    for (const cat of Object.keys(CATEGORY_TITLES)) {
-        const ids = groups.get(cat);
-        if (!ids?.length)
-            continue;
-        out.append(heading(CATEGORY_TITLES[cat]));
-        for (const id of ids) {
-            const e = content.codex[id];
-            out.append(h('div', { class: 'note-entry' }, h('strong', {}, e.title), h('p', { class: 'prose' }, e.note)));
-        }
+    const { state: s, content, view } = ctx;
+    const wrap = h('div', {});
+    wrap.append(hero('book', 'Field notes', s.codex.length ? `${s.codex.length} ${s.codex.length === 1 ? 'entry' : 'entries'}, written as you learn` : 'The pages are blank'));
+    if (s.codex.length === 0) {
+        wrap.append(paper(h('p', { class: 'prose' }, 'The pages are blank. They will not stay that way.')));
+        return wrap;
     }
-    return out;
+    const groups = entriesByCategory(s.codex, content.codex);
+    const cats = Object.keys(CATEGORY_TITLES).filter((c) => groups.get(c)?.length);
+    const current = view.journalCategory === 'all' || cats.includes(view.journalCategory) ? view.journalCategory : 'all';
+    wrap.append(segmented([{ id: 'all', label: 'All' }, ...cats.map((c) => ({ id: c, label: CATEGORY_TITLES[c], count: groups.get(c).length }))], current, (id) => ctx.setView({ journalCategory: id })));
+    for (const cat of cats) {
+        if (current !== 'all' && current !== cat)
+            continue;
+        const page = paper(h('span', { class: 'ribbon' }, CATEGORY_TITLES[cat]));
+        for (const id of groups.get(cat)) {
+            const e = content.codex[id];
+            page.append(h('div', { class: 'note-entry' }, h('strong', {}, e.title), h('p', { class: 'prose' }, e.note)));
+        }
+        wrap.append(page);
+    }
+    return wrap;
 }
 
 Object.assign(__exports, { renderJournal });
 };
 __defs["ui/screens/refuge"] = function (__exports, __req) {
-// The Refuge has its own spatial interface: rooms on a grid, the people who live there, shared
-// storage and the work in progress. Most actions need the character to be at the Refuge itself.
+// The Refuge has its own spatial interface: rooms on a grid, the people who live there, shared storage,
+// the work in progress, and the radio. Most actions need the character to be at the Refuge itself.
 const { atRefuge, advanceRefuge, refugeBuild, refugeDeposit, refugeMake, refugeRepair, refugeStudy, refugeWithdraw } = __req("state/game");
 const { canAfford, countIn } = __req("systems/inventory/inventory");
 const { spaceLeft } = __req("systems/refuge/refuge");
 const { recipeBlocker, researchBlocker } = __req("systems/research/research");
 const { h } = __req("ui/dom");
 const { renderRoomGrid } = __req("ui/components/roomgrid");
-const { choice, eyebrow, faint, heading, list, page, prose, row, small } = __req("ui/components/ui");
+const { icon } = __req("ui/components/icons");
+const { ago, badge, choice, faint, heading, hero, list, page, prose, row, segmented, small } = __req("ui/components/ui");
 const costText = (ctx, cost) => (cost.length ? cost.map((c) => `${c.qty} ${ctx.content.items[c.item]?.name.toLowerCase() ?? c.item}`).join(', ') : 'nothing');
+/** The testing control is only offered when the page is opened with #debug. */
+const debugOn = () => typeof location !== 'undefined' && location.hash === '#debug';
 function renderRefuge(ctx) {
-    const { state: s, content } = ctx;
+    const { state: s, content, view } = ctx;
     const r = s.refuge;
     const here = atRefuge(s, content);
+    const calls = Object.values(s.encounters).filter((e) => e.call);
     const wrap = h('div', {});
-    wrap.append(page(eyebrow('Beneath Lantern Camp'), h('h2', {}, 'The Refuge'), prose(`${r.inhabitants.length} of ${r.capacity} places are taken.${spaceLeft(r) > 0 ? ' There is room for more.' : ' It is full.'}`), here ? null : faint('You are away from the Refuge. You can see how it is, but not move things in or out.')));
-    // Rooms.
-    const facilityName = (id) => content.refuge.facilities[id]?.name ?? id;
-    const selected = ctx.view.refugeRoom ? r.rooms.find((x) => x.id === ctx.view.refugeRoom) : undefined;
-    const rooms = page(heading('Rooms'), renderRoomGrid(r.rooms, content.refuge.grid, facilityName, selected?.id ?? null, (id) => ctx.setView({ refugeRoom: id })));
-    if (selected) {
-        const busy = r.jobs.some((j) => j.roomId === selected.id);
-        rooms.append(h('h3', {}, selected.name), prose(selected.description));
-        if (selected.state === 'built' && selected.facility)
-            rooms.append(faint(content.refuge.facilities[selected.facility]?.description ?? ''));
-        if (busy)
-            rooms.append(faint('Work is under way here.'));
-        else if (selected.state === 'ruined')
-            rooms.append(choice('Clear and shore it up', 'Takes time, and a few hands.', () => ctx.apply(refugeRepair(s, selected.id, content))));
-        else if (selected.state === 'cleared') {
-            for (const f of Object.values(content.refuge.facilities)) {
-                if (f.buildTime === 0)
-                    continue;
-                const known = !f.requiresResearch || r.research.done.includes(f.requiresResearch);
-                rooms.append(choice(`Make it a ${f.name.toLowerCase()}`, known ? `${f.description} Needs ${costText(ctx, f.cost)}.` : 'Nobody here knows how to build that yet.', () => ctx.apply(refugeBuild(s, selected.id, f.id, content)), { disabled: !known || !canAfford(r.storage, f.cost) }));
-            }
+    wrap.append(hero('home', 'The Refuge', `${r.inhabitants.length} of ${r.capacity} places taken. ${spaceLeft(r) > 0 ? 'Room for more.' : 'Full.'}`), segmented([
+        { id: 'rooms', label: 'Rooms', icon: 'door' },
+        { id: 'people', label: 'People', icon: 'people', count: r.inhabitants.length },
+        { id: 'work', label: 'Work', icon: 'wrench', count: r.jobs.length },
+        { id: 'store', label: 'Store', icon: 'box' },
+        { id: 'radio', label: 'Radio', icon: 'radio', count: calls.length },
+    ], view.refugeTab, (id) => ctx.setView({ refugeTab: id })));
+    if (!here && view.refugeTab !== 'radio')
+        wrap.append(page(faint('You are away from the Refuge. You can see how it is, but not move things in or out.')));
+    const body = { rooms: rooms, people, work, store, radio }[view.refugeTab];
+    wrap.append(body(ctx, here));
+    return wrap;
+}
+const facilityNameOf = (ctx) => (id) => ctx.content.refuge.facilities[id]?.name ?? id;
+function rooms(ctx) {
+    const { state: s, content, view } = ctx;
+    const r = s.refuge;
+    const selected = view.refugeRoom ? r.rooms.find((x) => x.id === view.refugeRoom) : undefined;
+    const box = page(heading('Rooms'), renderRoomGrid(r.rooms, content.refuge.grid, facilityNameOf(ctx), selected?.id ?? null, (id) => ctx.setView({ refugeRoom: id })));
+    if (!selected) {
+        box.append(faint('Tap a room to see what can be done with it.'));
+        return box;
+    }
+    const busy = r.jobs.some((j) => j.roomId === selected.id);
+    box.append(h('h3', {}, selected.name), prose(selected.description));
+    if (selected.state === 'built' && selected.facility)
+        box.append(faint(content.refuge.facilities[selected.facility]?.description ?? ''));
+    if (busy)
+        box.append(faint('Work is under way here.'));
+    else if (selected.state === 'ruined')
+        box.append(choice('Clear and shore it up', 'Takes time, and a few hands.', () => ctx.apply(refugeRepair(s, selected.id, content)), { icon: 'wrench' }));
+    else if (selected.state === 'cleared') {
+        for (const f of Object.values(content.refuge.facilities)) {
+            if (f.buildTime === 0)
+                continue;
+            const known = !f.requiresResearch || r.research.done.includes(f.requiresResearch);
+            box.append(choice(`Make it a ${f.name.toLowerCase()}`, known ? `${f.description} Needs ${costText(ctx, f.cost)}.` : 'Nobody here knows how to build that yet.', () => ctx.apply(refugeBuild(s, selected.id, f.id, content)), { disabled: !known || !canAfford(r.storage, f.cost), icon: 'gear' }));
         }
     }
-    wrap.append(rooms);
-    // People.
-    const people = list();
+    return box;
+}
+function people(ctx) {
+    const { state: s, content } = ctx;
+    const r = s.refuge;
+    const ul = list();
     for (const p of r.inhabitants) {
         const traits = p.traits.map((t) => content.traits[t]?.name).filter(Boolean).join(', ');
         const job = p.assignment?.kind === 'job' ? r.jobs.find((j) => j.id === p.assignment.jobId) : undefined;
-        people.append(row(p.name, [traits, job ? 'working' : p.assignment?.kind === 'rest' ? 'resting' : 'free'].filter(Boolean).join('. ')));
+        const state = job ? 'working' : p.assignment?.kind === 'rest' ? 'resting' : 'free';
+        ul.append(row(p.name, traits || null, badge(state, job ? 'wait' : state === 'resting' ? 'cool' : 'good')));
     }
-    wrap.append(page(heading('Who lives here'), people));
-    // Work in progress.
-    const work = page(heading('Work under way'));
+    return page(heading('Who lives here'), ul, faint('For now everyone shares the dorm. Houses of their own come later.'));
+}
+function work(ctx) {
+    const { state: s, content } = ctx;
+    const r = s.refuge;
+    const out = h('div', {});
+    const jobs = page(heading('Work under way'));
     if (r.jobs.length === 0)
-        work.append(faint('Nothing is being made, studied or built.'));
+        jobs.append(faint('Nothing is being made, studied or built.'));
     for (const j of r.jobs) {
         const left = Math.max(0, j.completesAt - r.clock);
-        const what = j.kind === 'construction' ? `Building a ${facilityName(j.ref).toLowerCase()}` : j.kind === 'repair' ? 'Clearing a room' : j.kind === 'research' ? `Studying: ${content.research[j.ref]?.name ?? j.ref}` : `Making: ${content.recipes[j.ref]?.name ?? j.ref}`;
-        work.append(h('p', { class: 'faint' }, `${what}. ${left <= 1 ? 'Nearly done.' : 'Some way to go.'}`));
+        const what = j.kind === 'construction' ? `Building a ${facilityNameOf(ctx)(j.ref).toLowerCase()}` : j.kind === 'repair' ? 'Clearing a room' : j.kind === 'research' ? `Studying: ${content.research[j.ref]?.name ?? j.ref}` : `Making: ${content.recipes[j.ref]?.name ?? j.ref}`;
+        jobs.append(h('p', { class: 'faint' }, `${what}. ${left <= 1 ? 'Nearly done.' : 'Some way to go.'}`));
     }
-    work.append(faint('The Refuge keeps its own time, whether or not you are here.'), small('Skip ahead (testing)', () => ctx.apply(advanceRefuge(s, 1, content))));
-    wrap.append(work);
-    // Study and making.
+    jobs.append(faint('The Refuge keeps its own time, whether or not you are here.'));
+    if (debugOn())
+        jobs.append(small('Skip ahead (testing)', () => ctx.apply(advanceRefuge(s, 1, content))));
+    out.append(jobs);
     const study = page(heading('Study'));
     for (const d of Object.values(content.research)) {
         if (r.research.done.includes(d.id)) {
@@ -4762,23 +5492,28 @@ function renderRefuge(ctx) {
             continue;
         }
         const why = researchBlocker(r, content, d.id);
-        study.append(choice(d.name, why ? why : `${d.description} Needs ${costText(ctx, d.cost)}.`, () => ctx.apply(refugeStudy(s, d.id, content)), { disabled: !!why }));
+        study.append(choice(d.name, why ? why : `${d.description} Needs ${costText(ctx, d.cost)}.`, () => ctx.apply(refugeStudy(s, d.id, content)), { disabled: !!why, icon: 'book' }));
     }
-    wrap.append(study);
+    out.append(study);
     const make = page(heading('Making'));
     for (const d of Object.values(content.recipes)) {
         const why = recipeBlocker(r, content, d.id);
-        make.append(choice(d.name, why ? why : `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), { disabled: !!why }));
+        make.append(choice(d.name, why ? why : `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), { disabled: !!why, icon: 'gear' }));
     }
-    wrap.append(make);
-    // Shared storage.
-    const store = list();
+    out.append(make);
+    return out;
+}
+function store(ctx, here) {
+    const { state: s, content } = ctx;
+    const r = s.refuge;
+    const out = h('div', {});
+    const ul = list();
     for (const inst of r.storage) {
         const def = content.items[inst.itemId];
         if (def)
-            store.append(row(`${def.name}${inst.quantity > 1 ? `, ${inst.quantity}` : ''}`, null, here ? small('Take one', () => ctx.apply(refugeWithdraw(s, inst.itemId, 1, content))) : null));
+            ul.append(row(`${def.name}${inst.quantity > 1 ? `, ${inst.quantity}` : ''}`, null, here ? small('Take one', () => ctx.apply(refugeWithdraw(s, inst.itemId, 1, content))) : null));
     }
-    const storage = page(heading('Shared storage'), r.storage.length ? store : faint('The shelves are empty.'));
+    out.append(page(heading('Shared storage'), r.storage.length ? ul : faint('The shelves are empty.')));
     if (here) {
         const mine = list();
         for (const inst of s.character.inventory) {
@@ -4787,25 +5522,42 @@ function renderRefuge(ctx) {
                 mine.append(row(def.name, null, small('Leave one', () => ctx.apply(refugeDeposit(s, inst.itemId, 1, content)))));
         }
         if (mine.children.length)
-            storage.append(h('h3', {}, 'From your pack'), mine);
+            out.append(page(heading('From your pack'), mine));
     }
-    wrap.append(storage);
-    return wrap;
+    return out;
+}
+/** Flavour for now: calls for help go out here. Anyone can read one; a radio room is not required. */
+function radio(ctx) {
+    const { state: s, content } = ctx;
+    const calls = Object.values(s.encounters).filter((e) => e.call).sort((a, b) => (b.call.raisedAt - a.call.raisedAt));
+    const box = page(h('div', { class: 'sheetrow' }, icon('radio'), h('div', {}, heading('The radio'), h('span', { class: 'signal' + (calls.length ? '' : ' off') }, h('i'), h('i'), h('i')))));
+    if (calls.length === 0)
+        box.append(faint('Only static. Nobody is calling, and nobody has heard you yet.'));
+    for (const e of calls) {
+        const def = content.combats[e.defId];
+        const caller = e.participants.find((p) => p.id === e.initiatorId);
+        const open = e.status === 'preparing';
+        box.append(h('div', { class: 'call' }, h('div', { class: 'avatar' }, (caller?.name ?? '?').slice(0, 1)), h('div', { class: 'grow' }, h('strong', {}, caller?.id === s.character.id ? 'You' : (caller?.name ?? 'Someone')), h('small', {}, ago(Date.now() - e.call.raisedAt)), h('p', {}, e.call.text), h('span', { class: 'desc' }, `${def?.title ?? 'A fight'}. ${open ? 'Still open.' : 'It has been settled.'}`)), badge(open ? 'Open' : 'Closed', open ? 'wait' : 'cool')));
+    }
+    box.append(faint('When there are others in the Underdeep, their calls will come in here. Helping means making the journey to where the call came from.'));
+    return box;
 }
 
 Object.assign(__exports, { renderRefuge });
 };
 __defs["ui/screens/scene"] = function (__exports, __req) {
-// A text encounter in progress. This screen belongs to the World section.
+// A text encounter in progress. This screen belongs to the World section, and is written on parchment.
 const { button, h } = __req("ui/dom");
 const { availableOptions, choose, leaveEncounter, situation } = __req("systems/scene/scene");
-const { choice, eyebrow, page } = __req("ui/components/ui");
+const { icon } = __req("ui/components/icons");
+const { choice, eyebrow, hero, paper } = __req("ui/components/ui");
 function renderScene(ctx) {
     const { state: s, content } = ctx;
     const enc = s.encounter;
     const def = content.encounters[enc.defId];
     const wrap = h('div', {});
-    const log = page(eyebrow(def.title));
+    wrap.append(hero('compass', def.title, 'A scene in your journal'));
+    const log = paper(eyebrow(def.title));
     // Mark where the newest writing begins, so the page can scroll to it.
     let newStart = enc.log.length - 1;
     while (newStart > 0 && enc.log[newStart].kind !== 'you')
@@ -4826,12 +5578,12 @@ function renderScene(ctx) {
     if (enc.ended) {
         const r = enc.report;
         const itemName = (id) => content.items[id]?.name ?? id;
-        wrap.append(h('section', { class: 'page close' }, r.codex.length ? h('p', { class: 'gain' }, 'Written in your journal: ' + r.codex.map((id) => content.codex[id]?.title ?? id).join(', ') + '.') : null, r.items.length ? h('p', { class: 'gain' }, 'You now carry: ' + r.items.map(itemName).join(', ') + '.') : null, r.traits.length ? h('p', { class: 'gain' }, 'Something has changed in you: ' + r.traits.map((id) => content.traits[id]?.name ?? id).join(', ') + '.') : null, r.left?.length ? h('p', { class: 'gain' }, 'No room to carry: ' + r.left.map(itemName).join(', ') + '.') : null, r.conditions.length ? h('p', { class: 'gain' }, 'You came away hurt: ' + r.conditions.map((id) => content.conditions[id]?.name ?? id).join(', ') + '.') : null, button('primary', () => ctx.commit(leaveEncounter(s)), 'Close the journal and move on')));
+        wrap.append(h('section', { class: 'panel paper close' }, r.codex.length ? h('p', { class: 'gain' }, 'Written in your journal: ' + r.codex.map((id) => content.codex[id]?.title ?? id).join(', ') + '.') : null, r.items.length ? h('p', { class: 'gain' }, 'You now carry: ' + r.items.map(itemName).join(', ') + '.') : null, r.traits.length ? h('p', { class: 'gain' }, 'Something has changed in you: ' + r.traits.map((id) => content.traits[id]?.name ?? id).join(', ') + '.') : null, r.left?.length ? h('p', { class: 'gain' }, 'No room to carry: ' + r.left.map(itemName).join(', ') + '.') : null, r.conditions.length ? h('p', { class: 'gain' }, 'You came away hurt: ' + r.conditions.map((id) => content.conditions[id]?.name ?? id).join(', ') + '.') : null, button('btn', () => ctx.commit(leaveEncounter(s)), icon('check'), h('span', {}, 'Close the journal and move on'))));
     }
     else {
         const list = h('div', { class: 'options' });
         for (const o of availableOptions(s, content))
-            list.append(choice(o.label, null, () => ctx.apply(choose(s, o.id, content), true)));
+            list.append(choice(o.label, null, () => ctx.apply(choose(s, o.id, content), true), { icon: 'compass' }));
         wrap.append(list);
     }
     return wrap;
@@ -4841,13 +5593,15 @@ Object.assign(__exports, { renderScene });
 };
 __defs["ui/screens/start"] = function (__exports, __req) {
 const { h } = __req("ui/dom");
-const { choice, page, prose } = __req("ui/components/ui");
+const { icon } = __req("ui/components/icons");
+const { choice, paper, prose } = __req("ui/components/ui");
+const TRAIT_ICON = { soft_footed: 'person', tinkerer: 'wrench', keen_eyed: 'lamp' };
 function renderStart(content, knownEntries, begin) {
     const wrap = h('div', {});
-    wrap.append(page(prose('Below the last lantern the world keeps going. Nobody maps it. Nobody comes back and agrees about it. You have a lamp, a coil of rope, a short list of things you do not know, and a blank journal.'), knownEntries ? h('p', { class: 'faint' }, 'Your earlier field notes are still in the back of the journal.') : null, h('h2', { class: 'ask' }, 'What are you, when you set out?')));
+    wrap.append(h('div', { class: 'crest' }, h('div', { class: 'medal' }, icon('gear')), h('h1', {}, 'Underdeep'), h('p', {}, 'A field journal from below the last lantern')), paper(prose('Below the last lantern the world keeps going. Nobody maps it. Nobody comes back and agrees about it. You have a lamp, a coil of rope, a short list of things you do not know, and a blank journal.'), knownEntries ? h('p', { class: 'faint' }, 'Your earlier field notes are still in the back of the journal.') : null, h('h2', { class: 'ask' }, 'What are you, when you set out?')));
     for (const id of content.startingTraits) {
         const t = content.traits[id];
-        wrap.append(choice(t.name, t.description, () => begin(id)));
+        wrap.append(choice(t.name, t.description, () => begin(id), { icon: TRAIT_ICON[id] ?? 'star' }));
     }
     return wrap;
 }
@@ -4856,17 +5610,27 @@ Object.assign(__exports, { renderStart });
 };
 __defs["ui/screens/world"] = function (__exports, __req) {
 // The World section has three levels: the world map (regions), the regional hex map, and the
-// location you are standing in (its points of interest).
+// location you are standing in (its points of interest). Fights and their aftermath live here too.
 const { directionName, hexKey, neighbours } = __req("core/hex");
-const { availableLinks, currentHex, currentRegion, hexState, moveTo, poiList, useLink, visitPoi } = __req("state/game");
-const { regionOf } = __req("systems/world/world");
+const { availableLinks, cachesHere, currentHex, currentRegion, hexState, hostileCleared, lootCache, moveTo, poiList, startEncounter, useLink, visitPoi } = __req("state/game");
+const { hexAt, regionOf } = __req("systems/world/world");
 const { h } = __req("ui/dom");
 const { renderHexMap } = __req("ui/components/hexmap");
-const { choice, eyebrow, heading, page, prose } = __req("ui/components/ui");
+const { choice, eyebrow, faint, heading, hero, page, prose } = __req("ui/components/ui");
+const { renderAftermath, renderDeath } = __req("ui/screens/aftermath");
+const { renderFight } = __req("ui/screens/fight");
 const { renderScene } = __req("ui/screens/scene");
+const POI_ICON = { encounter: 'compass', resource: 'box', lore: 'book', refuge: 'home', hostile: 'skull' };
 function renderWorld(ctx) {
-    if (ctx.state.encounter)
+    const s = ctx.state;
+    if (s.dead)
+        return renderDeath(ctx);
+    if (s.encounter)
         return renderScene(ctx);
+    if (s.engagement)
+        return renderFight(ctx);
+    if (s.pendingReport)
+        return renderAftermath(ctx);
     return ctx.view.worldView === 'world' ? renderWorldMap(ctx) : renderRegion(ctx);
 }
 function renderWorldMap(ctx) {
@@ -4879,29 +5643,35 @@ function renderWorldMap(ctx) {
         cells.push({ coord: r.worldCoord, label: r.name.replace(/^The /, '').split(' ')[0], style: r.id === s.world.position.region ? 'here' : known === 'glimpsed' ? 'glimpsed' : 'plain' });
     }
     const here = currentRegion(s, content);
-    return h('div', {}, page(eyebrow('The world map'), h('h2', {}, 'What is known'), prose('Only the places you have reached, or heard of, are drawn.'), renderHexMap(cells, 'Known regions of the world', 48), here ? prose(`You are in ${here.name}.`, 'note') : null), choice('Back to the regional map', here?.name ?? null, () => ctx.setView({ worldView: 'region' })));
+    return h('div', {}, hero('map', 'The world', 'Only the places you have reached, or heard of, are drawn.'), page(renderHexMap(cells, 'Known regions of the world', 48), here ? prose(`You are in ${here.name}.`, 'note') : null), choice('Back to the regional map', here?.name ?? null, () => ctx.setView({ worldView: 'region' }), { icon: 'compass' }));
 }
 function renderRegion(ctx) {
     const { state: s, content } = ctx;
+    const now = ctx.now();
     const region = currentRegion(s, content);
     const hex = currentHex(s, content);
     const wrap = h('div', {});
-    wrap.append(page(eyebrow(region.name), h('h2', {}, hex.name), prose(hex.description), s.note ? prose(s.note, 'note') : null));
-    // Location: points of interest.
-    const pois = poiList(s, content);
+    wrap.append(hero('compass', hex.name, region.name), page(prose(hex.description), s.note ? prose(s.note, 'note') : null));
+    // What is here to do.
+    const pois = poiList(s, content, now);
     const links = availableLinks(s, content);
-    if (pois.length || links.length) {
+    const caches = cachesHere(s);
+    if (pois.length || links.length || caches.length) {
         const box = page(heading('Here'));
         for (const { poi, open } of pois) {
             if (poi.kind === 'refuge')
-                box.append(choice(poi.name, poi.description, () => ctx.show('refuge')));
+                box.append(choice(poi.name, poi.description, () => ctx.show('refuge'), { icon: POI_ICON.refuge }));
+            else if (open && poi.kind === 'hostile')
+                box.append(choice(poi.name, `${poi.description} Approach with care.`, () => ctx.apply(startEncounter(s, poi.id, now, content), true), { icon: POI_ICON.hostile }));
             else if (open)
-                box.append(choice(poi.name, poi.description, () => ctx.apply(visitPoi(s, poi.id, content), true)));
+                box.append(choice(poi.name, poi.description, () => ctx.apply(visitPoi(s, poi.id, content), true), { icon: POI_ICON[poi.kind] }));
             else
-                box.append(h('p', { class: 'faint done' }, `${poi.name}: nothing more to do.`));
+                box.append(h('p', { class: 'faint done' }, poi.kind === 'hostile' ? `${poi.name}: quiet for now.` : `${poi.name}: nothing more to do.`));
         }
+        for (const k of caches)
+            box.append(choice('Belongings left behind', `Whatever ${k.from} was carrying. Take what you can.`, () => ctx.apply(lootCache(s, k.id, content)), { icon: 'bag' }));
         for (const l of links)
-            box.append(choice(l.label, null, () => ctx.apply(useLink(s, l.id, content), true)));
+            box.append(choice(l.label, null, () => ctx.apply(useLink(s, l.id, content), true), { icon: 'door' }));
         wrap.append(box);
     }
     // Regional map and ways onward.
@@ -4909,11 +5679,17 @@ function renderRegion(ctx) {
     const adjacent = new Set(neighbours(s.world.position.hex).map(hexKey));
     const cells = region.hexes.map((hx) => {
         const k = hexKey(hx.coord);
-        const st = hexState(s, content, region.id, hx.coord);
+        const st = hexState(s, content, region.id, hx.coord, now);
         const go = adjacent.has(k);
-        const style = k === here ? 'here' : st === 'unknown' ? 'unknown' : go ? 'go' : st;
         const known = st !== 'unknown';
-        return { coord: hx.coord, label: known ? hx.name.replace(/^The /, '').split(' ')[0] : '?', style: (go && style !== 'here' ? (known ? 'go' : 'unknown') : style), ...(go ? { onClick: () => ctx.apply(moveTo(s, hx.coord, content), true) } : {}) };
+        const style = k === here ? 'here' : go ? (known ? 'go' : 'unknown') : st;
+        const marks = [];
+        const pl = hexAt(content.world, region.id, hx.coord)?.location?.pois ?? [];
+        if (known && pl.some((p) => p.kind === 'refuge'))
+            marks.push('refuge');
+        if (known && pl.some((p) => p.kind === 'hostile' && !hostileCleared(s, p, now)))
+            marks.push('hostile');
+        return { coord: hx.coord, label: known ? hx.name.replace(/^The /, '').split(' ')[0] : '?', style, marks, ...(go ? { onClick: () => ctx.apply(moveTo(s, hx.coord, content), true) } : {}) };
     });
     const travel = h('div', { class: 'travel' });
     for (const n of neighbours(s.world.position.hex)) {
@@ -4921,13 +5697,13 @@ function renderRegion(ctx) {
         if (!hx)
             continue;
         const dir = directionName(s.world.position.hex, n);
-        const known = hexState(s, content, region.id, n) !== 'unknown';
-        travel.append(choice(known ? `Go ${dir}: ${hx.name}` : `Explore ${dir}`, known ? 'A place you know of.' : 'An unexplored passage.', () => ctx.apply(moveTo(s, n, content), true)));
+        const known = hexState(s, content, region.id, n, now) !== 'unknown';
+        travel.append(choice(known ? `Go ${dir}: ${hx.name}` : `Explore ${dir}`, known ? 'A place you know of.' : 'An unexplored passage.', () => ctx.apply(moveTo(s, n, content), true), { icon: 'compass' }));
     }
-    wrap.append(page(heading(region.name), renderHexMap(cells, 'Sketch map of this region'), travel));
+    wrap.append(page(eyebrow('Sketch map'), h('h3', {}, region.name), renderHexMap(cells, 'Sketch map of this region'), faint('A figure marks where you stand. Red marks danger; brass marks home.'), travel));
     const regionsKnown = Object.keys(s.world.regions).length;
     if (regionsKnown > 1 || regionOf(content.world, region.id))
-        wrap.append(choice('The world map', 'Regions you have reached or heard of.', () => ctx.setView({ worldView: 'world' })));
+        wrap.append(choice('The world map', 'Regions you have reached or heard of.', () => ctx.setView({ worldView: 'world' }), { icon: 'map' }));
     return wrap;
 }
 

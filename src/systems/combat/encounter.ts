@@ -78,15 +78,28 @@ export function ready(rec: EncounterRecord, id: string, readied: Readied, now: n
   return OK;
 }
 
-/** Only dangerous enemies are worth other people's trouble: a call for help needs real danger. */
+/** The most dangerous enemy in the fight. */
+export const tierOf = (rec: EncounterRecord, defs: CombatDefs): number => Math.max(0, ...(defs.combats[rec.defId]?.enemies ?? []).map((e) => defs.enemies[e.enemy]?.tier ?? 0));
+
+/** Only dangerous enemies are worth other people's trouble, and a call can be made once. */
+export const canCallForHelp = (rec: EncounterRecord, defs: CombatDefs): boolean => rec.status === 'preparing' && rec.call === null && tierOf(rec, defs) >= 1;
+
 export function requestHelp(rec: EncounterRecord, id: string, text: string, now: number, defs: CombatDefs): Result {
   const o = open(rec, now);
   if (!o.ok) return o;
   if (!find(rec, id) || find(rec, id)!.status !== 'ready') return fail('You are not in this.');
   if (rec.call) return fail('You have already called for help.');
-  const tier = Math.max(0, ...(defs.combats[rec.defId]?.enemies ?? []).map((e) => defs.enemies[e.enemy]?.tier ?? 0));
-  if (tier < 1) return fail('This is nothing you need anyone else for.');
+  if (tierOf(rec, defs) < 1) return fail('This is nothing you need anyone else for.');
   rec.call = { raisedAt: now, text };
+  return OK;
+}
+
+/** What the initiator will do if the deadline passes with the fight still lost. */
+export function setStance(rec: EncounterRecord, id: string, stance: Stance, now: number): Result {
+  const o = open(rec, now);
+  if (!o.ok) return o;
+  if (id !== rec.initiatorId) return fail('Only the one who found it can decide that.');
+  rec.stance = stance;
   return OK;
 }
 

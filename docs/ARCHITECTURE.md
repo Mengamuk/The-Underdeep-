@@ -18,7 +18,8 @@ src/
     codex/     persistent field-journal entries
   state/       GameState and Content types, orchestration (game.ts), persistence, migrations
   content/     data only: items, traits, conditions, codex, world, refuge, research, encounters, + validation
-  ui/          app.ts (shell), screens/ (Refuge, World, Character, Inventory, Journal, scene, start), components/
+  ui/          app.ts (shell, real-time catch-up), screens/ (Refuge, World, Character, Inventory, Journal, fight, aftermath,
+               scene, start), components/ (icons, ui kit, dock, hex map, room grid), styles.css (the design system)
 tests/         one file per layer; fixtures/ holds real saves from the v2 prototype and the v3 build
 ```
 
@@ -50,3 +51,17 @@ Settling is lazy and idempotent, so it gives the same result whoever notices it,
 (rout, victory, costly victory, stalemate, retreat, disaster, withdrawn) and carry injuries, spent items, loot,
 discoveries and changes to the site. Enemies come in tiers: vermin are never lethal. Death drops the pack as a cache
 on the hex. Saves are version 4. See `COMBAT_ARCHITECTURE_REVIEW.md`.
+
+## The interface
+
+Mobile-only, portrait-first. One design language (warm stone, aged brass, living green, turquoise crystal, electric
+blue, amber) shared through CSS tokens and a small component kit in `ui/components/ui.ts`; each of the five sections
+tints it with its own colour through `data-section`. A bottom dock holds the five sections; the top bar shows the
+in-world clock, pack places and Refuge population. Screens render state and forward choices; they never decide
+whether anything succeeds. The app reads the clock and hands it to the rules (`ctx.now()`).
+
+Real time is settled in one place, `catchUp` in `ui/app.ts`: on load, when the page becomes visible again, and every
+15 seconds it syncs the Refuge and settles any encounter that has come due. A fight decided while the player was away
+is shown as an aftermath ("While you were away") the next time the World screen opens, and the dock marks it.
+
+The Refuge's "skip ahead" control is for testing only and appears only when the page is opened with `#debug`.
