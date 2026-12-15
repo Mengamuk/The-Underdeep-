@@ -1,4 +1,4 @@
-import type { TraitDef } from '../engine/types.js';
+import type { TraitDef } from '../systems/character/types.js';
 
 // Descriptions say how a trait feels. What it actually does is expressed only through `tags`,
 // which encounter rules respond to, and is never listed for the player.
@@ -58,14 +58,6 @@ export const TRAITS: TraitDef[] = [
     description: 'The old brass listens when you ask.',
     note: 'My hands and the hum agree about things now. The machines seem to agree with both.',
     tags: ['mechanical', 'resonant', 'hum', 'machine_trust'],
-  },
-  {
-    id: 'old_wound',
-    name: 'Old Wound',
-    description: 'It aches when the weather turns, which underground means always.',
-    note: 'I came away from that hurt, and favour it still. It will fade, I think, if I give it time.',
-    tags: ['clumsy'],
-    fadesAfter: 2,
   },
   {
     id: 'spore_lung',

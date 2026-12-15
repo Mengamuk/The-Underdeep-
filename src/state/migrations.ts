@@ -1,0 +1,83 @@
+// Save migrations. Each one is a pure function from one raw version to the next. They never read live
+// content: a migration must keep working after the content it was written against has changed, so the
+// few facts they need about older versions are frozen in the tables below.
+export const CURRENT_VERSION = 3;
+export const SAVE_FORMAT = 'underdeep-save';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Raw = any;
+export type Migration = (state: Raw) => Raw;
+
+// ---- frozen facts about the v2 prototype -------------------------------------------------------
+const V2_REGION = 'lantern_galleries';
+const V2_HEXES = ['0,0', '1,0', '0,-1', '-1,0', '-1,1', '0,1', '1,-1'];
+const V2_EQUIP: Record<string, 'hand' | 'head' | 'light'> = { hatchet: 'hand', scarf: 'head', lamp: 'light', cracked_lamp: 'light' };
+/** v2 stored old_wound as a trait; it is a condition now. */
+const V2_TRAIT_TO_CONDITION = ['old_wound'];
+
+export const LEGACY_CODEX_IDS: Record<string, string> = { trait_old_wound: 'condition_old_wound' };
+
+/** v2: flat character, `position`/`visited`/`mapRevealed`. v3: equipment, conditions, world, refuge, combat. */
+export const migrate2to3: Migration = (s) => {
+  const old = s.character ?? {};
+  const traits: Raw[] = (old.traits ?? []).filter((t: Raw) => !V2_TRAIT_TO_CONDITION.includes(t.id));
+  const conditions = (old.traits ?? [])
+    .filter((t: Raw) => V2_TRAIT_TO_CONDITION.includes(t.id))
+    .map((t: Raw) => ({ id: t.id, severity: 'minor', revealed: t.revealed !== false, age: t.age ?? 0 }));
+
+  const equipment: Raw = {};
+  const inventory: Raw[] = [];
+  for (const stack of old.inventory ?? []) {
+    const slot = V2_EQUIP[stack.itemId];
+    if (slot && !equipment[slot] && stack.quantity >= 1) {
+      equipment[slot] = { itemId: stack.itemId, quantity: 1 };
+      if (stack.quantity > 1) inventory.push({ itemId: stack.itemId, quantity: stack.quantity - 1 });
+    } else inventory.push({ itemId: stack.itemId, quantity: stack.quantity });
+  }
+
+  const hexes: Record<string, string> = {};
+  for (const key of s.visited ?? []) hexes[`${V2_REGION}:${key}`] = 'visited';
+  if (s.mapRevealed) for (const key of V2_HEXES) if (!hexes[`${V2_REGION}:${key}`]) hexes[`${V2_REGION}:${key}`] = 'glimpsed';
+
+  const pois: Raw = {};
+  if ((s.visited ?? []).includes('1,-1')) pois.fallen_shard = { found: true, visits: 1, done: true };
+
+  const changes: Record<string, number> = {};
+  if ((s.flags ?? {}).w_lift === 1) changes.lift_repaired = 1;
+
+  const { visited: _visited, mapRevealed: _mapRevealed, position, ...rest } = s;
+  void _visited;
+  void _mapRevealed;
+  return {
+    ...rest,
+    version: 3,
+    character: { id: 'player', name: old.name ?? 'Tamsin Vale', traits, conditions, equipment, inventory },
+    world: {
+      position: { region: V2_REGION, hex: { q: position?.q ?? 0, r: position?.r ?? 0 } },
+      regions: { [V2_REGION]: 'entered' },
+      hexes,
+      pois,
+      changes,
+    },
+    combat: null,
+    // `refuge` is intentionally absent: it is created from content when the save is loaded.
+  };
+};
+
+export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3 };
+
+export class MigrationError extends Error {}
+
+/** Runs every migration from `version` up to the current one. */
+export function migrateState(version: number, state: Raw): Raw {
+  if (version > CURRENT_VERSION) throw new MigrationError('This save was written by a newer version of the game.');
+  let v = version;
+  let s = state;
+  while (v < CURRENT_VERSION) {
+    const step = MIGRATIONS[v];
+    if (!step) throw new MigrationError(`Saves from version ${version} can no longer be opened.`);
+    s = step(s);
+    v += 1;
+  }
+  return s;
+}

@@ -25,6 +25,7 @@ for (const file of files) {
     return `${kind === 'function' || kind === 'class' ? kind : kind} ${name}`.replace(/^(function|class) /, (m) => m);
   });
   src = src.replace(/^export\s+(async\s+)?function\s+/gm, '$1function '); // safety net
+  src = src.replace(/import\s*\*\s*as\s+(\w+)\s+from\s*'([^']+)';?/g, (_, name, spec) => `const ${name} = __req(${JSON.stringify(posix.normalize(posix.join(dir, spec)).replace(/\.js$/, ''))});`);
   src = src.replace(/import\s*\{([^}]*)\}\s*from\s*'([^']+)';?/g, (_, list, spec) => {
     const target = posix.normalize(posix.join(dir, spec)).replace(/\.js$/, '');
     const bindings = list.split(',').map((s) => s.trim()).filter(Boolean).map((s) => s.replace(/\s+as\s+/, ': '));
@@ -48,7 +49,7 @@ __req('ui/main');
 const css = readFileSync('src/ui/styles.css', 'utf8');
 const safeJs = js.replace(/<\/script>/g, '<\\/script>');
 const title = '<title>Underdeep</title>';
-const search = '<meta name="claude:search" content="A playable text-based underground fantasy exploration journal for phones and desktop. Choose a trait, explore a small hex map and resolve five encounters through choices: a light-shy cave predator, a dead lift, a breathing garden, a sleeping machine and an empty nest. Traits and hidden rules shape what is possible. Similar to a gamebook or text adventure.">';
+const search = '<meta name="claude:search" content="A playable underground fantasy exploration and settlement prototype for phones and desktop. Choose a trait, explore two regions of hexes, resolve five encounters, manage equipment and relics, keep a field journal and develop a shared Refuge with rooms, storage, research and crafting.">';
 const body = `<style>\n${css}\n</style>\n<div id="app"></div>\n<script>\n${safeJs}\n</script>\n`;
 
 // Artifact page: the host adds the document skeleton.

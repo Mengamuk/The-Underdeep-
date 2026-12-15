@@ -1,11 +1,12 @@
 // The encounter engine. One generic machine runs every encounter from data:
 // option -> outcome -> guards -> world reaction -> guards -> end-of-round -> next node.
+import { createRng, type Rng } from '../../core/rng.js';
+import type { Content, GameState, StepResult } from '../../state/types.js';
+import { ageCharacter } from '../character/character.js';
+import { returnToStart } from '../world/world.js';
 import { allHold, probability } from './conditions.js';
 import { applyEffects, checkReveals, evalCtx, type Work } from './effects.js';
-import { createRng, type Rng } from './rng.js';
-import type { Content, EncounterDef, EncounterState, GameState, Option, Outcome, Reaction, StepResult } from './types.js';
-
-export const HOME = { q: 0, r: 0 } as const;
+import type { EncounterDef, EncounterState, Option, Outcome, Reaction } from './types.js';
 
 export class SceneError extends Error {}
 
@@ -23,21 +24,6 @@ function enterNode(w: Work, nodeId: string): void {
   enc.log.push({ kind: 'scene', text: node.intro });
 }
 
-/** Older traits that are meant to fade do so as new encounters begin. */
-function ageTraits(w: Work): string[] {
-  const faded: string[] = [];
-  for (const t of w.state.character.traits) t.age += 1;
-  w.state.character.traits = w.state.character.traits.filter((t) => {
-    const limit = w.content.traits[t.id]?.fadesAfter;
-    if (limit !== undefined && t.age >= limit) {
-      faded.push(t.id);
-      return false;
-    }
-    return true;
-  });
-  return faded;
-}
-
 export function createEncounter(state: GameState, defId: string, content: Content): GameState {
   const d = content.encounters[defId];
   if (!d) throw new SceneError(`Unknown encounter "${defId}"`);
@@ -48,16 +34,15 @@ export function createEncounter(state: GameState, defId: string, content: Conten
     vars: { ...(d.startVars ?? {}) },
     used: [],
     log: [],
-    report: { codex: [], items: [], traits: [] },
+    report: { codex: [], items: [], traits: [], conditions: [] },
     ended: null,
   };
   next.encounter = enc;
   const w: Work = { state: next, content, enc };
   next.flags[`visits_${defId}`] = (next.flags[`visits_${defId}`] ?? 0) + 1;
-  for (const id of ageTraits(w)) {
-    enc.log.push({ kind: 'scene', text: content.traits[id]?.note ? `Something old in you has quietened: ${content.traits[id]!.name.toLowerCase()}.` : '' });
-  }
-  enc.log = enc.log.filter((l) => l.text);
+  const faded = ageCharacter(next.character, content);
+  for (const id of faded.traits) enc.log.push({ kind: 'scene', text: `Something old in you has quietened: ${content.traits[id]?.name.toLowerCase() ?? id}.` });
+  for (const id of faded.conditions) enc.log.push({ kind: 'scene', text: `The ache has gone: ${content.conditions[id]?.name.toLowerCase() ?? id}.` });
   const start = d.starts.find((s) => allHold(s.when, evalCtx(w)));
   if (!start) throw new SceneError(`Encounter "${defId}" has no valid start`);
   applyEffects(w, start.fx);
@@ -105,7 +90,7 @@ function run(w: Work, o: Outcome, step: Step): void {
   if (o.goto) step.goto = o.goto;
   if (o.end) {
     enc.ended = o.end;
-    if (o.toCamp) w.state.position = { ...HOME };
+    if (o.toCamp) returnToStart(w.state.world, w.content.world);
   }
 }
 

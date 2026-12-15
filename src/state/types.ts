@@ -1,0 +1,44 @@
+// The composition of every system's definitions (Content) and state (GameState).
+// This is the only place that knows about all of them.
+import type { CharacterDefs, Character, ConditionDef, TraitDef } from '../systems/character/types.js';
+import type { CodexDef } from '../systems/codex/types.js';
+import type { CombatDef, CombatState, EnemyDef } from '../systems/combat/types.js';
+import type { ItemDef } from '../systems/inventory/types.js';
+import type { RefugeDef, RefugeState } from '../systems/refuge/types.js';
+import type { RecipeDef, ResearchDef } from '../systems/research/types.js';
+import type { EncounterDef, EncounterState } from '../systems/scene/types.js';
+import type { WorldDef, WorldState } from '../systems/world/types.js';
+
+export interface Content extends CharacterDefs {
+  items: Record<string, ItemDef>;
+  traits: Record<string, TraitDef>;
+  conditions: Record<string, ConditionDef>;
+  codex: Record<string, CodexDef>;
+  encounters: Record<string, EncounterDef>;
+  world: WorldDef;
+  refuge: RefugeDef;
+  research: Record<string, ResearchDef>;
+  recipes: Record<string, RecipeDef>;
+  enemies: Record<string, EnemyDef>;
+  combats: Record<string, CombatDef>;
+  startingTraits: string[];
+  startingItems: { item: string; qty: number; equip?: boolean }[];
+}
+
+export interface GameState {
+  version: number;
+  rngState: number;
+  character: Character;
+  world: WorldState;
+  refuge: RefugeState;
+  combat: CombatState | null;
+  encounter: EncounterState | null;
+  /** Run-level flags: knowledge (k_*), world changes made by encounters (w_*), bookkeeping (done_*, visits_*). */
+  flags: Record<string, number>;
+  /** Persistent across expeditions. */
+  codex: string[];
+  /** A short line about something that happened outside an encounter. */
+  note: string;
+}
+
+export type StepResult = { ok: true; state: GameState } | { ok: false; state: GameState; error: string };

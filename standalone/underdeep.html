@@ -86,6 +86,32 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .travel { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 
+/* ---- navigation, rows, rooms ---- */
+#app { padding-bottom: 88px; }
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 2px; justify-content: center;
+  background: #120e0b; border-top: 1px solid var(--line); padding: 6px max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+}
+.tabbtn { flex: 1; max-width: 120px; font: 12px var(--sans); color: var(--muted); background: transparent; border: 0; border-radius: 6px; padding: 10px 2px; min-height: 48px; cursor: pointer; touch-action: manipulation; }
+.tabbtn.on { color: var(--accent); background: var(--page-2); }
+.choice[aria-disabled="true"] { opacity: .55; }
+.small { font: 13px var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; min-height: 36px; cursor: pointer; touch-action: manipulation; }
+.small:hover { border-color: var(--accent); }
+.row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.row .grow { flex: 1; min-width: 0; }
+.row .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.done { margin: 8px 0 0; }
+.map .hex.glimpsed { fill: #1d1813; stroke: var(--muted); stroke-dasharray: 2 5; }
+.map .hex.explored { fill: #2d2519; }
+.map .hex.go { cursor: pointer; stroke: var(--muted); }
+.roomgrid { display: grid; gap: 8px; margin-top: 8px; }
+.room { font: 12px var(--sans); text-align: center; color: var(--text); background: var(--page-2); border: 1px solid var(--line); border-radius: 6px; min-height: 76px; padding: 8px 4px; display: flex; flex-direction: column; justify-content: center; gap: 2px; cursor: pointer; touch-action: manipulation; }
+.room.empty { visibility: hidden; }
+.room.ruined { border-style: dashed; color: var(--muted); }
+.room.built { border-color: #6b5530; }
+.room.on { border-color: var(--accent); }
+.room .rsub { color: var(--muted); font-size: 11px; }
+
 </style>
 <div id="app"></div>
 <script>
@@ -111,14 +137,33 @@ const CODEX = [
     { id: 'lift_rhythm', category: 'technology', title: 'Three, then two', note: 'A rhythm the old machines answer to: three strokes, a gap, two. I have found it in more than one place. Someone wanted it remembered.' },
     { id: 'sleeping_machine', category: 'technology', title: 'The sleeping machine', note: 'Barn-sized, warm, ticking. It reacts to what I do: light unsettles it, noise angers it, patience seems to please it.' },
     { id: 'machine_map', category: 'technology', title: 'The woven map', note: 'It showed me the tunnels, in light, on its own ceiling. It remembers more of this place than I ever will.' },
+    { id: 'lower_gate', category: 'place', title: 'The open gate', note: 'The lift rose to a gate that was already open. The air above is thin and warm, and it smells of somewhere that is still lived in.' },
+    { id: 'humming_wall', category: 'phenomenon', title: 'The humming wall', note: 'The crystals in the Run are tuned to one another. Press an ear to the wall and you can hear them agree.' },
 ];
 
 Object.assign(__exports, { CODEX });
+};
+__defs["content/conditions"] = function (__exports, __req) {
+/** Injuries and temporary states. They heal; traits do not. */
+const CONDITIONS = [
+    {
+        id: 'old_wound',
+        name: 'Old Wound',
+        description: 'It aches when the weather turns, which underground means always.',
+        note: 'I came away from that hurt, and favour it still. It will fade, I think, if I give it time.',
+        tags: ['clumsy'],
+        fadesAfter: 2,
+    },
+];
+
+Object.assign(__exports, { CONDITIONS });
 };
 __defs["content/dsl"] = function (__exports, __req) {
 // conditions
 const tag = (t) => ({ tag: t });
 const item = (i) => ({ item: i });
+const condition = (c) => ({ condition: c });
+const changed = (c) => ({ world: c });
 const trait = (t) => ({ trait: t });
 const v = (name, min = 1) => ({ var: name, min });
 const vmax = (name, max) => ({ var: name, min: 0, max });
@@ -139,11 +184,14 @@ const setF = (name, value = 1) => ({ op: 'flag', name, set: value });
 const give = (i, qty = 1) => ({ op: 'give', item: i, qty });
 const take = (i, qty = 1) => ({ op: 'take', item: i, qty });
 const swap = (from, to) => ({ op: 'swap', from, to });
+const hurt = (id, severity = 'minor') => ({ op: 'condition', id, severity });
+const cure = (id) => ({ op: 'cure', id });
+const world = (change) => ({ op: 'world', change });
 const gain = (id, origin = 'acquired') => ({ op: 'trait', id, origin });
 const codex = (id) => ({ op: 'codex', id });
 const revealMap = { op: 'revealMap' };
 
-Object.assign(__exports, { tag, item, trait, v, vmax, f, fmax, fis, no, any, chance, setV, addV, setF, give, take, swap, gain, codex, revealMap });
+Object.assign(__exports, { tag, item, condition, changed, trait, v, vmax, f, fmax, fis, no, any, chance, setV, addV, setF, give, take, swap, hurt, cure, world, gain, codex, revealMap });
 };
 __defs["content/encounters/garden"] = function (__exports, __req) {
 const { addV, any, chance, codex, f, fmax, gain, give, item, setF, setV, tag, take, v, vmax } = __req("content/dsl");
@@ -327,7 +375,7 @@ const breathingGarden = {
 Object.assign(__exports, { breathingGarden });
 };
 __defs["content/encounters/glimmerjaw"] = function (__exports, __req) {
-const { addV, any, chance, codex, f, gain, give, item, no, setF, setV, tag, take, v, vmax } = __req("content/dsl");
+const { addV, any, chance, codex, f, give, hurt, item, no, setF, setV, tag, take, v, vmax } = __req("content/dsl");
 // Hidden rules (all discoverable by experiment):
 //  - hunts sound and motion; stillness confuses it; light dazzles it; it forgets a hider after two passes
 //  - wounded badly it stops being careful; a bell can lure it away; hurt enough and it falls
@@ -527,7 +575,7 @@ const glimmerjaw = {
             outcomes: [
                 {
                     text: 'Teeth rake your shoulder and your lamp skitters across the stone. You stumble out through the tunnel with your arm numb, and the creature lets you go.',
-                    fx: [gain('old_wound', 'imposed')],
+                    fx: [hurt('old_wound')],
                     end: 'setback',
                     toCamp: true,
                 },
@@ -611,7 +659,7 @@ const glimmerjaw = {
 Object.assign(__exports, { glimmerjaw });
 };
 __defs["content/encounters/lift"] = function (__exports, __req) {
-const { addV, chance, codex, f, fis, fmax, gain, give, item, no, setF, setV, swap, tag, take, v, vmax } = __req("content/dsl");
+const { addV, chance, codex, f, fis, fmax, gain, give, hurt, item, no, setF, setV, swap, tag, take, v, vmax, world } = __req("content/dsl");
 // Hidden rules:
 //  - understanding the mechanism makes repair far likelier (Tinkerer's Hands, Keen-eyed, a spare cog all help)
 //  - forcing it works sometimes, destroys the lift for good, and the noise travels (the Glimmerjaw wakes)
@@ -693,7 +741,7 @@ const silentLift = {
                         {
                             chance: chance(0.25, [tag('mechanical'), 0.45], [item('brass_cog'), 0.3], [tag('observant'), 0.05]),
                             text: 'The gear bites. The cage settles with a soft, ancient sigh and the lever moves under your hand as if it had missed you.',
-                            fx: [setF('w_lift', 1), gain('tinkerer'), take('brass_cog'), codex('silent_lift')],
+                            fx: [setF('w_lift', 1), world('lift_repaired'), gain('tinkerer'), take('brass_cog'), codex('silent_lift')],
                             goto: 'repaired',
                         },
                         { when: [v('tries')], text: 'The teeth shear. Something inside the housing locks. The lift is dead for now.', fx: [setV('jammed', 1)] },
@@ -714,7 +762,7 @@ const silentLift = {
                         {
                             chance: chance(0.5),
                             text: 'A tooth of the gear shears off and takes the skin of your forearm with it. The crash of the crowbar travels a long way down the shaft, and farther through the rock.',
-                            fx: [gain('old_wound', 'imposed'), setF('w_alerted', 1)],
+                            fx: [hurt('old_wound'), setF('w_alerted', 1)],
                         },
                         { text: 'The crowbar rings off the gear and the cage does not move. The sound carries.', fx: [setF('w_alerted', 1)] },
                     ],
@@ -733,7 +781,7 @@ const silentLift = {
                         {
                             chance: chance(0.5),
                             text: 'Your boot slips and you swing hard into the shaft wall. You climb out the long way, one arm useless, with nothing to show for it.',
-                            fx: [gain('old_wound', 'imposed')],
+                            fx: [hurt('old_wound')],
                         },
                         { text: 'You lose your nerve on the second cable and climb back up, breathing hard.' },
                     ],
@@ -1235,7 +1283,10 @@ const { silentLift } = __req("content/encounters/lift");
 const { sleepingMachine } = __req("content/encounters/machine");
 const { emptyNest } = __req("content/encounters/nest");
 const { ITEMS } = __req("content/items");
-const { MAP } = __req("content/map");
+const { CONDITIONS } = __req("content/conditions");
+const { RECIPES, RESEARCH } = __req("content/research");
+const { REFUGE } = __req("content/refuge");
+const { WORLD } = __req("content/world");
 const { TRAITS } = __req("content/traits");
 const { validateContent } = __req("content/validate");
 class ContentError extends Error {
@@ -1245,24 +1296,33 @@ class ContentError extends Error {
         this.problems = problems;
     }
 }
-/** Every trait gets a codex entry, written from its own field note. */
-function traitEntries() {
-    return TRAITS.map((t) => ({ id: `trait_${t.id}`, category: 'trait', title: t.name, note: t.note }));
+/** Every trait and condition gets a codex entry, written from its own field note. */
+function selfEntries() {
+    return [
+        ...TRAITS.map((t) => ({ id: `trait_${t.id}`, category: 'trait', title: t.name, note: t.note })),
+        ...CONDITIONS.map((c) => ({ id: `condition_${c.id}`, category: 'condition', title: c.name, note: c.note })),
+    ];
 }
 function buildContent() {
     return {
         items: Object.fromEntries(ITEMS.map((i) => [i.id, i])),
         traits: Object.fromEntries(TRAITS.map((t) => [t.id, t])),
-        codex: Object.fromEntries([...CODEX, ...traitEntries()].map((c) => [c.id, c])),
+        codex: Object.fromEntries([...CODEX, ...selfEntries()].map((c) => [c.id, c])),
         encounters: Object.fromEntries([glimmerjaw, silentLift, breathingGarden, sleepingMachine, emptyNest].map((e) => [e.id, e])),
-        map: MAP,
+        conditions: Object.fromEntries(CONDITIONS.map((c) => [c.id, c])),
+        world: WORLD,
+        refuge: REFUGE,
+        research: Object.fromEntries(RESEARCH.map((r) => [r.id, r])),
+        recipes: Object.fromEntries(RECIPES.map((r) => [r.id, r])),
+        enemies: {},
+        combats: {},
         startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
         startingItems: [
-            { item: 'hatchet', qty: 1 },
+            { item: 'hatchet', qty: 1, equip: true },
             { item: 'crowbar', qty: 1 },
             { item: 'rope', qty: 1 },
-            { item: 'scarf', qty: 1 },
-            { item: 'lamp', qty: 1 },
+            { item: 'scarf', qty: 1, equip: true },
+            { item: 'lamp', qty: 1, equip: true },
             { item: 'bell', qty: 2 },
             { item: 'flare', qty: 1 },
         ],
@@ -1280,71 +1340,133 @@ Object.assign(__exports, { ContentError, buildContent, loadContent });
 };
 __defs["content/items"] = function (__exports, __req) {
 const ITEMS = [
-    { id: 'hatchet', name: 'Hatchet', description: 'Short, heavy, chipped brass at the head.', tags: ['blade'] },
-    { id: 'crowbar', name: 'Crowbar', description: 'Good for opening things that were meant to stay closed.', tags: ['force'] },
-    { id: 'rope', name: 'Rope', description: 'Thirty feet of waxed cord, knotted every arm’s length.', tags: ['climb'] },
-    { id: 'scarf', name: 'Wool scarf', description: 'Thick, a little damp. It has covered your face in worse places.', tags: ['cloth'] },
-    { id: 'lamp', name: 'Hand lamp', description: 'A steady, honest light in a brass cage.', tags: ['lamp'] },
-    { id: 'cracked_lamp', name: 'Cracked lamp', description: 'The glass is splintered and the light comes out sickly and low.', tags: ['lamp_dim'] },
-    { id: 'bell', name: 'Tin bell', description: 'Throw it far enough and it sounds like a person.', tags: ['noisemaker'] },
-    { id: 'flare', name: 'Flare', description: 'One struck match from a white, ferocious fire.', tags: ['flare'] },
-    { id: 'glimmer_shard', name: 'Glimmer shard', description: 'A crystal splinter that holds a little light of its own.', tags: ['glow'] },
-    { id: 'glimmer_tooth', name: 'Glimmerjaw tooth', description: 'Long, faintly luminous, still faintly warm.', tags: ['trophy'] },
-    { id: 'spore_pod', name: 'Spore pod', description: 'Soft as a plum, sweet-smelling, closed tight.', tags: ['spore'] },
-    { id: 'brass_cog', name: 'Brass cog', description: 'A hand-sized gear, bright where it was never exposed to the air.', tags: ['gears'] },
-    { id: 'dormant_core', name: 'Dormant core', description: 'A dull green cylinder. It is warm, and it hums when you are not paying attention.', tags: ['core'] },
-    { id: 'nest_down', name: 'Nest down', description: 'Pale, impossibly soft fibre. It swallows sound.', tags: ['muffle'] },
-    { id: 'shed_scale', name: 'Shed scale', description: 'A plate the size of a saucer, dark and tough as horn.', tags: ['tough'] },
+    { id: 'hatchet', name: 'Hatchet', description: 'Short, heavy, chipped brass at the head.', category: 'weapon', slot: 'hand', tags: ['blade'] },
+    { id: 'crowbar', name: 'Crowbar', description: 'Good for opening things that were meant to stay closed.', category: 'tool', tags: ['force'] },
+    { id: 'rope', name: 'Rope', description: 'Thirty feet of waxed cord, knotted every arm’s length.', category: 'tool', tags: ['climb'] },
+    { id: 'scarf', name: 'Wool scarf', description: 'Thick, a little damp. It has covered your face in worse places.', category: 'garment', slot: 'head', tags: ['cloth'] },
+    { id: 'lamp', name: 'Hand lamp', description: 'A steady, honest light in a brass cage.', category: 'light', slot: 'light', sockets: 1, tags: ['lamp'] },
+    { id: 'cracked_lamp', name: 'Cracked lamp', description: 'The glass is splintered and the light comes out sickly and low.', category: 'light', slot: 'light', sockets: 1, tags: ['lamp_dim'] },
+    { id: 'bell', name: 'Tin bell', description: 'Throw it far enough and it sounds like a person.', category: 'consumable', tags: ['noisemaker'] },
+    { id: 'flare', name: 'Flare', description: 'One struck match from a white, ferocious fire.', category: 'consumable', tags: ['flare'] },
+    { id: 'glimmer_shard', name: 'Glimmer shard', description: 'A crystal splinter that holds a little light of its own.', category: 'material', tags: ['glow'] },
+    { id: 'glimmer_tooth', name: 'Glimmerjaw tooth', description: 'Long, faintly luminous, still faintly warm.', category: 'curio', tags: ['trophy'] },
+    { id: 'spore_pod', name: 'Spore pod', description: 'Soft as a plum, sweet-smelling, closed tight.', category: 'material', tags: ['spore'] },
+    { id: 'brass_cog', name: 'Brass cog', description: 'A hand-sized gear, bright where it was never exposed to the air.', category: 'material', tags: ['gears'] },
+    { id: 'dormant_core', name: 'Dormant core', description: 'A dull green cylinder. It is warm, and it hums when you are not paying attention.', category: 'curio', tags: ['core'] },
+    { id: 'nest_down', name: 'Nest down', description: 'Pale, impossibly soft fibre. It swallows sound.', category: 'material', tags: ['muffle'] },
+    { id: 'shed_scale', name: 'Shed scale', description: 'A plate the size of a saucer, dark and tough as horn.', category: 'material', tags: ['tough'] },
+    { id: 'salvaged_timber', name: 'Salvaged timber', description: 'Grey, dry, and still straight. Somebody built with this once.', category: 'material', tags: [] },
+    { id: 'scrap_iron', name: 'Scrap iron', description: 'Bent bars and flat plate, rusted to the colour of old blood.', category: 'material', tags: [] },
+    {
+        id: 'glimmer_lens',
+        name: 'Glimmer lens',
+        description: 'A disc of crystal ground thin. Held to a light, it seems to take an interest.',
+        category: 'relic',
+        tags: [],
+        relic: { grants: ['lens_bright'], drawbacks: ['lens_glare'], fits: ['light'] },
+    },
 ];
 
 Object.assign(__exports, { ITEMS });
 };
-__defs["content/map"] = function (__exports, __req) {
-const MAP = [
+__defs["content/refuge"] = function (__exports, __req) {
+/** The Refuge's starting layout. Inhabitants here are placeholders until the design names them. */
+const REFUGE = {
+    capacity: 20,
+    grid: { w: 3, h: 2 },
+    repairTime: 2,
+    startingStorage: [{ item: 'salvaged_timber', qty: 2 }],
+    rooms: [
+        { id: 'storeroom', name: 'The Storeroom', description: 'Dry shelves and a door that shuts.', cell: { x: 0, y: 0 }, state: 'built', facility: 'storeroom' },
+        { id: 'hearth_room', name: 'The Hearth', description: 'Where everyone ends up, eventually.', cell: { x: 1, y: 0 }, state: 'built', facility: 'hearth' },
+        { id: 'bunkroom', name: 'The collapsed bunkroom', description: 'Bunks under a fall of rock.', cell: { x: 2, y: 0 }, state: 'ruined' },
+        { id: 'old_workroom', name: 'The old workroom', description: 'A bench, a vice, a floor swept clean by somebody long gone.', cell: { x: 0, y: 1 }, state: 'cleared' },
+        { id: 'flooded_cellar', name: 'The flooded cellar', description: 'Black water to the third stair.', cell: { x: 1, y: 1 }, state: 'ruined' },
+        { id: 'side_gallery', name: 'The side gallery', description: 'Quiet, dry, and big enough for a long table.', cell: { x: 2, y: 1 }, state: 'cleared' },
+    ],
+    inhabitants: [
+        { id: 'mossa', name: 'Mossa Quill', traits: ['tinkerer'] },
+        { id: 'pell', name: 'Odd Pellam', traits: ['keen_eyed'] },
+        { id: 'brin', name: 'Brin', traits: ['soft_footed'] },
+    ],
+    facilities: {
+        hearth: { id: 'hearth', name: 'Hearth', description: 'Warmth, and a place to be counted.', category: 'hearth', cost: [], buildTime: 0 },
+        storeroom: { id: 'storeroom', name: 'Storeroom', description: 'Shared shelves.', category: 'storage', cost: [], buildTime: 0 },
+        workshop: {
+            id: 'workshop',
+            name: 'Workshop',
+            description: 'A bench, tools, and room to make a mess.',
+            category: 'workshop',
+            cost: [{ item: 'salvaged_timber', qty: 2 }, { item: 'scrap_iron', qty: 1 }],
+            buildTime: 3,
+        },
+        study: {
+            id: 'study',
+            name: 'Study',
+            description: 'A table, a lamp, and a rule that nobody talks.',
+            category: 'laboratory',
+            cost: [{ item: 'salvaged_timber', qty: 2 }],
+            buildTime: 2,
+        },
+        bunks: {
+            id: 'bunks',
+            name: 'Bunks',
+            description: 'Somewhere to sleep that is not the floor.',
+            category: 'dwelling',
+            cost: [{ item: 'salvaged_timber', qty: 3 }],
+            buildTime: 3,
+            requiresResearch: 'salvage_craft',
+        },
+    },
+};
+
+Object.assign(__exports, { REFUGE });
+};
+__defs["content/research"] = function (__exports, __req) {
+const RESEARCH = [
     {
-        coord: { q: 0, r: 0 },
-        name: 'Lantern Camp',
-        description: 'A ring of rope lights and a cold stove. Home, for now. The dark beyond the lights hums faintly.',
+        id: 'salvage_craft',
+        name: 'Working with salvage',
+        description: 'How to make old iron and old timber do new work.',
+        requires: [],
+        cost: [{ item: 'scrap_iron', qty: 1 }],
+        duration: 2,
+        facility: 'laboratory',
     },
     {
-        coord: { q: 1, r: 0 },
-        name: 'The Breathing Garden',
-        description: 'A cavern of pale vines, shivering slowly. The air here tastes faintly of fruit.',
-        encounterId: 'breathing_garden',
+        id: 'glimmer_study',
+        name: 'The habits of glimmer',
+        description: 'What a crystal does with light, and how to ask it for more.',
+        requires: ['salvage_craft'],
+        cost: [{ item: 'glimmer_shard', qty: 1 }],
+        duration: 3,
+        facility: 'laboratory',
+    },
+];
+const RECIPES = [
+    {
+        id: 'tin_bell',
+        name: 'Tin bells',
+        description: 'Two bells from a scrap of plate.',
+        inputs: [{ item: 'scrap_iron', qty: 1 }],
+        outputs: [{ item: 'bell', qty: 2 }],
+        facility: 'workshop',
+        requiresResearch: 'salvage_craft',
+        duration: 1,
     },
     {
-        coord: { q: 0, r: -1 },
-        name: 'Glimmerjaw Hollow',
-        description: 'Crystals line the walls, throwing back your lamplight in pieces. The air smells of wet stone and old bone.',
-        encounterId: 'glimmerjaw',
-    },
-    {
-        coord: { q: -1, r: 0 },
-        name: 'The Silent Shaft',
-        description: 'A landing at the edge of a dead shaft. The air does not move here.',
-        encounterId: 'silent_lift',
-    },
-    {
-        coord: { q: -1, r: 1 },
-        name: 'The Dormant Hall',
-        description: 'A long hall, and in it, something the size of a barn, ticking.',
-        encounterId: 'sleeping_machine',
-    },
-    {
-        coord: { q: 0, r: 1 },
-        name: 'The Ridge',
-        description: 'A rough shelf of rock above a drop. In its angle, a bowl of fibre.',
-        encounterId: 'empty_nest',
-    },
-    {
-        coord: { q: 1, r: -1 },
-        name: 'Crystal Run',
-        description: 'A quiet gallery of leaning crystals, humming softly in the dark. Nothing here but light and echo.',
-        find: { item: 'glimmer_shard', text: 'A loose shard of crystal has fallen across the path, and still holds some light. You pocket it.' },
+        id: 'shard_flare',
+        name: 'A shard flare',
+        description: 'Crystal, iron and patience, packed into a tube.',
+        inputs: [{ item: 'glimmer_shard', qty: 1 }, { item: 'scrap_iron', qty: 1 }],
+        outputs: [{ item: 'flare', qty: 1 }],
+        facility: 'workshop',
+        requiresResearch: 'glimmer_study',
+        duration: 2,
     },
 ];
 
-Object.assign(__exports, { MAP });
+Object.assign(__exports, { RESEARCH, RECIPES });
 };
 __defs["content/traits"] = function (__exports, __req) {
 // Descriptions say how a trait feels. What it actually does is expressed only through `tags`,
@@ -1407,14 +1529,6 @@ const TRAITS = [
         tags: ['mechanical', 'resonant', 'hum', 'machine_trust'],
     },
     {
-        id: 'old_wound',
-        name: 'Old Wound',
-        description: 'It aches when the weather turns, which underground means always.',
-        note: 'I came away from that hurt, and favour it still. It will fade, I think, if I give it time.',
-        tags: ['clumsy'],
-        fadesAfter: 2,
-    },
-    {
         id: 'spore_lung',
         name: 'Spore-lung',
         description: 'A tickle that comes and goes. You had stopped noticing it.',
@@ -1427,18 +1541,22 @@ const TRAITS = [
 Object.assign(__exports, { TRAITS });
 };
 __defs["content/validate"] = function (__exports, __req) {
+const { EQUIP_SLOTS } = __req("systems/inventory/types");
+const { hexKey, isAdjacent } = __req("core/hex");
 function validateContent(c) {
     const p = [];
     const cond = (x, where) => {
         if ('trait' in x && !c.traits[x.trait])
             p.push(`${where}: unknown trait "${x.trait}"`);
+        else if ('condition' in x && !c.conditions[x.condition])
+            p.push(`${where}: unknown condition "${x.condition}"`);
         else if ('item' in x && !c.items[x.item])
             p.push(`${where}: unknown item "${x.item}"`);
         else if ('not' in x)
             cond(x.not, where);
         else if ('any' in x)
             x.any.forEach((y) => cond(y, where));
-        else if (!('tag' in x) && !('flag' in x) && !('var' in x) && !('trait' in x) && !('item' in x))
+        else if (!('tag' in x) && !('flag' in x) && !('var' in x) && !('trait' in x) && !('item' in x) && !('world' in x) && !('condition' in x))
             p.push(`${where}: malformed condition`);
     };
     const conds = (xs, where) => xs?.forEach((x) => cond(x, where));
@@ -1450,6 +1568,8 @@ function validateContent(c) {
                 p.push(`${where}: swap uses unknown item`);
             if ((e.op === 'trait' || e.op === 'dropTrait' || e.op === 'reveal') && !c.traits[e.id])
                 p.push(`${where}: unknown trait "${e.id}"`);
+            if ((e.op === 'condition' || e.op === 'cure') && !c.conditions[e.id])
+                p.push(`${where}: unknown condition "${e.id}"`);
             if (e.op === 'codex' && !c.codex[e.id])
                 p.push(`${where}: unknown codex entry "${e.id}"`);
         }
@@ -1500,9 +1620,31 @@ function validateContent(c) {
     for (const t of c.startingTraits)
         if (!c.traits[t])
             p.push(`unknown starting trait "${t}"`);
-    for (const s of c.startingItems)
+    for (const s of c.startingItems) {
         if (!c.items[s.item])
             p.push(`unknown starting item "${s.item}"`);
+        else if (s.equip && !c.items[s.item].slot)
+            p.push(`starting item "${s.item}" cannot be equipped`);
+    }
+    for (const [k, i] of Object.entries(c.conditions)) {
+        if (i.id !== k)
+            p.push(`condition "${k}" has mismatched id`);
+        if (!i.name || !i.description || !i.note)
+            p.push(`condition "${k}" needs name, description and note`);
+        conds(i.revealWhen, `condition "${k}"`);
+        if (!c.codex[`condition_${k}`])
+            p.push(`condition "${k}" has no codex entry`);
+    }
+    for (const [k, i] of Object.entries(c.items)) {
+        if (i.slot && !EQUIP_SLOTS.includes(i.slot))
+            p.push(`item "${k}" has an unknown slot`);
+        if (i.relic?.fits?.some((f) => !EQUIP_SLOTS.includes(f)))
+            p.push(`relic "${k}" fits an unknown slot`);
+        if ((i.sockets ?? 0) > 0 && !i.slot)
+            p.push(`item "${k}" has sockets but no slot`);
+        if (i.category === 'relic' && !i.relic)
+            p.push(`item "${k}" is a relic without relic effects`);
+    }
     for (const [k, d] of Object.entries(c.encounters)) {
         if (d.id !== k)
             p.push(`encounter "${k}" has mismatched id`);
@@ -1536,279 +1678,333 @@ function validateContent(c) {
         reactions(d.reactions, d, `encounter "${k}" reactions`, true);
         effects(d.endOfRound, `encounter "${k}" endOfRound`);
     }
-    for (const h of c.map) {
-        if (h.encounterId && !c.encounters[h.encounterId])
-            p.push(`hex "${h.name}" uses unknown encounter "${h.encounterId}"`);
-        if (h.find && !c.items[h.find.item])
-            p.push(`hex "${h.name}" finds unknown item`);
-    }
+    validateWorld(c, p, cond);
+    validateRefuge(c, p);
+    validateCombat(c, p);
     return p;
+}
+function validateWorld(c, p, cond) {
+    const w = c.world;
+    const ids = new Set();
+    const poiIds = new Set();
+    if (!w.regions.some((r) => r.id === w.start.region))
+        p.push('world start region is unknown');
+    for (const r of w.regions) {
+        if (ids.has(r.id))
+            p.push(`duplicate region "${r.id}"`);
+        ids.add(r.id);
+        const keys = new Set();
+        for (const h of r.hexes) {
+            if (keys.has(hexKey(h.coord)))
+                p.push(`region "${r.id}" has two hexes at ${hexKey(h.coord)}`);
+            keys.add(hexKey(h.coord));
+            const loc = h.location;
+            if (!loc)
+                continue;
+            if (loc.autoPoi && !loc.pois.some((x) => x.id === loc.autoPoi))
+                p.push(`location "${loc.id}": unknown autoPoi`);
+            for (const poi of loc.pois) {
+                const where = `poi "${poi.id}"`;
+                if (poiIds.has(poi.id))
+                    p.push(`duplicate poi "${poi.id}"`);
+                poiIds.add(poi.id);
+                poi.requires?.forEach((x) => cond(x, where));
+                if (poi.kind === 'encounter' && (!poi.encounterId || !c.encounters[poi.encounterId]))
+                    p.push(`${where}: unknown encounter`);
+                if (poi.kind === 'resource' && (!poi.yields?.length || poi.yields.some((y) => !c.items[y.item] || y.qty < 1)))
+                    p.push(`${where}: resource needs valid yields`);
+                if (poi.kind === 'lore' && (!poi.codex || !c.codex[poi.codex]))
+                    p.push(`${where}: lore needs a codex entry`);
+                if ((poi.kind === 'resource' || poi.kind === 'lore') && !poi.text)
+                    p.push(`${where}: needs text`);
+            }
+        }
+        if (!keys.has(hexKey(r.entry)))
+            p.push(`region "${r.id}": entry is not one of its hexes`);
+        // Every hex must be reachable by walking from the entry.
+        const seen = new Set([hexKey(r.entry)]);
+        const todo = [r.entry];
+        while (todo.length) {
+            const cur = todo.pop();
+            for (const h of r.hexes)
+                if (!seen.has(hexKey(h.coord)) && isAdjacent(cur, h.coord)) {
+                    seen.add(hexKey(h.coord));
+                    todo.push(h.coord);
+                }
+        }
+        for (const h of r.hexes)
+            if (!seen.has(hexKey(h.coord)))
+                p.push(`region "${r.id}": hex ${hexKey(h.coord)} cannot be reached`);
+    }
+    const hexExists = (region, coord) => w.regions.find((r) => r.id === region)?.hexes.some((h) => hexKey(h.coord) === hexKey(coord));
+    const linkIds = new Set();
+    for (const l of w.links) {
+        if (linkIds.has(l.id))
+            p.push(`duplicate link "${l.id}"`);
+        linkIds.add(l.id);
+        if (!hexExists(l.from.region, l.from.hex) || !hexExists(l.to.region, l.to.hex))
+            p.push(`link "${l.id}" joins a hex that does not exist`);
+        l.requires?.forEach((x) => cond(x, `link "${l.id}"`));
+    }
+}
+function validateRefuge(c, p) {
+    const r = c.refuge;
+    if (r.capacity < 1)
+        p.push('refuge capacity must be positive');
+    if (r.inhabitants.length > r.capacity)
+        p.push('refuge starts over capacity');
+    const cells = new Set();
+    const roomIds = new Set();
+    for (const x of r.rooms) {
+        const k = `${x.cell.x},${x.cell.y}`;
+        if (cells.has(k))
+            p.push(`refuge: two rooms in cell ${k}`);
+        cells.add(k);
+        if (roomIds.has(x.id))
+            p.push(`refuge: duplicate room "${x.id}"`);
+        roomIds.add(x.id);
+        if (x.cell.x < 0 || x.cell.y < 0 || x.cell.x >= r.grid.w || x.cell.y >= r.grid.h)
+            p.push(`refuge: room "${x.id}" is outside the grid`);
+        if (x.state === 'built' && (!x.facility || !r.facilities[x.facility]))
+            p.push(`refuge: built room "${x.id}" needs a known facility`);
+        if (x.state !== 'built' && x.facility)
+            p.push(`refuge: room "${x.id}" has a facility but is not built`);
+    }
+    for (const i of r.inhabitants)
+        for (const t of i.traits)
+            if (!c.traits[t])
+                p.push(`refuge: inhabitant "${i.id}" has unknown trait "${t}"`);
+    const cost = (list, where) => list.forEach((x) => { if (!c.items[x.item] || x.qty < 1)
+        p.push(`${where}: bad item cost "${x.item}"`); });
+    for (const [k, f] of Object.entries(r.facilities)) {
+        if (f.id !== k)
+            p.push(`facility "${k}" has mismatched id`);
+        cost(f.cost, `facility "${k}"`);
+        if (f.requiresResearch && !c.research[f.requiresResearch])
+            p.push(`facility "${k}" requires unknown research`);
+    }
+    cost(r.startingStorage, 'refuge storage');
+    const categories = new Set(Object.values(r.facilities).map((f) => f.category));
+    for (const [k, d] of Object.entries(c.research)) {
+        if (d.id !== k)
+            p.push(`research "${k}" has mismatched id`);
+        cost(d.cost, `research "${k}"`);
+        for (const q of d.requires)
+            if (!c.research[q])
+                p.push(`research "${k}" requires unknown "${q}"`);
+        if (d.facility && !categories.has(d.facility))
+            p.push(`research "${k}" needs unknown facility category "${d.facility}"`);
+    }
+    for (const [k, d] of Object.entries(c.recipes)) {
+        if (d.id !== k)
+            p.push(`recipe "${k}" has mismatched id`);
+        cost(d.inputs, `recipe "${k}" inputs`);
+        cost(d.outputs, `recipe "${k}" outputs`);
+        if (d.facility && !r.facilities[d.facility])
+            p.push(`recipe "${k}" needs unknown facility "${d.facility}"`);
+        if (d.requiresResearch && !c.research[d.requiresResearch])
+            p.push(`recipe "${k}" requires unknown research`);
+    }
+    // Research may not depend on itself.
+    const visiting = new Set();
+    const cyc = (id) => {
+        if (visiting.has(id))
+            return true;
+        visiting.add(id);
+        const bad = (c.research[id]?.requires ?? []).some(cyc);
+        visiting.delete(id);
+        return bad;
+    };
+    for (const id of Object.keys(c.research))
+        if (cyc(id))
+            p.push(`research "${id}" depends on itself`);
+}
+function validateCombat(c, p) {
+    for (const [k, e] of Object.entries(c.enemies)) {
+        if (e.id !== k)
+            p.push(`enemy "${k}" has mismatched id`);
+        if (e.codex && !c.codex[e.codex])
+            p.push(`enemy "${k}" has unknown codex entry`);
+    }
+    for (const [k, d] of Object.entries(c.combats)) {
+        if (d.id !== k)
+            p.push(`combat "${k}" has mismatched id`);
+        if (d.enemies.length === 0)
+            p.push(`combat "${k}" has no enemies`);
+        for (const e of d.enemies)
+            if (!c.enemies[e.enemy] || e.count < 1)
+                p.push(`combat "${k}" uses unknown enemy "${e.enemy}"`);
+    }
 }
 
 Object.assign(__exports, { validateContent });
 };
-__defs["engine/conditions"] = function (__exports, __req) {
-function itemCount(character, itemId) {
-    return character.inventory.find((s) => s.itemId === itemId)?.quantity ?? 0;
-}
-/** Hidden capabilities: the union of tags from every trait held and every item carried. */
-function characterTags(character, content) {
-    const tags = new Set();
-    for (const t of character.traits)
-        for (const tag of content.traits[t.id]?.tags ?? [])
-            tags.add(tag);
-    for (const s of character.inventory)
-        for (const tag of content.items[s.itemId]?.tags ?? [])
-            tags.add(tag);
-    return tags;
-}
-const within = (value, min, max, defaultMin = 1) => value >= (min ?? defaultMin) && value <= (max ?? Infinity);
-function check(cond, ctx) {
-    if ('tag' in cond)
-        return characterTags(ctx.state.character, ctx.content).has(cond.tag);
-    if ('trait' in cond)
-        return ctx.state.character.traits.some((t) => t.id === cond.trait);
-    if ('item' in cond)
-        return itemCount(ctx.state.character, cond.item) > 0;
-    if ('flag' in cond)
-        return within(ctx.state.flags[cond.flag] ?? 0, cond.min, cond.max);
-    if ('var' in cond)
-        return within(ctx.vars[cond.var] ?? 0, cond.min, cond.max);
-    if ('not' in cond)
-        return !check(cond.not, ctx);
-    return cond.any.some((c) => check(c, ctx));
-}
-function allHold(conds, ctx) {
-    return (conds ?? []).every((c) => check(c, ctx));
-}
-/** Probability in [0.05, 0.95]; nothing is ever certain or impossible. */
-function probability(chance, ctx) {
-    let p = chance.base;
-    for (const m of chance.mods ?? [])
-        if (check(m.when, ctx))
-            p += m.add;
-    return Math.min(0.95, Math.max(0.05, p));
-}
-
-Object.assign(__exports, { itemCount, characterTags, check, allHold, probability });
+__defs["content/world"] = function (__exports, __req) {
+const REGION_HOME = 'lantern_galleries';
+const REGION_WARM = 'warm_reaches';
+const WORLD = {
+    start: { region: REGION_HOME, hex: { q: 0, r: 0 } },
+    regions: [
+        {
+            id: REGION_HOME,
+            name: 'The Lantern Galleries',
+            description: 'The first stretch of dark below the last lamp. Every tunnel here has been walked by somebody, and nobody agrees what they saw.',
+            worldCoord: { q: 0, r: 0 },
+            entry: { q: 0, r: 0 },
+            hexes: [
+                {
+                    coord: { q: 0, r: 0 },
+                    name: 'Lantern Camp',
+                    description: 'A ring of rope lights and a cold stove. Home, for now. The dark beyond the lights hums faintly.',
+                    location: {
+                        id: 'lantern_camp',
+                        pois: [
+                            { id: 'refuge_hearth', name: 'The Refuge', description: 'Under the camp, the old workings the others have been clearing.', kind: 'refuge' },
+                            {
+                                id: 'rubble_pile',
+                                name: 'Rubble at the edge of the lights',
+                                description: 'A collapsed lean-to, picked over but not finished.',
+                                kind: 'resource',
+                                yields: [{ item: 'salvaged_timber', qty: 2 }, { item: 'scrap_iron', qty: 2 }],
+                                text: 'You drag what is still straight and still iron out of the rubble and pile it by the stove.',
+                            },
+                        ],
+                    },
+                },
+                {
+                    coord: { q: 1, r: 0 },
+                    name: 'The Breathing Garden',
+                    description: 'A cavern of pale vines, shivering slowly. The air here tastes faintly of fruit.',
+                    location: {
+                        id: 'breathing_garden',
+                        autoPoi: 'garden_heart',
+                        pois: [{ id: 'garden_heart', name: 'The garden', description: 'Look closer.', kind: 'encounter', encounterId: 'breathing_garden' }],
+                    },
+                },
+                {
+                    coord: { q: 0, r: -1 },
+                    name: 'Glimmerjaw Hollow',
+                    description: 'Crystals line the walls, throwing back your lamplight in pieces. The air smells of wet stone and old bone.',
+                    location: {
+                        id: 'glimmerjaw_hollow',
+                        autoPoi: 'the_hollow',
+                        pois: [{ id: 'the_hollow', name: 'The hollow', description: 'Look closer.', kind: 'encounter', encounterId: 'glimmerjaw' }],
+                    },
+                },
+                {
+                    coord: { q: -1, r: 0 },
+                    name: 'The Silent Shaft',
+                    description: 'A landing at the edge of a dead shaft. The air does not move here.',
+                    location: {
+                        id: 'silent_shaft',
+                        autoPoi: 'the_lift',
+                        pois: [{ id: 'the_lift', name: 'The lift', description: 'Look closer.', kind: 'encounter', encounterId: 'silent_lift' }],
+                    },
+                },
+                {
+                    coord: { q: -1, r: 1 },
+                    name: 'The Dormant Hall',
+                    description: 'A long hall, and in it, something the size of a barn, ticking.',
+                    location: {
+                        id: 'dormant_hall',
+                        autoPoi: 'the_machine',
+                        pois: [{ id: 'the_machine', name: 'The machine', description: 'Look closer.', kind: 'encounter', encounterId: 'sleeping_machine' }],
+                    },
+                },
+                {
+                    coord: { q: 0, r: 1 },
+                    name: 'The Ridge',
+                    description: 'A rough shelf of rock above a drop. In its angle, a bowl of fibre.',
+                    location: {
+                        id: 'the_ridge',
+                        autoPoi: 'the_nest',
+                        pois: [{ id: 'the_nest', name: 'The nest', description: 'Look closer.', kind: 'encounter', encounterId: 'empty_nest' }],
+                    },
+                },
+                {
+                    coord: { q: 1, r: -1 },
+                    name: 'Crystal Run',
+                    description: 'A quiet gallery of leaning crystals, humming softly in the dark. Nothing here but light and echo.',
+                    location: {
+                        id: 'crystal_run',
+                        autoPoi: 'fallen_shard',
+                        pois: [
+                            {
+                                id: 'fallen_shard',
+                                name: 'A fallen shard',
+                                description: 'Something bright on the path.',
+                                kind: 'resource',
+                                yields: [{ item: 'glimmer_shard', qty: 1 }],
+                                text: 'A loose shard of crystal has fallen across the path, and still holds some light. You pocket it.',
+                            },
+                            {
+                                id: 'humming_wall',
+                                name: 'The humming wall',
+                                description: 'The crystals here are singing, very quietly, to one another.',
+                                kind: 'lore',
+                                codex: 'humming_wall',
+                                text: 'You press an ear to the wall. The crystals are tuned to one another, and the note is a good one.',
+                            },
+                        ],
+                    },
+                },
+            ],
+        },
+        {
+            id: REGION_WARM,
+            name: 'The Warm Reaches',
+            description: 'Beyond the lift the air is thin and warm. Nobody from the camp has charted it. This region is a stub: it exists so the world has more than one map.',
+            worldCoord: { q: 1, r: -1 },
+            entry: { q: 0, r: 0 },
+            hexes: [
+                {
+                    coord: { q: 0, r: 0 },
+                    name: 'The Open Gate',
+                    description: 'A gate of green-black iron, standing open on a gallery that has not been dark for long.',
+                    location: {
+                        id: 'open_gate',
+                        pois: [
+                            {
+                                id: 'gate_inscription',
+                                name: 'Marks on the gate',
+                                description: 'Scratched at about the height of a hand.',
+                                kind: 'lore',
+                                codex: 'lower_gate',
+                                text: 'Someone scratched tally marks into the iron, then stopped counting. Whatever the number was, it was not a small one.',
+                            },
+                        ],
+                    },
+                },
+                { coord: { q: 1, r: 0 }, name: 'The Warm Gallery', description: 'A long, low gallery. The walls are faintly warm to the touch, and nothing here has been explored yet.' },
+            ],
+        },
+    ],
+    links: [
+        {
+            id: 'lift_up',
+            from: { region: REGION_HOME, hex: { q: -1, r: 0 } },
+            to: { region: REGION_WARM, hex: { q: 0, r: 0 } },
+            label: 'Ride the repaired lift',
+            text: 'The cage lifts with a sigh and carries you out of the Galleries. At the top the gate stands open.',
+            requires: [{ world: 'lift_repaired' }],
+        },
+        {
+            id: 'lift_down',
+            from: { region: REGION_WARM, hex: { q: 0, r: 0 } },
+            to: { region: REGION_HOME, hex: { q: -1, r: 0 } },
+            label: 'Ride the lift back down',
+            text: 'The cage lowers you, humming, to the shaft landing.',
+        },
+    ],
 };
-__defs["engine/effects"] = function (__exports, __req) {
-// Applying effects. These mutate the working copy of the state that the caller owns.
-const { itemCount, allHold } = __req("engine/conditions");
-function evalCtx(w) {
-    return { state: w.state, content: w.content, vars: w.enc?.vars ?? {} };
-}
-const clamp0 = (n) => Math.max(0, n);
-function giveItem(w, itemId, qty = 1) {
-    const stack = w.state.character.inventory.find((s) => s.itemId === itemId);
-    if (stack)
-        stack.quantity += qty;
-    else
-        w.state.character.inventory.push({ itemId, quantity: qty });
-    if (w.enc && !w.enc.report.items.includes(itemId))
-        w.enc.report.items.push(itemId);
-}
-function takeItem(w, itemId, qty = 1) {
-    const inv = w.state.character.inventory;
-    const stack = inv.find((s) => s.itemId === itemId);
-    if (!stack)
-        return;
-    stack.quantity -= qty;
-    if (stack.quantity <= 0)
-        inv.splice(inv.indexOf(stack), 1);
-}
-function addCodex(w, id) {
-    if (!w.content.codex[id] || w.state.codex.includes(id))
-        return;
-    w.state.codex.push(id);
-    w.enc?.report.codex.push(id);
-}
-function noteTrait(w, id) {
-    addCodex(w, `trait_${id}`);
-    if (w.enc && !w.enc.report.traits.includes(id))
-        w.enc.report.traits.push(id);
-}
-function addTrait(w, id, origin) {
-    const def = w.content.traits[id];
-    if (!def || w.state.character.traits.some((t) => t.id === id))
-        return;
-    const revealed = !(def.revealWhen && def.revealWhen.length > 0);
-    w.state.character.traits.push({ id, origin, revealed, age: 0 });
-    if (revealed)
-        noteTrait(w, id);
-    evolveTraits(w);
-}
-function revealTrait(w, id) {
-    const t = w.state.character.traits.find((x) => x.id === id);
-    if (!t || t.revealed)
-        return;
-    t.revealed = true;
-    noteTrait(w, id);
-}
-function removeTrait(w, id) {
-    w.state.character.traits = w.state.character.traits.filter((t) => t.id !== id);
-}
-/** Two traits that interact turn into a third. */
-function evolveTraits(w) {
-    for (const t of [...w.state.character.traits]) {
-        for (const e of w.content.traits[t.id]?.evolves ?? []) {
-            if (!w.state.character.traits.some((x) => x.id === e.with) || !w.state.character.traits.some((x) => x.id === t.id))
-                continue;
-            removeTrait(w, t.id);
-            removeTrait(w, e.with);
-            addTrait(w, e.into, 'acquired');
-            w.enc?.log.push({ kind: 'result', text: e.text });
-            return;
-        }
-    }
-}
-/** Hidden traits come to light when their discovery conditions hold. */
-function checkReveals(w) {
-    for (const t of w.state.character.traits) {
-        if (t.revealed)
-            continue;
-        const def = w.content.traits[t.id];
-        if (def?.revealWhen && allHold(def.revealWhen, evalCtx(w)))
-            revealTrait(w, t.id);
-    }
-}
-function applyEffects(w, effects) {
-    for (const e of effects ?? []) {
-        switch (e.op) {
-            case 'var': {
-                if (!w.enc)
-                    break;
-                let v = w.enc.vars[e.name] ?? 0;
-                if (e.set !== undefined)
-                    v = e.set;
-                if (e.add !== undefined)
-                    v += e.add;
-                if (e.mod !== undefined)
-                    v = v % e.mod;
-                w.enc.vars[e.name] = clamp0(v);
-                break;
-            }
-            case 'flag': {
-                let v = w.state.flags[e.name] ?? 0;
-                if (e.set !== undefined)
-                    v = e.set;
-                if (e.add !== undefined)
-                    v += e.add;
-                w.state.flags[e.name] = clamp0(v);
-                break;
-            }
-            case 'give':
-                giveItem(w, e.item, e.qty);
-                break;
-            case 'take':
-                takeItem(w, e.item, e.qty);
-                break;
-            case 'swap':
-                if (itemCount(w.state.character, e.from) > 0) {
-                    takeItem(w, e.from);
-                    giveItem(w, e.to);
-                }
-                break;
-            case 'trait':
-                addTrait(w, e.id, e.origin);
-                break;
-            case 'dropTrait':
-                removeTrait(w, e.id);
-                break;
-            case 'reveal':
-                revealTrait(w, e.id);
-                break;
-            case 'codex':
-                addCodex(w, e.id);
-                break;
-            case 'revealMap':
-                w.state.mapRevealed = true;
-                break;
-        }
-    }
-}
 
-Object.assign(__exports, { evalCtx, giveItem, takeItem, addCodex, addTrait, revealTrait, removeTrait, evolveTraits, checkReveals, applyEffects });
+Object.assign(__exports, { REGION_HOME, REGION_WARM, WORLD });
 };
-__defs["engine/game"] = function (__exports, __req) {
-// Run-level operations: starting an expedition, moving, entering scenes.
-const { createEncounter, HOME } = __req("engine/scene");
-const { addTrait, giveItem } = __req("engine/effects");
-const { hexKey, isAdjacent } = __req("engine/hex");
-const SAVE_VERSION = 2;
-function hexAt(content, c) {
-    return content.map.find((h) => h.coord.q === c.q && h.coord.r === c.r);
-}
-/** `codex` carries discoveries over from earlier expeditions. */
-function newGame(seed, startingTrait, content, codex = []) {
-    if (!content.startingTraits.includes(startingTrait))
-        throw new Error(`"${startingTrait}" is not a starting trait`);
-    const state = {
-        version: SAVE_VERSION,
-        rngState: seed >>> 0,
-        character: { name: 'Tamsin Vale', traits: [], inventory: [] },
-        position: { ...HOME },
-        visited: [hexKey(HOME)],
-        mapRevealed: false,
-        flags: {},
-        encounter: null,
-        codex: [...codex],
-        note: '',
-    };
-    const w = { state, content, enc: null };
-    for (const s of content.startingItems)
-        giveItem(w, s.item, s.qty);
-    addTrait(w, startingTrait, 'selected');
-    return state;
-}
-/** Whether the scene at the current hex can be (re)entered. */
-function sceneAvailable(state, content) {
-    const hex = hexAt(content, state.position);
-    const d = hex?.encounterId ? content.encounters[hex.encounterId] : undefined;
-    if (!d || state.encounter)
-        return false;
-    if (d.replay === 'always')
-        return true;
-    if (d.replay === 'until_success')
-        return !(state.flags[`done_${d.id}`] ?? 0);
-    return !(state.flags[`visits_${d.id}`] ?? 0);
-}
-function beginScene(state, content) {
-    const hex = hexAt(content, state.position);
-    if (!hex?.encounterId || !sceneAvailable(state, content))
-        return { ok: false, state, error: 'There is nothing more to do here.' };
-    return { ok: true, state: createEncounter({ ...state, note: '' }, hex.encounterId, content) };
-}
-function moveTo(state, target, content) {
-    if (state.encounter)
-        return { ok: false, state, error: 'You cannot leave while the situation is unresolved.' };
-    const hex = hexAt(content, target);
-    if (!hex)
-        return { ok: false, state, error: 'There is nothing in that direction but solid rock.' };
-    if (!isAdjacent(state.position, target))
-        return { ok: false, state, error: 'That is too far to walk in one go.' };
-    const next = structuredClone(state);
-    next.position = { ...target };
-    next.note = '';
-    const key = hexKey(target);
-    const first = !next.visited.includes(key);
-    if (first)
-        next.visited.push(key);
-    if (hex.encounterId) {
-        if (first && sceneAvailable(next, content))
-            return { ok: true, state: createEncounter(next, hex.encounterId, content) };
-        return { ok: true, state: next };
-    }
-    if (first && hex.find) {
-        giveItem({ state: next, content, enc: null }, hex.find.item);
-        next.note = hex.find.text;
-    }
-    return { ok: true, state: next };
-}
+__defs["core/cond"] = function (__exports, __req) {
 
-Object.assign(__exports, { SAVE_VERSION, hexAt, newGame, sceneAvailable, beginScene, moveTo });
+Object.assign(__exports, {  });
 };
-__defs["engine/hex"] = function (__exports, __req) {
+__defs["core/hex"] = function (__exports, __req) {
 const DIRECTIONS = [
     { q: 1, r: 0 },
     { q: 1, r: -1 },
@@ -1835,53 +2031,7 @@ function directionName(from, to) {
 
 Object.assign(__exports, { hexKey, neighbours, isAdjacent, directionName });
 };
-__defs["engine/persistence"] = function (__exports, __req) {
-// Serialization. No storage access here: the caller decides where the string goes.
-const { SAVE_VERSION } = __req("engine/game");
-class SaveError extends Error {
-}
-function serializeGame(state) {
-    return JSON.stringify({ version: SAVE_VERSION, state });
-}
-const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
-function deserializeGame(json, content) {
-    let parsed;
-    try {
-        parsed = JSON.parse(json);
-    }
-    catch {
-        throw new SaveError('Save data is not valid JSON.');
-    }
-    if (!isObj(parsed) || parsed.version !== SAVE_VERSION)
-        throw new SaveError('Unsupported save version.');
-    const s = parsed.state;
-    if (!isObj(s) || typeof s.rngState !== 'number' || !isObj(s.character) || !isObj(s.position) || !isObj(s.flags) || !Array.isArray(s.codex)) {
-        throw new SaveError('Save data is malformed.');
-    }
-    const state = s;
-    for (const t of state.character.traits)
-        if (!content.traits[t.id])
-            throw new SaveError(`Unknown trait "${t.id}".`);
-    for (const i of state.character.inventory)
-        if (!content.items[i.itemId] || !(i.quantity > 0))
-            throw new SaveError(`Invalid item "${i.itemId}".`);
-    for (const c of state.codex)
-        if (!content.codex[c])
-            throw new SaveError(`Unknown codex entry "${c}".`);
-    if (!content.map.some((h) => h.coord.q === state.position.q && h.coord.r === state.position.r))
-        throw new SaveError('Position is outside the map.');
-    const enc = state.encounter;
-    if (enc) {
-        const d = content.encounters[enc.defId];
-        if (!d || !d.nodes[enc.nodeId])
-            throw new SaveError('Encounter references unknown content.');
-    }
-    return { ...state, version: SAVE_VERSION };
-}
-
-Object.assign(__exports, { SaveError, serializeGame, deserializeGame });
-};
-__defs["engine/rng"] = function (__exports, __req) {
+__defs["core/rng"] = function (__exports, __req) {
 // Injectable, seedable random number generator (mulberry32).
 // Its whole state is one 32-bit number so it can live inside saved game state.
 function createRng(seed) {
@@ -1925,13 +2075,1220 @@ function scriptedRng(values) {
 
 Object.assign(__exports, { createRng, chance, randInt, scriptedRng });
 };
-__defs["engine/scene"] = function (__exports, __req) {
+__defs["state/game"] = function (__exports, __req) {
+// Run-level operations: starting an expedition, moving, visiting points of interest,
+// and joining the systems together (scene, world, refuge, combat, equipment).
+const { createRng } = __req("core/rng");
+const { addTrait, giveItem } = __req("systems/scene/effects");
+const { allHold } = __req("systems/scene/conditions");
+const { createEncounter } = __req("systems/scene/scene");
+const { createCharacter, characterTags } = __req("systems/character/character");
+const { addCondition } = __req("systems/character/character");
+const { addEntry } = __req("systems/codex/codex");
+const Inv = __req("systems/inventory/inventory");
+const Refuge = __req("systems/refuge/refuge");
+const Research = __req("systems/research/research");
+const World = __req("systems/world/world");
+const { CURRENT_VERSION } = __req("state/migrations");
+const SAVE_VERSION = CURRENT_VERSION;
+const fail = (state, error) => ({ ok: false, state, error });
+/** `codex` carries discoveries over from earlier expeditions. */
+function newGame(seed, startingTrait, content, codex = []) {
+    if (!content.startingTraits.includes(startingTrait))
+        throw new Error(`"${startingTrait}" is not a starting trait`);
+    const state = {
+        version: SAVE_VERSION,
+        rngState: seed >>> 0,
+        character: createCharacter('player', 'Tamsin Vale'),
+        world: World.createWorldState(content.world),
+        refuge: Refuge.createRefuge(content.refuge),
+        combat: null,
+        encounter: null,
+        flags: {},
+        codex: [...codex],
+        note: '',
+    };
+    const w = { state, content, enc: null };
+    for (const s of content.startingItems) {
+        giveItem(w, s.item, s.qty);
+        if (s.equip)
+            Inv.equip(state.character, s.item, content.items);
+    }
+    addTrait(w, startingTrait, 'selected');
+    return state;
+}
+// ---- where the character is --------------------------------------------------------------------
+const position = (s) => s.world.position;
+const currentHex = (s, c) => World.hexAt(c.world, s.world.position.region, s.world.position.hex);
+const currentRegion = (s, c) => World.regionOf(c.world, s.world.position.region);
+const evalCtx = (state, content) => ({ state, content, vars: {} });
+// ---- points of interest ------------------------------------------------------------------------
+function encounterAvailable(state, encounterId, content) {
+    const d = content.encounters[encounterId];
+    if (!d || state.encounter)
+        return false;
+    if (d.replay === 'always')
+        return true;
+    if (d.replay === 'until_success')
+        return !(state.flags[`done_${d.id}`] ?? 0);
+    return !(state.flags[`visits_${d.id}`] ?? 0);
+}
+function poiDone(state, poi, content) {
+    if (poi.kind === 'refuge')
+        return false;
+    if (poi.kind === 'encounter')
+        return !!poi.encounterId && !encounterAvailable({ ...state, encounter: null }, poi.encounterId, content);
+    return World.poiProgress(state.world, poi.id).done;
+}
+/** Points of interest at the current location that the character knows about. */
+function poiList(state, content) {
+    const loc = World.locationAt(content.world, state.world.position.region, state.world.position.hex);
+    if (!loc)
+        return [];
+    return loc.pois
+        .filter((p) => !p.hidden || World.poiProgress(state.world, p.id).found)
+        .map((poi) => ({ poi, open: !state.encounter && !poiDone(state, poi, content) && allHold(poi.requires, evalCtx(state, content)) }));
+}
+function atRefuge(state, content) {
+    const loc = World.locationAt(content.world, state.world.position.region, state.world.position.hex);
+    return !!loc?.pois.some((p) => p.kind === 'refuge');
+}
+function useResource(next, poi, content) {
+    const w = { state: next, content, enc: null };
+    for (const y of poi.yields ?? [])
+        giveItem(w, y.item, y.qty);
+    if (poi.codex)
+        addEntry(next.codex, content.codex, poi.codex);
+    next.note = poi.text ?? '';
+    World.markPoi(next.world, poi.id, { found: true, done: true, visits: World.poiProgress(next.world, poi.id).visits + 1 });
+}
+function enterPoi(next, poi, content) {
+    if (poi.kind === 'encounter' && poi.encounterId) {
+        World.markPoi(next.world, poi.id, { found: true, visits: World.poiProgress(next.world, poi.id).visits + 1 });
+        return createEncounter(next, poi.encounterId, content);
+    }
+    if (poi.kind === 'resource' || poi.kind === 'lore')
+        useResource(next, poi, content);
+    return next;
+}
+function visitPoi(state, poiId, content) {
+    const view = poiList(state, content).find((v) => v.poi.id === poiId);
+    if (!view)
+        return fail(state, 'There is nothing like that here.');
+    if (state.encounter)
+        return fail(state, 'You are in the middle of something.');
+    if (view.poi.kind === 'refuge')
+        return { ok: true, state };
+    if (!view.open)
+        return fail(state, 'There is nothing more to do there.');
+    const next = structuredClone(state);
+    next.note = '';
+    return { ok: true, state: enterPoi(next, view.poi, content) };
+}
+/** Whether there is a scene to (re)enter at the current location. */
+const sceneAvailable = (state, content) => poiList(state, content).some((v) => v.open && v.poi.kind === 'encounter');
+// ---- moving ------------------------------------------------------------------------------------
+function moveTo(state, target, content) {
+    if (state.encounter)
+        return fail(state, 'You cannot leave while the situation is unresolved.');
+    if (state.combat)
+        return fail(state, 'You cannot leave while a fight is under way.');
+    const next = structuredClone(state);
+    next.note = '';
+    const r = World.travelTo(next.world, content.world, target);
+    if (!r.ok)
+        return fail(state, r.error);
+    return { ok: true, state: arrive(next, r.hex, r.first, content) };
+}
+function arrive(next, hex, first, content) {
+    const loc = hex.location;
+    const auto = first && loc?.autoPoi ? loc.pois.find((p) => p.id === loc.autoPoi) : undefined;
+    if (auto && !poiDone(next, auto, content))
+        return enterPoi(next, auto, content);
+    return next;
+}
+function availableLinks(state, content) {
+    const { region, hex } = state.world.position;
+    return World.linksFrom(content.world, region, hex).filter((l) => allHold(l.requires, evalCtx(state, content)));
+}
+function useLink(state, linkId, content) {
+    if (state.encounter || state.combat)
+        return fail(state, 'Not now.');
+    const link = availableLinks(state, content).find((l) => l.id === linkId);
+    if (!link)
+        return fail(state, 'There is no way through.');
+    const next = structuredClone(state);
+    const r = World.travelLink(next.world, content.world, link);
+    if (!r.ok)
+        return fail(state, r.error);
+    next.note = link.text;
+    return { ok: true, state: arrive(next, r.hex, r.first, content) };
+}
+/** Where the character has been and what is left to do there. */
+function hexState(state, content, region, coord) {
+    const k = state.world.hexes[World.hexRef(region, coord)];
+    if (!k)
+        return 'unknown';
+    if (k === 'glimpsed')
+        return 'glimpsed';
+    const pois = World.hexAt(content.world, region, coord)?.location?.pois.filter((p) => !p.hidden && p.kind !== 'refuge') ?? [];
+    return pois.length > 0 && pois.every((p) => poiDone(state, p, content)) ? 'explored' : 'visited';
+}
+// ---- equipment ---------------------------------------------------------------------------------------
+function equipItem(state, itemId, content) {
+    if (state.encounter || state.combat)
+        return fail(state, 'Not now.');
+    const next = structuredClone(state);
+    const err = Inv.equip(next.character, itemId, content.items);
+    return err ? fail(state, err) : { ok: true, state: next };
+}
+function unequipSlot(state, slot) {
+    if (state.encounter || state.combat)
+        return fail(state, 'Not now.');
+    const next = structuredClone(state);
+    const err = Inv.unequip(next.character, slot);
+    return err ? fail(state, err) : { ok: true, state: next };
+}
+function fitRelic(state, targetItemId, relicItemId, content) {
+    if (state.encounter || state.combat)
+        return fail(state, 'Not now.');
+    const next = structuredClone(state);
+    const err = Inv.attachRelic(next.character, targetItemId, relicItemId, content.items);
+    return err ? fail(state, err) : { ok: true, state: next };
+}
+function refugeStep(state, content, needsPresence, op) {
+    if (needsPresence && !atRefuge(state, content))
+        return fail(state, 'You have to be at the Refuge for that.');
+    if (state.encounter || state.combat)
+        return fail(state, 'Not now.');
+    const next = structuredClone(state);
+    const r = op(next);
+    return r.ok ? { ok: true, state: next } : fail(state, r.error);
+}
+const refugeDeposit = (s, itemId, qty, c) => refugeStep(s, c, true, (n) => Refuge.deposit(n.refuge, n.character, itemId, qty));
+const refugeWithdraw = (s, itemId, qty, c) => refugeStep(s, c, true, (n) => Refuge.withdraw(n.refuge, n.character, itemId, qty));
+const refugeRepair = (s, roomId, c) => refugeStep(s, c, false, (n) => Refuge.startRepair(n.refuge, c, roomId));
+const refugeBuild = (s, roomId, facilityId, c) => refugeStep(s, c, false, (n) => Refuge.startConstruction(n.refuge, c, roomId, facilityId));
+const refugeStudy = (s, researchId, c) => refugeStep(s, c, false, (n) => Research.startResearch(n.refuge, c, researchId));
+const refugeMake = (s, recipeId, c) => refugeStep(s, c, false, (n) => Research.startProduction(n.refuge, c, recipeId));
+const refugeAssign = (s, who, a, c) => refugeStep(s, c, false, (n) => Refuge.assign(n.refuge, who, a));
+/** The Refuge keeps working while the character is away. Whatever drives the clock calls this. */
+function advanceRefuge(state, ticks, content) {
+    const next = structuredClone(state);
+    Refuge.advance(next.refuge, content, ticks);
+    return { ok: true, state: next };
+}
+// ---- combat (contracts only; engines are registered by whoever provides them) ---------------------------
+function combatContext(state, content) {
+    return { character: state.character, tags: characterTags(state.character, content), enemies: content.enemies };
+}
+function startCombat(state, combatId, content, registry, rngOverride) {
+    if (state.encounter || state.combat)
+        return fail(state, 'Something is already under way.');
+    const def = content.combats[combatId];
+    if (!def)
+        return fail(state, 'There is no such fight.');
+    const engine = registry.get(def.engine);
+    if (!engine)
+        return fail(state, 'Nobody here knows how to run that kind of fight.');
+    const next = structuredClone(state);
+    const rng = rngOverride ?? createRng(next.rngState);
+    next.combat = engine.start(def, combatContext(next, content), rng);
+    next.rngState = rng.getState();
+    return { ok: true, state: next };
+}
+function combatAct(state, action, content, registry, rngOverride) {
+    const cs = state.combat;
+    const engine = cs && registry.get(cs.engineId);
+    if (!cs || !engine)
+        return fail(state, 'There is no fight to act in.');
+    const ctx = combatContext(state, content);
+    if (!engine.legalActions(cs, ctx).some((a) => a.kind === action.kind && a.actorId === action.actorId && (a.targetId ?? null) === (action.targetId ?? null) && (a.itemId ?? null) === (action.itemId ?? null))) {
+        return fail(state, 'That is not possible right now.');
+    }
+    const next = structuredClone(state);
+    const rng = rngOverride ?? createRng(next.rngState);
+    next.combat = engine.act(structuredClone(cs), action, ctx, rng);
+    next.rngState = rng.getState();
+    return { ok: true, state: next };
+}
+/** Applies a finished fight to the rest of the game: injuries, loot, spent items, discoveries. */
+function finishCombat(state, content, registry) {
+    const cs = state.combat;
+    const engine = cs && registry.get(cs.engineId);
+    const result = cs ? engine?.result(cs) : null;
+    if (!cs || !engine || !result)
+        return fail(state, 'The fight is not over.');
+    const next = structuredClone(state);
+    const w = { state: next, content, enc: null };
+    for (const c of result.consumed)
+        Inv.take(next.character, c.item, c.qty);
+    for (const l of result.loot)
+        giveItem(w, l.item, l.qty);
+    for (const i of result.injuries)
+        addCondition(next.character, content, i.condition, i.severity);
+    for (const d of result.discoveries)
+        addEntry(next.codex, content.codex, d);
+    if (result.outcome === 'defeat')
+        World.returnToStart(next.world, content.world);
+    next.combat = null;
+    return { ok: true, state: next };
+}
+
+Object.assign(__exports, { SAVE_VERSION, newGame, position, currentHex, currentRegion, encounterAvailable, poiDone, poiList, atRefuge, visitPoi, sceneAvailable, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, advanceRefuge, startCombat, combatAct, finishCombat });
+};
+__defs["state/migrations"] = function (__exports, __req) {
+// Save migrations. Each one is a pure function from one raw version to the next. They never read live
+// content: a migration must keep working after the content it was written against has changed, so the
+// few facts they need about older versions are frozen in the tables below.
+const CURRENT_VERSION = 3;
+const SAVE_FORMAT = 'underdeep-save';
+// ---- frozen facts about the v2 prototype -------------------------------------------------------
+const V2_REGION = 'lantern_galleries';
+const V2_HEXES = ['0,0', '1,0', '0,-1', '-1,0', '-1,1', '0,1', '1,-1'];
+const V2_EQUIP = { hatchet: 'hand', scarf: 'head', lamp: 'light', cracked_lamp: 'light' };
+/** v2 stored old_wound as a trait; it is a condition now. */
+const V2_TRAIT_TO_CONDITION = ['old_wound'];
+const LEGACY_CODEX_IDS = { trait_old_wound: 'condition_old_wound' };
+/** v2: flat character, `position`/`visited`/`mapRevealed`. v3: equipment, conditions, world, refuge, combat. */
+const migrate2to3 = (s) => {
+    const old = s.character ?? {};
+    const traits = (old.traits ?? []).filter((t) => !V2_TRAIT_TO_CONDITION.includes(t.id));
+    const conditions = (old.traits ?? [])
+        .filter((t) => V2_TRAIT_TO_CONDITION.includes(t.id))
+        .map((t) => ({ id: t.id, severity: 'minor', revealed: t.revealed !== false, age: t.age ?? 0 }));
+    const equipment = {};
+    const inventory = [];
+    for (const stack of old.inventory ?? []) {
+        const slot = V2_EQUIP[stack.itemId];
+        if (slot && !equipment[slot] && stack.quantity >= 1) {
+            equipment[slot] = { itemId: stack.itemId, quantity: 1 };
+            if (stack.quantity > 1)
+                inventory.push({ itemId: stack.itemId, quantity: stack.quantity - 1 });
+        }
+        else
+            inventory.push({ itemId: stack.itemId, quantity: stack.quantity });
+    }
+    const hexes = {};
+    for (const key of s.visited ?? [])
+        hexes[`${V2_REGION}:${key}`] = 'visited';
+    if (s.mapRevealed)
+        for (const key of V2_HEXES)
+            if (!hexes[`${V2_REGION}:${key}`])
+                hexes[`${V2_REGION}:${key}`] = 'glimpsed';
+    const pois = {};
+    if ((s.visited ?? []).includes('1,-1'))
+        pois.fallen_shard = { found: true, visits: 1, done: true };
+    const changes = {};
+    if ((s.flags ?? {}).w_lift === 1)
+        changes.lift_repaired = 1;
+    const { visited: _visited, mapRevealed: _mapRevealed, position, ...rest } = s;
+    void _visited;
+    void _mapRevealed;
+    return {
+        ...rest,
+        version: 3,
+        character: { id: 'player', name: old.name ?? 'Tamsin Vale', traits, conditions, equipment, inventory },
+        world: {
+            position: { region: V2_REGION, hex: { q: position?.q ?? 0, r: position?.r ?? 0 } },
+            regions: { [V2_REGION]: 'entered' },
+            hexes,
+            pois,
+            changes,
+        },
+        combat: null,
+        // `refuge` is intentionally absent: it is created from content when the save is loaded.
+    };
+};
+const MIGRATIONS = { 2: migrate2to3 };
+class MigrationError extends Error {
+}
+/** Runs every migration from `version` up to the current one. */
+function migrateState(version, state) {
+    if (version > CURRENT_VERSION)
+        throw new MigrationError('This save was written by a newer version of the game.');
+    let v = version;
+    let s = state;
+    while (v < CURRENT_VERSION) {
+        const step = MIGRATIONS[v];
+        if (!step)
+            throw new MigrationError(`Saves from version ${version} can no longer be opened.`);
+        s = step(s);
+        v += 1;
+    }
+    return s;
+}
+
+Object.assign(__exports, { CURRENT_VERSION, SAVE_FORMAT, LEGACY_CODEX_IDS, migrate2to3, MIGRATIONS, MigrationError, migrateState });
+};
+__defs["state/persistence"] = function (__exports, __req) {
+const { CURRENT_VERSION, LEGACY_CODEX_IDS, MigrationError, SAVE_FORMAT, migrateState } = __req("state/migrations");
+const { createRefuge } = __req("systems/refuge/refuge");
+const { EQUIP_SLOTS } = __req("systems/inventory/types");
+const { createWorldState, hexAt } = __req("systems/world/world");
+class SaveError extends Error {
+}
+function serializeGame(state) {
+    return JSON.stringify({ format: SAVE_FORMAT, version: CURRENT_VERSION, state });
+}
+const isObj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** Codex ids kept outside the save (between expeditions): old ids are renamed, unknown ones dropped. */
+function normalizeCodex(ids, content) {
+    if (!Array.isArray(ids))
+        return [];
+    const out = [];
+    for (const raw of ids) {
+        if (typeof raw !== 'string')
+            continue;
+        const id = LEGACY_CODEX_IDS[raw] ?? raw;
+        if (content.codex[id] && !out.includes(id))
+            out.push(id);
+    }
+    return out;
+}
+function loadGame(json, content) {
+    let parsed;
+    try {
+        parsed = JSON.parse(json);
+    }
+    catch {
+        throw new SaveError('Save data is not valid JSON.');
+    }
+    if (!isObj(parsed) || typeof parsed.version !== 'number' || !Number.isInteger(parsed.version) || parsed.version < 1)
+        throw new SaveError('Unsupported save version.');
+    // v2 saves carried no format marker; every later one does.
+    if (parsed.version >= 3 && parsed.format !== SAVE_FORMAT)
+        throw new SaveError('This is not an Underdeep save.');
+    if (!isObj(parsed.state))
+        throw new SaveError('Save data is malformed.');
+    const report = { migratedFrom: null, dropped: [], repaired: [] };
+    let raw;
+    try {
+        raw = migrateState(parsed.version, parsed.state);
+    }
+    catch (e) {
+        if (e instanceof MigrationError)
+            throw new SaveError(e.message);
+        throw e;
+    }
+    if (parsed.version < CURRENT_VERSION)
+        report.migratedFrom = parsed.version;
+    const s = raw;
+    if (typeof s.rngState !== 'number' || !isObj(s.character) || !isObj(s.world) || !isObj(s.flags) || !Array.isArray(s.codex))
+        throw new SaveError('Save data is malformed.');
+    const state = s;
+    state.version = CURRENT_VERSION;
+    state.combat ??= null;
+    state.encounter ??= null;
+    state.note ??= '';
+    // Content that no longer exists is dropped, not fatal.
+    const c = state.character;
+    c.conditions ??= [];
+    c.inventory ??= [];
+    c.equipment ??= {};
+    c.traits = c.traits.filter((t) => content.traits[t.id] || (report.dropped.push(`trait ${t.id}`), false));
+    c.conditions = c.conditions.filter((k) => content.conditions[k.id] || (report.dropped.push(`condition ${k.id}`), false));
+    c.inventory = c.inventory.filter((i) => (content.items[i.itemId] && i.quantity > 0) || (report.dropped.push(`item ${i.itemId}`), false));
+    for (const slot of EQUIP_SLOTS) {
+        const e = c.equipment[slot];
+        if (!e)
+            continue;
+        if (!content.items[e.itemId] || content.items[e.itemId].slot !== slot) {
+            report.dropped.push(`equipment ${e.itemId}`);
+            delete c.equipment[slot];
+        }
+    }
+    const codex = normalizeCodex(state.codex, content);
+    for (const id of state.codex)
+        if (!content.codex[LEGACY_CODEX_IDS[id] ?? id])
+            report.dropped.push(`codex ${id}`);
+    state.codex = codex;
+    // World: put the character somewhere real.
+    state.world.regions ??= {};
+    state.world.hexes ??= {};
+    state.world.pois ??= {};
+    state.world.changes ??= {};
+    const pos = state.world.position;
+    if (!pos || !hexAt(content.world, pos.region, pos.hex)) {
+        const fresh = createWorldState(content.world);
+        state.world.position = fresh.position;
+        report.repaired.push('position');
+    }
+    if (!isObj(state.refuge)) {
+        state.refuge = createRefuge(content.refuge);
+        report.repaired.push('refuge');
+    }
+    const enc = state.encounter;
+    if (enc && !content.encounters[enc.defId]?.nodes[enc.nodeId]) {
+        state.encounter = null;
+        report.dropped.push(`encounter ${enc.defId}`);
+    }
+    if (state.combat && !content.combats[state.combat.defId]) {
+        state.combat = null;
+        report.dropped.push('combat');
+    }
+    return { state, report };
+}
+function deserializeGame(json, content) {
+    return loadGame(json, content).state;
+}
+
+Object.assign(__exports, { SaveError, serializeGame, normalizeCodex, loadGame, deserializeGame });
+};
+__defs["state/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["systems/character/character"] = function (__exports, __req) {
+// The character: identity, traits, conditions, and the hidden tags that come from all of it.
+// There are no numeric attributes. What a character can do is a question of tags.
+const { loadoutTags } = __req("systems/inventory/inventory");
+function createCharacter(id, name) {
+    return { id, name, traits: [], conditions: [], equipment: {}, inventory: [] };
+}
+/** The union of tags from traits, conditions, equipment (and relics fitted to it) and carried tools. */
+function characterTags(c, defs) {
+    const tags = loadoutTags(c, defs.items);
+    for (const t of c.traits)
+        for (const tag of defs.traits[t.id]?.tags ?? [])
+            tags.add(tag);
+    for (const k of c.conditions)
+        for (const tag of defs.conditions[k.id]?.tags ?? [])
+            tags.add(tag);
+    return tags;
+}
+const hasTrait = (c, id) => c.traits.some((t) => t.id === id);
+const hasCondition = (c, id) => c.conditions.some((k) => k.id === id);
+function addTrait(c, defs, id, origin) {
+    const def = defs.traits[id];
+    if (!def)
+        return { result: 'unknown', revealed: false };
+    if (hasTrait(c, id))
+        return { result: 'exists', revealed: false };
+    const revealed = !(def.revealWhen && def.revealWhen.length > 0);
+    c.traits.push({ id, origin, revealed, age: 0 });
+    return { result: 'added', revealed };
+}
+function revealTrait(c, id) {
+    const t = c.traits.find((x) => x.id === id);
+    if (!t || t.revealed)
+        return false;
+    t.revealed = true;
+    return true;
+}
+function removeTrait(c, id) {
+    c.traits = c.traits.filter((t) => t.id !== id);
+}
+/** Two traits that interact turn into a third. Returns what should change, or null. */
+function findEvolution(c, defs) {
+    for (const t of c.traits) {
+        for (const e of defs.traits[t.id]?.evolves ?? []) {
+            if (hasTrait(c, e.with))
+                return { a: t.id, b: e.with, into: e.into, text: e.text };
+        }
+    }
+    return null;
+}
+function addCondition(c, defs, id, severity = 'minor') {
+    const def = defs.conditions[id];
+    if (!def)
+        return { result: 'unknown', revealed: false };
+    const existing = c.conditions.find((k) => k.id === id);
+    if (existing) {
+        if (severity === 'serious' && existing.severity === 'minor') {
+            existing.severity = 'serious';
+            existing.age = 0;
+            return { result: 'worsened', revealed: false };
+        }
+        return { result: 'exists', revealed: false };
+    }
+    const revealed = !(def.revealWhen && def.revealWhen.length > 0);
+    c.conditions.push({ id, severity, revealed, age: 0 });
+    return { result: 'added', revealed };
+}
+function revealCondition(c, id) {
+    const k = c.conditions.find((x) => x.id === id);
+    if (!k || k.revealed)
+        return false;
+    k.revealed = true;
+    return true;
+}
+function removeCondition(c, id) {
+    const before = c.conditions.length;
+    c.conditions = c.conditions.filter((k) => k.id !== id);
+    return c.conditions.length < before;
+}
+/** Called as each encounter begins. Things that are meant to fade do so. */
+function ageCharacter(c, defs) {
+    const faded = { traits: [], conditions: [] };
+    for (const t of c.traits)
+        t.age += 1;
+    for (const k of c.conditions)
+        k.age += 1;
+    c.traits = c.traits.filter((t) => {
+        const limit = defs.traits[t.id]?.fadesAfter;
+        if (limit !== undefined && t.age >= limit) {
+            faded.traits.push(t.id);
+            return false;
+        }
+        return true;
+    });
+    c.conditions = c.conditions.filter((k) => {
+        const limit = defs.conditions[k.id]?.fadesAfter;
+        // A serious injury lasts one stretch longer than a minor one.
+        if (limit !== undefined && k.age >= limit + (k.severity === 'serious' ? limit : 0)) {
+            faded.conditions.push(k.id);
+            return false;
+        }
+        return true;
+    });
+    return faded;
+}
+
+Object.assign(__exports, { createCharacter, characterTags, hasTrait, hasCondition, addTrait, revealTrait, removeTrait, findEvolution, addCondition, revealCondition, removeCondition, ageCharacter });
+};
+__defs["systems/character/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["systems/codex/codex"] = function (__exports, __req) {
+/** Returns true when the entry was new. */
+function addEntry(codex, defs, id) {
+    if (!defs[id] || codex.includes(id))
+        return false;
+    codex.push(id);
+    return true;
+}
+function entriesByCategory(codex, defs) {
+    const out = new Map();
+    for (const id of codex) {
+        const d = defs[id];
+        if (!d)
+            continue;
+        const list = out.get(d.category) ?? [];
+        list.push(id);
+        out.set(d.category, list);
+    }
+    return out;
+}
+
+Object.assign(__exports, { addEntry, entriesByCategory });
+};
+__defs["systems/codex/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["systems/combat/registry"] = function (__exports, __req) {
+/** Engines are registered, not imported, so combat stays replaceable and testable. */
+class CombatRegistry {
+    engines = new Map();
+    register(engine) {
+        if (this.engines.has(engine.id))
+            throw new Error(`Combat engine "${engine.id}" is already registered.`);
+        this.engines.set(engine.id, engine);
+        return this;
+    }
+    get(id) {
+        return this.engines.get(id);
+    }
+    ids() {
+        return [...this.engines.keys()];
+    }
+}
+
+Object.assign(__exports, { CombatRegistry });
+};
+__defs["systems/combat/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["systems/inventory/inventory"] = function (__exports, __req) {
+// Item handling for anything that holds items. Functions mutate the list or loadout they are given;
+// callers work on a copy of the game state.
+const { EQUIP_SLOTS } = __req("systems/inventory/types");
+const countIn = (list, itemId) => list.filter((i) => i.itemId === itemId).reduce((n, i) => n + i.quantity, 0);
+/** Add an instance, merging plain stacks. Instances with relics fitted stay separate. */
+function addInstance(list, inst) {
+    if (inst.quantity <= 0)
+        return;
+    const plain = !inst.mods || inst.mods.length === 0;
+    const stack = plain ? list.find((i) => i.itemId === inst.itemId && (!i.mods || i.mods.length === 0)) : undefined;
+    if (stack)
+        stack.quantity += inst.quantity;
+    else
+        list.push({ ...inst, ...(inst.mods ? { mods: [...inst.mods] } : {}) });
+}
+const addTo = (list, itemId, qty = 1) => addInstance(list, { itemId, quantity: qty });
+/** Remove up to `qty`, plain stacks first. Returns how many were removed. */
+function removeFrom(list, itemId, qty = 1) {
+    let left = qty;
+    const candidates = list.filter((i) => i.itemId === itemId).sort((a, b) => (a.mods?.length ?? 0) - (b.mods?.length ?? 0));
+    for (const inst of candidates) {
+        if (left <= 0)
+            break;
+        const n = Math.min(left, inst.quantity);
+        inst.quantity -= n;
+        left -= n;
+        if (inst.quantity <= 0)
+            list.splice(list.indexOf(inst), 1);
+    }
+    return qty - left;
+}
+const equipped = (l) => EQUIP_SLOTS.map((s) => l.equipment[s]).filter((i) => Boolean(i));
+/** Carried or equipped. */
+const countOf = (l, itemId) => countIn(l.inventory, itemId) + countIn(equipped(l), itemId);
+const give = (l, itemId, qty = 1) => addTo(l.inventory, itemId, qty);
+/** Takes from the pack first, then from what is equipped. */
+function take(l, itemId, qty = 1) {
+    let removed = removeFrom(l.inventory, itemId, qty);
+    for (const slot of EQUIP_SLOTS) {
+        if (removed >= qty)
+            break;
+        if (l.equipment[slot]?.itemId === itemId) {
+            delete l.equipment[slot];
+            removed += 1;
+        }
+    }
+    return removed;
+}
+/** Splits one instance off a stack so it can be modified on its own. */
+function pickInstance(l, itemId) {
+    const inst = l.inventory.find((i) => i.itemId === itemId);
+    if (!inst)
+        return undefined;
+    if (inst.quantity === 1)
+        return inst;
+    inst.quantity -= 1;
+    const one = { itemId, quantity: 1, ...(inst.mods ? { mods: [...inst.mods] } : {}) };
+    l.inventory.push(one);
+    return one;
+}
+/** Returns an error message, or null on success. A different item in the slot goes back to the pack. */
+function equip(l, itemId, defs) {
+    const slot = defs[itemId]?.slot;
+    if (!slot)
+        return 'That is not something you can wear or hold.';
+    const one = pickInstance(l, itemId);
+    if (!one)
+        return 'You are not carrying that.';
+    l.inventory.splice(l.inventory.indexOf(one), 1);
+    const previous = l.equipment[slot];
+    if (previous)
+        addInstance(l.inventory, previous);
+    l.equipment[slot] = one;
+    return null;
+}
+function unequip(l, slot) {
+    const inst = l.equipment[slot];
+    if (!inst)
+        return 'There is nothing there.';
+    delete l.equipment[slot];
+    addInstance(l.inventory, inst);
+    return null;
+}
+/** Replace an item with another, in the same place. Used when the world changes an item. */
+function swap(l, from, to, defs) {
+    for (const slot of EQUIP_SLOTS) {
+        if (l.equipment[slot]?.itemId !== from)
+            continue;
+        if (defs[to]?.slot === slot)
+            l.equipment[slot] = { itemId: to, quantity: 1 };
+        else {
+            delete l.equipment[slot];
+            addTo(l.inventory, to);
+        }
+        return true;
+    }
+    if (removeFrom(l.inventory, from, 1) === 1) {
+        addTo(l.inventory, to);
+        return true;
+    }
+    return false;
+}
+/** Fit a relic (an item in the pack) to another item. Returns an error message, or null. */
+function attachRelic(l, targetItemId, relicItemId, defs) {
+    const relic = defs[relicItemId]?.relic;
+    const targetDef = defs[targetItemId];
+    if (!relic || !targetDef)
+        return 'That cannot be fitted to anything.';
+    if (countIn(l.inventory, relicItemId) < 1)
+        return 'You are not carrying that relic.';
+    let target = equipped(l).find((i) => i.itemId === targetItemId);
+    if (!target)
+        target = pickInstance(l, targetItemId);
+    if (!target)
+        return 'You have nothing to fit it to.';
+    if ((target.mods?.length ?? 0) >= (targetDef.sockets ?? 0))
+        return 'There is no place left to fit it.';
+    if (relic.fits && (!targetDef.slot || !relic.fits.includes(targetDef.slot)))
+        return 'It does not belong on that.';
+    removeFrom(l.inventory, relicItemId, 1);
+    target.mods = [...(target.mods ?? []), relicItemId];
+    return null;
+}
+/** Spend a list of costs from a list, all or nothing. */
+function spend(list, costs) {
+    if (!canAfford(list, costs))
+        return false;
+    for (const c of costs)
+        removeFrom(list, c.item, c.qty);
+    return true;
+}
+const canAfford = (list, costs) => costs.every((c) => countIn(list, c.item) >= c.qty);
+// ---- hidden tags -----------------------------------------------------------------------------
+/** Tags one item instance contributes. Relics suppress and grant; drawbacks come along with them. */
+function itemTags(inst, defs, where) {
+    const def = defs[inst.itemId];
+    if (!def)
+        return [];
+    const mode = def.activeWhen ?? (def.slot ? 'equipped' : 'carried');
+    if (mode === 'equipped' && where !== 'equipped')
+        return [];
+    const tags = new Set(def.tags);
+    const relics = (inst.mods ?? []).map((m) => defs[m]?.relic).filter((r) => Boolean(r));
+    for (const r of relics)
+        for (const t of r.suppresses ?? [])
+            tags.delete(t);
+    for (const r of relics) {
+        for (const t of r.grants)
+            tags.add(t);
+        for (const t of r.drawbacks ?? [])
+            tags.add(t);
+    }
+    return [...tags];
+}
+function loadoutTags(l, defs) {
+    const tags = new Set();
+    for (const inst of equipped(l))
+        for (const t of itemTags(inst, defs, 'equipped'))
+            tags.add(t);
+    for (const inst of l.inventory)
+        for (const t of itemTags(inst, defs, 'carried'))
+            tags.add(t);
+    return tags;
+}
+
+Object.assign(__exports, { countIn, addInstance, addTo, removeFrom, equipped, countOf, give, take, equip, unequip, swap, attachRelic, spend, canAfford, itemTags, loadoutTags });
+};
+__defs["systems/inventory/types"] = function (__exports, __req) {
+const EQUIP_SLOTS = ['hand', 'body', 'head', 'light', 'charm'];
+
+Object.assign(__exports, { EQUIP_SLOTS });
+};
+__defs["systems/refuge/refuge"] = function (__exports, __req) {
+// The Refuge: the data model and its basic operations. This is deliberately not a simulation:
+// it holds people, rooms, storage and queued work, and completes work when the clock advances.
+// Functions mutate the RefugeState they are given; callers pass a copy.
+const { addTo, countIn, removeFrom, spend } = __req("systems/inventory/inventory");
+const fail = (error) => ({ ok: false, error });
+const OK = { ok: true };
+function createRefuge(def) {
+    const r = {
+        clock: 0,
+        capacity: def.capacity,
+        inhabitants: def.inhabitants.map((i) => ({ id: i.id, name: i.name, traits: [...i.traits], assignment: null })),
+        rooms: def.rooms.map((x) => ({ id: x.id, name: x.name, description: x.description, cell: { ...x.cell }, state: x.state, facility: x.facility ?? null })),
+        storage: [],
+        jobs: [],
+        research: { done: [] },
+        nextId: 1,
+    };
+    for (const c of def.startingStorage)
+        addTo(r.storage, c.item, c.qty);
+    return r;
+}
+const room = (r, id) => r.rooms.find((x) => x.id === id);
+const inhabitant = (r, id) => r.inhabitants.find((x) => x.id === id);
+const spaceLeft = (r) => r.capacity - r.inhabitants.length;
+/** Whether a facility of this id (or category) stands in a built room. */
+function hasFacility(r, def, idOrCategory) {
+    return r.rooms.some((x) => {
+        if (x.state !== 'built' || !x.facility)
+            return false;
+        return x.facility === idOrCategory || def.facilities[x.facility]?.category === idOrCategory;
+    });
+}
+// ---- people ------------------------------------------------------------------------------------
+function addInhabitant(r, who) {
+    if (spaceLeft(r) <= 0)
+        return fail('The Refuge is full.');
+    if (inhabitant(r, who.id))
+        return fail('They are already here.');
+    r.inhabitants.push({ id: who.id, name: who.name, traits: [...(who.traits ?? [])], assignment: null });
+    return OK;
+}
+function assign(r, inhabitantId, a) {
+    const who = inhabitant(r, inhabitantId);
+    if (!who)
+        return fail('Nobody here by that name.');
+    if (a?.kind === 'job') {
+        const job = r.jobs.find((j) => j.id === a.jobId);
+        if (!job)
+            return fail('There is no such work.');
+        if (!job.workers.includes(who.id))
+            job.workers.push(who.id);
+    }
+    if (a?.kind === 'post' && !room(r, a.roomId))
+        return fail('There is no such room.');
+    // Leaving a job removes the worker from it.
+    if (who.assignment?.kind === 'job') {
+        const old = who.assignment;
+        const j = r.jobs.find((x) => x.id === old.jobId);
+        if (j && !(a?.kind === 'job' && a.jobId === j.id))
+            j.workers = j.workers.filter((w) => w !== who.id);
+    }
+    who.assignment = a;
+    return OK;
+}
+// ---- storage ---------------------------------------------------------------------------------------
+/** Move items from a character's pack into shared storage. Only the pack, never what is equipped. */
+function deposit(r, from, itemId, qty = 1) {
+    if (countIn(from.inventory, itemId) < qty)
+        return fail('You are not carrying enough of that.');
+    removeFrom(from.inventory, itemId, qty);
+    addTo(r.storage, itemId, qty);
+    return OK;
+}
+function withdraw(r, to, itemId, qty = 1) {
+    if (countIn(r.storage, itemId) < qty)
+        return fail('There is not enough of that in storage.');
+    removeFrom(r.storage, itemId, qty);
+    addTo(to.inventory, itemId, qty);
+    return OK;
+}
+// ---- work ------------------------------------------------------------------------------------------
+function queue(r, kind, ref, duration, roomId) {
+    const job = { id: `job${r.nextId++}`, kind, ref, workers: [], startedAt: r.clock, completesAt: r.clock + duration, ...(roomId ? { roomId } : {}) };
+    r.jobs.push(job);
+    return job;
+}
+const busy = (r, roomId) => r.jobs.some((j) => j.roomId === roomId);
+function startRepair(r, defs, roomId) {
+    const x = room(r, roomId);
+    if (!x)
+        return fail('There is no such room.');
+    if (x.state !== 'ruined')
+        return fail('It does not need repairing.');
+    if (busy(r, roomId))
+        return fail('Work is already under way there.');
+    queue(r, 'repair', roomId, defs.refuge.repairTime, roomId);
+    return OK;
+}
+function startConstruction(r, defs, roomId, facilityId) {
+    const x = room(r, roomId);
+    const f = defs.refuge.facilities[facilityId];
+    if (!x || !f)
+        return fail('There is no such room or facility.');
+    if (x.state !== 'cleared')
+        return fail(x.state === 'ruined' ? 'The room must be cleared first.' : 'The room is already in use.');
+    if (busy(r, roomId))
+        return fail('Work is already under way there.');
+    if (f.requiresResearch && !r.research.done.includes(f.requiresResearch))
+        return fail('Nobody here knows how to build that yet.');
+    if (!spend(r.storage, f.cost))
+        return fail('The storerooms do not hold what that needs.');
+    queue(r, 'construction', facilityId, f.buildTime, roomId);
+    return OK;
+}
+/** Advance the clock and finish whatever work is due. Returns the jobs that finished. */
+function advance(r, defs, ticks) {
+    r.clock += Math.max(0, ticks);
+    const due = r.jobs.filter((j) => j.completesAt <= r.clock);
+    for (const job of due) {
+        complete(r, defs, job);
+        r.jobs.splice(r.jobs.indexOf(job), 1);
+        for (const w of job.workers) {
+            const who = inhabitant(r, w);
+            if (who?.assignment?.kind === 'job' && who.assignment.jobId === job.id)
+                who.assignment = null;
+        }
+    }
+    return due;
+}
+function complete(r, defs, job) {
+    if (job.kind === 'repair') {
+        const x = room(r, job.ref);
+        if (x)
+            x.state = 'cleared';
+    }
+    else if (job.kind === 'construction') {
+        const x = job.roomId ? room(r, job.roomId) : undefined;
+        if (x) {
+            x.state = 'built';
+            x.facility = job.ref;
+        }
+    }
+    else if (job.kind === 'research') {
+        if (!r.research.done.includes(job.ref))
+            r.research.done.push(job.ref);
+    }
+    else {
+        for (const o of defs.recipes[job.ref]?.outputs ?? [])
+            addTo(r.storage, o.item, o.qty);
+    }
+}
+
+Object.assign(__exports, { createRefuge, room, inhabitant, spaceLeft, hasFacility, addInhabitant, assign, deposit, withdraw, busy, startRepair, startConstruction, advance });
+};
+__defs["systems/refuge/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["systems/research/research"] = function (__exports, __req) {
+// Research projects and production recipes. They queue work in the Refuge; the Refuge completes it.
+const { canAfford, spend } = __req("systems/inventory/inventory");
+const { hasFacility } = __req("systems/refuge/refuge");
+const fail = (error) => ({ ok: false, error });
+function researchBlocker(r, defs, id) {
+    const d = defs.research[id];
+    if (!d)
+        return 'There is no such study.';
+    if (r.research.done.includes(id))
+        return 'That is already understood.';
+    if (r.jobs.some((j) => j.kind === 'research' && j.ref === id))
+        return 'It is already being studied.';
+    if (!d.requires.every((x) => r.research.done.includes(x)))
+        return 'It builds on something not yet understood.';
+    if (d.facility && !hasFacility(r, defs.refuge, d.facility))
+        return 'There is nowhere suitable to study it.';
+    if (!canAfford(r.storage, d.cost))
+        return 'The storerooms do not hold what that needs.';
+    return null;
+}
+function startResearch(r, defs, id) {
+    const why = researchBlocker(r, defs, id);
+    if (why)
+        return fail(why);
+    const d = defs.research[id];
+    spend(r.storage, d.cost);
+    const job = { id: `job${r.nextId++}`, kind: 'research', ref: id, workers: [], startedAt: r.clock, completesAt: r.clock + d.duration };
+    r.jobs.push(job);
+    return { ok: true };
+}
+function recipeBlocker(r, defs, id) {
+    const d = defs.recipes[id];
+    if (!d)
+        return 'There is no such recipe.';
+    if (d.requiresResearch && !r.research.done.includes(d.requiresResearch))
+        return 'Nobody here knows how to make that yet.';
+    if (d.facility && !hasFacility(r, defs.refuge, d.facility))
+        return 'There is nowhere to make it.';
+    if (!canAfford(r.storage, d.inputs))
+        return 'The storerooms do not hold what that needs.';
+    return null;
+}
+const canCraft = (r, defs, id) => recipeBlocker(r, defs, id) === null;
+function startProduction(r, defs, id) {
+    const why = recipeBlocker(r, defs, id);
+    if (why)
+        return fail(why);
+    const d = defs.recipes[id];
+    spend(r.storage, d.inputs);
+    r.jobs.push({ id: `job${r.nextId++}`, kind: 'production', ref: id, workers: [], startedAt: r.clock, completesAt: r.clock + d.duration });
+    return { ok: true };
+}
+
+Object.assign(__exports, { researchBlocker, startResearch, recipeBlocker, canCraft, startProduction });
+};
+__defs["systems/research/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["systems/scene/conditions"] = function (__exports, __req) {
+// Evaluating conditions and chances. Pure: reads state, never changes it.
+const { characterTags, hasCondition, hasTrait } = __req("systems/character/character");
+const { countOf } = __req("systems/inventory/inventory");
+const { hasChange } = __req("systems/world/world");
+const itemCount = countOf;
+const within = (value, min, max, defaultMin = 1) => value >= (min ?? defaultMin) && value <= (max ?? Infinity);
+function check(cond, ctx) {
+    const c = ctx.state.character;
+    if ('tag' in cond)
+        return characterTags(c, ctx.content).has(cond.tag);
+    if ('trait' in cond)
+        return hasTrait(c, cond.trait);
+    if ('condition' in cond)
+        return hasCondition(c, cond.condition);
+    if ('item' in cond)
+        return countOf(c, cond.item) > 0;
+    if ('flag' in cond)
+        return within(ctx.state.flags[cond.flag] ?? 0, cond.min, cond.max);
+    if ('var' in cond)
+        return within(ctx.vars[cond.var] ?? 0, cond.min, cond.max);
+    if ('world' in cond)
+        return hasChange(ctx.state.world, cond.world);
+    if ('not' in cond)
+        return !check(cond.not, ctx);
+    return cond.any.some((x) => check(x, ctx));
+}
+function allHold(conds, ctx) {
+    return (conds ?? []).every((c) => check(c, ctx));
+}
+/** Probability in [0.05, 0.95]; nothing is ever certain or impossible. */
+function probability(chance, ctx) {
+    let p = chance.base;
+    for (const m of chance.mods ?? [])
+        if (check(m.when, ctx))
+            p += m.add;
+    return Math.min(0.95, Math.max(0.05, p));
+}
+
+Object.assign(__exports, { itemCount, check, allHold, probability });
+};
+__defs["systems/scene/effects"] = function (__exports, __req) {
+// Applying effects. These mutate the working copy of the state that the caller owns.
+// Each effect delegates to the system that owns the thing being changed.
+const Char = __req("systems/character/character");
+const { addEntry } = __req("systems/codex/codex");
+const Inv = __req("systems/inventory/inventory");
+const World = __req("systems/world/world");
+const { allHold } = __req("systems/scene/conditions");
+function evalCtx(w) {
+    return { state: w.state, content: w.content, vars: w.enc?.vars ?? {} };
+}
+const clamp0 = (n) => Math.max(0, n);
+function giveItem(w, itemId, qty = 1) {
+    Inv.give(w.state.character, itemId, qty);
+    if (w.enc && !w.enc.report.items.includes(itemId))
+        w.enc.report.items.push(itemId);
+}
+function takeItem(w, itemId, qty = 1) {
+    Inv.take(w.state.character, itemId, qty);
+}
+function addCodex(w, id) {
+    if (addEntry(w.state.codex, w.content.codex, id))
+        w.enc?.report.codex.push(id);
+}
+function noteTrait(w, id) {
+    addCodex(w, `trait_${id}`);
+    if (w.enc && !w.enc.report.traits.includes(id))
+        w.enc.report.traits.push(id);
+}
+function noteCondition(w, id) {
+    addCodex(w, `condition_${id}`);
+    if (w.enc && !w.enc.report.conditions.includes(id))
+        w.enc.report.conditions.push(id);
+}
+function addTrait(w, id, origin) {
+    const r = Char.addTrait(w.state.character, w.content, id, origin);
+    if (r.result !== 'added')
+        return;
+    if (r.revealed)
+        noteTrait(w, id);
+    evolveTraits(w);
+}
+function revealTrait(w, id) {
+    if (Char.revealTrait(w.state.character, id))
+        noteTrait(w, id);
+}
+function removeTrait(w, id) {
+    Char.removeTrait(w.state.character, id);
+}
+function addCondition(w, id, severity = 'minor') {
+    const r = Char.addCondition(w.state.character, w.content, id, severity);
+    if ((r.result === 'added' && r.revealed) || r.result === 'worsened')
+        noteCondition(w, id);
+}
+/** Two traits that interact turn into a third. */
+function evolveTraits(w) {
+    const e = Char.findEvolution(w.state.character, w.content);
+    if (!e)
+        return;
+    Char.removeTrait(w.state.character, e.a);
+    Char.removeTrait(w.state.character, e.b);
+    addTrait(w, e.into, 'acquired');
+    w.enc?.log.push({ kind: 'result', text: e.text });
+}
+/** Hidden traits and conditions come to light when their discovery conditions hold. */
+function checkReveals(w) {
+    const ctx = evalCtx(w);
+    for (const t of w.state.character.traits) {
+        if (t.revealed)
+            continue;
+        const def = w.content.traits[t.id];
+        if (def?.revealWhen && allHold(def.revealWhen, ctx))
+            revealTrait(w, t.id);
+    }
+    for (const k of w.state.character.conditions) {
+        if (k.revealed)
+            continue;
+        const def = w.content.conditions[k.id];
+        if (def?.revealWhen && allHold(def.revealWhen, ctx) && Char.revealCondition(w.state.character, k.id))
+            noteCondition(w, k.id);
+    }
+}
+function applyEffects(w, effects) {
+    for (const e of effects ?? []) {
+        switch (e.op) {
+            case 'var': {
+                if (!w.enc)
+                    break;
+                let v = w.enc.vars[e.name] ?? 0;
+                if (e.set !== undefined)
+                    v = e.set;
+                if (e.add !== undefined)
+                    v += e.add;
+                if (e.mod !== undefined)
+                    v = v % e.mod;
+                w.enc.vars[e.name] = clamp0(v);
+                break;
+            }
+            case 'flag': {
+                let v = w.state.flags[e.name] ?? 0;
+                if (e.set !== undefined)
+                    v = e.set;
+                if (e.add !== undefined)
+                    v += e.add;
+                w.state.flags[e.name] = clamp0(v);
+                break;
+            }
+            case 'give':
+                giveItem(w, e.item, e.qty);
+                break;
+            case 'take':
+                takeItem(w, e.item, e.qty);
+                break;
+            case 'swap':
+                Inv.swap(w.state.character, e.from, e.to, w.content.items);
+                break;
+            case 'trait':
+                addTrait(w, e.id, e.origin);
+                break;
+            case 'dropTrait':
+                removeTrait(w, e.id);
+                break;
+            case 'reveal':
+                revealTrait(w, e.id);
+                break;
+            case 'condition':
+                addCondition(w, e.id, e.severity);
+                break;
+            case 'cure':
+                Char.removeCondition(w.state.character, e.id);
+                break;
+            case 'codex':
+                addCodex(w, e.id);
+                break;
+            case 'world':
+                World.recordChange(w.state.world, e.change);
+                break;
+            case 'revealMap':
+                World.revealRegionMap(w.state.world, w.content.world);
+                break;
+        }
+    }
+}
+
+Object.assign(__exports, { evalCtx, giveItem, takeItem, addCodex, addTrait, revealTrait, removeTrait, addCondition, evolveTraits, checkReveals, applyEffects });
+};
+__defs["systems/scene/scene"] = function (__exports, __req) {
 // The encounter engine. One generic machine runs every encounter from data:
 // option -> outcome -> guards -> world reaction -> guards -> end-of-round -> next node.
-const { allHold, probability } = __req("engine/conditions");
-const { applyEffects, checkReveals, evalCtx } = __req("engine/effects");
-const { createRng } = __req("engine/rng");
-const HOME = { q: 0, r: 0 };
+const { createRng } = __req("core/rng");
+const { ageCharacter } = __req("systems/character/character");
+const { returnToStart } = __req("systems/world/world");
+const { allHold, probability } = __req("systems/scene/conditions");
+const { applyEffects, checkReveals, evalCtx } = __req("systems/scene/effects");
 class SceneError extends Error {
 }
 function def(content, enc) {
@@ -1948,21 +3305,6 @@ function enterNode(w, nodeId) {
     enc.nodeId = nodeId;
     enc.log.push({ kind: 'scene', text: node.intro });
 }
-/** Older traits that are meant to fade do so as new encounters begin. */
-function ageTraits(w) {
-    const faded = [];
-    for (const t of w.state.character.traits)
-        t.age += 1;
-    w.state.character.traits = w.state.character.traits.filter((t) => {
-        const limit = w.content.traits[t.id]?.fadesAfter;
-        if (limit !== undefined && t.age >= limit) {
-            faded.push(t.id);
-            return false;
-        }
-        return true;
-    });
-    return faded;
-}
 function createEncounter(state, defId, content) {
     const d = content.encounters[defId];
     if (!d)
@@ -1974,16 +3316,17 @@ function createEncounter(state, defId, content) {
         vars: { ...(d.startVars ?? {}) },
         used: [],
         log: [],
-        report: { codex: [], items: [], traits: [] },
+        report: { codex: [], items: [], traits: [], conditions: [] },
         ended: null,
     };
     next.encounter = enc;
     const w = { state: next, content, enc };
     next.flags[`visits_${defId}`] = (next.flags[`visits_${defId}`] ?? 0) + 1;
-    for (const id of ageTraits(w)) {
-        enc.log.push({ kind: 'scene', text: content.traits[id]?.note ? `Something old in you has quietened: ${content.traits[id].name.toLowerCase()}.` : '' });
-    }
-    enc.log = enc.log.filter((l) => l.text);
+    const faded = ageCharacter(next.character, content);
+    for (const id of faded.traits)
+        enc.log.push({ kind: 'scene', text: `Something old in you has quietened: ${content.traits[id]?.name.toLowerCase() ?? id}.` });
+    for (const id of faded.conditions)
+        enc.log.push({ kind: 'scene', text: `The ache has gone: ${content.conditions[id]?.name.toLowerCase() ?? id}.` });
     const start = d.starts.find((s) => allHold(s.when, evalCtx(w)));
     if (!start)
         throw new SceneError(`Encounter "${defId}" has no valid start`);
@@ -2033,7 +3376,7 @@ function run(w, o, step) {
     if (o.end) {
         enc.ended = o.end;
         if (o.toCamp)
-            w.state.position = { ...HOME };
+            returnToStart(w.state.world, w.content.world);
     }
 }
 function firstReaction(list, w) {
@@ -2082,60 +3425,380 @@ function leaveEncounter(state) {
     return { ...structuredClone(state), encounter: null };
 }
 
-Object.assign(__exports, { HOME, SceneError, createEncounter, availableOptions, situation, choose, leaveEncounter });
+Object.assign(__exports, { SceneError, createEncounter, availableOptions, situation, choose, leaveEncounter });
 };
-__defs["engine/types"] = function (__exports, __req) {
+__defs["systems/scene/types"] = function (__exports, __req) {
 
 Object.assign(__exports, {  });
 };
-__defs["ui/main"] = function (__exports, __req) {
-// Presentation only. Renders GameState as a field journal and forwards choices to the engine.
-// It never decides whether anything succeeds and shows no numbers, bars or probabilities.
+__defs["systems/world/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["systems/world/world"] = function (__exports, __req) {
+// Regions, regional hex maps, locations and their points of interest.
+// State functions mutate the WorldState they are given; callers pass a copy.
+const { isAdjacent } = __req("core/hex");
+const hexRef = (region, c) => `${region}:${c.q},${c.r}`;
+const same = (a, b) => a.q === b.q && a.r === b.r;
+// ---- lookups -----------------------------------------------------------------------------------
+const regionOf = (def, id) => def.regions.find((r) => r.id === id);
+const hexAt = (def, region, c) => regionOf(def, region)?.hexes.find((h) => same(h.coord, c));
+const locationAt = (def, region, c) => hexAt(def, region, c)?.location;
+function findPoi(def, poiId) {
+    for (const region of def.regions)
+        for (const hex of region.hexes)
+            for (const poi of hex.location?.pois ?? [])
+                if (poi.id === poiId)
+                    return { region, hex, location: hex.location, poi };
+    return undefined;
+}
+const linksFrom = (def, region, c) => def.links.filter((l) => l.from.region === region && same(l.from.hex, c));
+// ---- state -------------------------------------------------------------------------------------
+function createWorldState(def) {
+    const w = { position: { region: def.start.region, hex: { ...def.start.hex } }, regions: {}, hexes: {}, pois: {}, changes: {} };
+    w.regions[def.start.region] = 'entered';
+    w.hexes[hexRef(def.start.region, def.start.hex)] = 'visited';
+    return w;
+}
+const poiProgress = (w, poiId) => w.pois[poiId] ?? { found: false, visits: 0, done: false };
+function markPoi(w, poiId, patch) {
+    w.pois[poiId] = { ...poiProgress(w, poiId), ...patch };
+}
+const recordChange = (w, id, value = 1) => {
+    w.changes[id] = value;
+};
+const hasChange = (w, id) => (w.changes[id] ?? 0) > 0;
+/** One step across the regional map. */
+function travelTo(w, def, target) {
+    const hex = hexAt(def, w.position.region, target);
+    if (!hex)
+        return { ok: false, error: 'There is nothing in that direction but solid rock.' };
+    if (!isAdjacent(w.position.hex, target))
+        return { ok: false, error: 'That is too far to walk in one go.' };
+    w.position.hex = { ...target };
+    const key = hexRef(w.position.region, target);
+    const first = w.hexes[key] !== 'visited';
+    w.hexes[key] = 'visited';
+    return { ok: true, first, hex };
+}
+/** Use a passage to another region. The caller has already checked its requirements. */
+function travelLink(w, def, link) {
+    const hex = hexAt(def, link.to.region, link.to.hex);
+    if (!hex)
+        return { ok: false, error: 'The way does not lead anywhere yet.' };
+    w.position = { region: link.to.region, hex: { ...link.to.hex } };
+    w.regions[link.to.region] = 'entered';
+    const key = hexRef(link.to.region, link.to.hex);
+    const first = w.hexes[key] !== 'visited';
+    w.hexes[key] = 'visited';
+    return { ok: true, first, hex };
+}
+function returnToStart(w, def) {
+    w.position = { region: def.start.region, hex: { ...def.start.hex } };
+}
+/** Everything in the current region becomes known by name, without being visited. */
+function revealRegionMap(w, def) {
+    const region = regionOf(def, w.position.region);
+    for (const h of region?.hexes ?? []) {
+        const key = hexRef(w.position.region, h.coord);
+        if (!w.hexes[key])
+            w.hexes[key] = 'glimpsed';
+    }
+}
+function regionMapRevealed(w, def) {
+    const region = regionOf(def, w.position.region);
+    return !!region && region.hexes.every((h) => w.hexes[hexRef(region.id, h.coord)]);
+}
+function glimpseRegion(w, id) {
+    if (!w.regions[id])
+        w.regions[id] = 'glimpsed';
+}
+
+Object.assign(__exports, { hexRef, regionOf, hexAt, locationAt, findPoi, linksFrom, createWorldState, poiProgress, markPoi, recordChange, hasChange, travelTo, travelLink, returnToStart, revealRegionMap, regionMapRevealed, glimpseRegion });
+};
+__defs["ui/app"] = function (__exports, __req) {
+// The app shell. It owns the interface state, loads and saves, and decides which screen is shown.
+// It never decides whether anything succeeds: every rule lives in the systems.
 const { loadContent } = __req("content/index");
-const { directionName, hexKey, neighbours } = __req("engine/hex");
-const { beginScene, hexAt, moveTo, newGame, sceneAvailable } = __req("engine/game");
-const { deserializeGame, serializeGame } = __req("engine/persistence");
-const { availableOptions, choose, leaveEncounter, situation } = __req("engine/scene");
-const SAVE_KEY = 'underdeep.save.v2';
+const { newGame } = __req("state/game");
+const { loadGame, normalizeCodex, serializeGame } = __req("state/persistence");
+const { currentHex } = __req("state/game");
+const { button, h } = __req("ui/dom");
+const { TABS } = __req("ui/context");
+const { renderTabBar } = __req("ui/components/tabbar");
+const { renderCharacter } = __req("ui/screens/character");
+const { renderInventory } = __req("ui/screens/inventory");
+const { renderJournal } = __req("ui/screens/journal");
+const { renderRefuge } = __req("ui/screens/refuge");
+const { renderStart } = __req("ui/screens/start");
+const { renderWorld } = __req("ui/screens/world");
+const SAVE_KEY = 'underdeep.save.v3';
+const LEGACY_SAVE_KEY = 'underdeep.save.v2';
 const CODEX_KEY = 'underdeep.codex.v2';
-const content = loadContent();
-const root = document.getElementById('app');
-let state = loadSave();
-let panel = 'none';
-let message = '';
-let confirmNew = false;
-// ---- storage (every call guarded; storage can be blocked) -------------------------------------
-function loadSave() {
-    try {
-        const s = localStorage.getItem(SAVE_KEY);
-        if (s)
-            return deserializeGame(s, content);
+function start(root) {
+    const content = loadContent();
+    let state = null;
+    let message = '';
+    let confirmNew = false;
+    const view = { tab: 'world', worldView: 'region', refugeRoom: null };
+    // ---- storage (every call guarded; storage can be blocked) ------------------------------------
+    const read = (key) => {
+        try {
+            return localStorage.getItem(key);
+        }
+        catch {
+            return null;
+        }
+    };
+    const write = (key, value) => {
+        try {
+            if (value === null)
+                localStorage.removeItem(key);
+            else
+                localStorage.setItem(key, value);
+        }
+        catch {
+            /* the game still works without storage */
+        }
+    };
+    const savedCodex = () => {
+        try {
+            return normalizeCodex(JSON.parse(read(CODEX_KEY) ?? '[]'), content);
+        }
+        catch {
+            return [];
+        }
+    };
+    const persist = () => {
+        if (!state)
+            return;
+        write(SAVE_KEY, serializeGame(state));
+        write(CODEX_KEY, JSON.stringify(state.codex));
+    };
+    const loadSave = () => {
+        // A v3 save if there is one; otherwise the old prototype's save, which is migrated on the way in.
+        for (const key of [SAVE_KEY, LEGACY_SAVE_KEY]) {
+            const raw = read(key);
+            if (!raw)
+                continue;
+            try {
+                return loadGame(raw, content).state;
+            }
+            catch {
+                /* try the next, then fall through to a fresh start */
+            }
+        }
+        return null;
+    };
+    // ---- actions ----------------------------------------------------------------------------------
+    const ctxFor = (s) => ({
+        state: s,
+        content,
+        view,
+        commit: (next, scroll = false) => {
+            const startedScene = !s.encounter && !!next.encounter;
+            state = next;
+            message = '';
+            confirmNew = false;
+            if (startedScene)
+                view.tab = 'world';
+            persist();
+            render(scroll);
+        },
+        apply: (r, scroll = false) => {
+            if (r.ok)
+                ctxFor(s).commit(r.state, scroll);
+            else {
+                message = r.error;
+                render();
+            }
+        },
+        say: (text) => {
+            message = text;
+            render();
+        },
+        show: (tab) => {
+            view.tab = tab;
+            confirmNew = false;
+            message = '';
+            render();
+        },
+        setView: (patch) => {
+            Object.assign(view, patch);
+            render();
+        },
+    });
+    const begin = (traitId) => {
+        view.tab = 'world';
+        view.worldView = 'region';
+        view.refugeRoom = null;
+        state = newGame(Date.now() >>> 0, traitId, content, state?.codex ?? savedCodex());
+        message = '';
+        persist();
+        render();
+    };
+    const pressNew = () => {
+        // confirm() is unavailable in some hosts, so confirmation is built into the page.
+        if (!confirmNew) {
+            confirmNew = true;
+            message = 'Tap "New" again to close this journal and begin another. Your field notes are kept.';
+            render();
+            return;
+        }
+        const codex = state?.codex ?? savedCodex();
+        state = null;
+        confirmNew = false;
+        message = '';
+        write(CODEX_KEY, JSON.stringify(codex));
+        write(SAVE_KEY, null);
+        write(LEGACY_SAVE_KEY, null);
+        render();
+    };
+    // ---- rendering --------------------------------------------------------------------------------
+    const SCREENS = {
+        refuge: renderRefuge,
+        world: renderWorld,
+        character: renderCharacter,
+        inventory: renderInventory,
+        journal: renderJournal,
+    };
+    function header() {
+        const where = state ? (view.tab === 'world' ? currentHex(state, content)?.name ?? '' : TABS.find((t) => t.id === view.tab)?.label ?? '') : 'A field journal';
+        return h('header', { class: 'top' }, h('div', {}, h('h1', {}, 'Underdeep'), h('div', { class: 'where' }, where)), state ? button('tab', pressNew, 'New') : null);
     }
-    catch {
-        /* fall through to a fresh start */
+    function render(scrollToNew = false) {
+        const parts = [header()];
+        if (message)
+            parts.push(h('p', { class: 'message', role: 'status' }, message));
+        if (!state)
+            parts.push(renderStart(content, savedCodex().length, begin));
+        else {
+            parts.push(SCREENS[view.tab](ctxFor(state)));
+            parts.push(renderTabBar(view.tab, (t) => ctxFor(state).show(t)));
+        }
+        root.replaceChildren(...parts.filter((p) => Boolean(p)));
+        if (scrollToNew) {
+            const first = root.querySelector('[data-new]');
+            if (first)
+                first.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            else
+                window.scrollTo({ top: 0 });
+        }
     }
-    return null;
+    state = loadSave();
+    render();
 }
-function savedCodex() {
-    try {
-        const raw = JSON.parse(localStorage.getItem(CODEX_KEY) ?? '[]');
-        return Array.isArray(raw) ? raw.filter((id) => typeof id === 'string' && id in content.codex) : [];
+
+Object.assign(__exports, { start });
+};
+__defs["ui/components/hexmap"] = function (__exports, __req) {
+const { svg } = __req("ui/dom");
+const SQRT3 = Math.sqrt(3);
+const center = (q, r, size) => [size * SQRT3 * (q + r / 2), size * 1.5 * r];
+function hexPoints(cx, cy, size) {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 180) * (60 * i - 30);
+        pts.push(`${(cx + size * Math.cos(a)).toFixed(1)},${(cy + size * Math.sin(a)).toFixed(1)}`);
     }
-    catch {
-        return [];
-    }
+    return pts.join(' ');
 }
-function persist() {
-    if (!state)
-        return;
-    try {
-        localStorage.setItem(SAVE_KEY, serializeGame(state));
-        localStorage.setItem(CODEX_KEY, JSON.stringify(state.codex));
-    }
-    catch {
-        /* the game still works without storage */
-    }
+function renderHexMap(cells, label, size = 40) {
+    const centers = cells.map((c) => center(c.coord.q, c.coord.r, size));
+    const xs = centers.map((c) => c[0]);
+    const ys = centers.map((c) => c[1]);
+    const pad = size + 6;
+    const minX = Math.min(...xs) - pad;
+    const minY = Math.min(...ys) - pad;
+    const map = svg('svg', { viewBox: `${minX} ${minY} ${Math.max(...xs) + pad - minX} ${Math.max(...ys) + pad - minY}`, class: 'map', role: 'img', 'aria-label': label });
+    cells.forEach((cell, i) => {
+        const [cx, cy] = centers[i];
+        const poly = svg('polygon', { class: `hex ${cell.style}`, points: hexPoints(cx, cy, size - 2) });
+        if (cell.onClick)
+            poly.addEventListener('click', cell.onClick);
+        const text = svg('text', { x: String(cx), y: String(cy + 4) });
+        text.textContent = cell.label;
+        map.append(poly, text);
+    });
+    return map;
 }
+
+Object.assign(__exports, { renderHexMap });
+};
+__defs["ui/components/roomgrid"] = function (__exports, __req) {
+// The Refuge's own spatial layout: a grid of rooms, not a hex map.
+const { button, h } = __req("ui/dom");
+function renderRoomGrid(rooms, grid, facilityName, selected, onPick) {
+    const el = h('div', { class: 'roomgrid', style: `grid-template-columns: repeat(${grid.w}, 1fr)`, role: 'group', 'aria-label': 'Rooms of the Refuge' });
+    for (let y = 0; y < grid.h; y++) {
+        for (let x = 0; x < grid.w; x++) {
+            const room = rooms.find((r) => r.cell.x === x && r.cell.y === y);
+            if (!room) {
+                el.append(h('div', { class: 'room empty' }));
+                continue;
+            }
+            const label = room.name.replace(/^The /, '');
+            const fac = room.state === 'built' && room.facility ? facilityName(room.facility) : '';
+            const sub = fac ? (fac.toLowerCase() === label.toLowerCase() ? 'in use' : fac) : room.state === 'ruined' ? 'ruined' : 'empty';
+            el.append(button(`room ${room.state}${room.id === selected ? ' on' : ''}`, () => onPick(room.id), h('span', { class: 'rname' }, label), h('span', { class: 'rsub' }, sub)));
+        }
+    }
+    return el;
+}
+
+Object.assign(__exports, { renderRoomGrid });
+};
+__defs["ui/components/tabbar"] = function (__exports, __req) {
+const { button, h } = __req("ui/dom");
+const { TABS } = __req("ui/context");
+function renderTabBar(current, onPick) {
+    return h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, ...TABS.map((t) => {
+        const b = button(t.id === current ? 'tabbtn on' : 'tabbtn', () => onPick(t.id), t.label);
+        if (t.id === current)
+            b.setAttribute('aria-current', 'page');
+        return b;
+    }));
+}
+
+Object.assign(__exports, { renderTabBar });
+};
+__defs["ui/components/ui"] = function (__exports, __req) {
+// Reusable pieces. Each returns plain DOM and knows nothing about game rules.
+const { button, h } = __req("ui/dom");
+const page = (...children) => h('section', { class: 'page' }, ...children);
+const eyebrow = (text) => h('div', { class: 'eyebrow' }, text);
+const prose = (text, extra = '') => h('p', { class: `prose ${extra}`.trim() }, text);
+const faint = (text) => h('p', { class: 'faint' }, text);
+const heading = (text) => h('h3', {}, text);
+/** A large tappable row: a label with an optional line of detail. */
+function choice(label, detail, onClick, opts = {}) {
+    const b = button('choice', onClick, h('span', { class: 'label' }, label), detail ? h('span', { class: 'desc' }, detail) : null);
+    if (opts.disabled)
+        b.setAttribute('aria-disabled', 'true');
+    return b;
+}
+const small = (label, onClick) => button('small', onClick, label);
+/** A titled entry in a list, with a description and optional actions on the right. */
+function row(title, detail, ...actions) {
+    return h('li', { class: 'row' }, h('div', { class: 'grow' }, h('strong', {}, title), detail ? h('div', { class: 'desc' }, detail) : null), actions.some(Boolean) ? h('div', { class: 'acts' }, ...actions) : null);
+}
+const list = (...rows) => h('ul', { class: 'list' }, ...rows);
+
+Object.assign(__exports, { page, eyebrow, prose, faint, heading, choice, small, row, list });
+};
+__defs["ui/context"] = function (__exports, __req) {
+const TABS = [
+    { id: 'refuge', label: 'Refuge' },
+    { id: 'world', label: 'World' },
+    { id: 'character', label: 'Character' },
+    { id: 'inventory', label: 'Inventory' },
+    { id: 'journal', label: 'Journal' },
+];
+
+Object.assign(__exports, { TABS });
+};
+__defs["ui/dom"] = function (__exports, __req) {
 function h(tag, attrs = {}, ...children) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs))
@@ -2150,167 +3813,257 @@ function button(cls, onClick, ...children) {
     b.addEventListener('click', onClick);
     return b;
 }
+const NS = 'http://www.w3.org/2000/svg';
+function svg(tag, attrs = {}) {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs))
+        el.setAttribute(k, v);
+    return el;
+}
 const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six'];
 const count = (n) => WORDS[n] ?? 'several';
-const itemName = (id) => content.items[id]?.name ?? id;
-const traitName = (id) => content.traits[id]?.name ?? id;
-// ---- actions -----------------------------------------------------------------------------------
-function commit(next, scrollToNew = false) {
-    state = next;
-    message = '';
-    confirmNew = false;
-    persist();
-    render(scrollToNew);
-}
-function apply(r, scrollToNew = false) {
-    if (r.ok)
-        commit(r.state, scrollToNew);
-    else {
-        message = r.error;
-        render();
+
+Object.assign(__exports, { h, button, svg, count });
+};
+__defs["ui/main"] = function (__exports, __req) {
+// Entry point: hand the page to the app shell.
+const { start } = __req("ui/app");
+start(document.getElementById('app'));
+
+Object.assign(__exports, {  });
+};
+__defs["ui/screens/character"] = function (__exports, __req) {
+const { h } = __req("ui/dom");
+const { EQUIP_SLOTS } = __req("systems/inventory/types");
+const { unequipSlot } = __req("state/game");
+const { heading, list, page, row, small } = __req("ui/components/ui");
+const SLOT_NAMES = { hand: 'In hand', body: 'Worn on the body', head: 'About the head', light: 'Light', charm: 'Charm' };
+function renderCharacter(ctx) {
+    const { state: s, content } = ctx;
+    const c = s.character;
+    const traits = list();
+    for (const t of c.traits) {
+        if (!t.revealed)
+            continue; // hidden traits stay hidden until the story reveals them
+        const def = content.traits[t.id];
+        const how = t.origin === 'selected' ? 'chosen' : t.origin === 'acquired' ? 'gained' : 'forced on you';
+        traits.append(row(`${def.name} (${how})`, def.description));
     }
-}
-function startExpedition(traitId) {
-    panel = 'none';
-    commit(newGame(Date.now() >>> 0, traitId, content, state?.codex ?? savedCodex()));
-}
-function pressNew() {
-    // confirm() is unavailable in some hosts, so confirmation is built into the page.
-    if (!confirmNew) {
-        confirmNew = true;
-        message = 'Tap "New" again to close this journal and begin another. Your field notes are kept.';
-        render();
-        return;
-    }
-    panel = 'none';
-    const codex = state?.codex ?? savedCodex();
-    state = null;
-    confirmNew = false;
-    message = '';
-    try {
-        localStorage.setItem(CODEX_KEY, JSON.stringify(codex));
-        localStorage.removeItem(SAVE_KEY);
-    }
-    catch {
-        /* ignore */
-    }
-    render();
-}
-function togglePanel(p) {
-    panel = panel === p ? 'none' : p;
-    confirmNew = false;
-    message = '';
-    render();
-}
-// ---- rendering -----------------------------------------------------------------------------------
-function render(scrollToNew = false) {
-    const parts = [renderHeader()];
-    if (message)
-        parts.push(h('p', { class: 'message', role: 'status' }, message));
-    if (!state)
-        parts.push(renderStart());
-    else {
-        if (panel === 'self')
-            parts.push(renderSelf(state));
-        else if (panel === 'journal')
-            parts.push(renderJournal(state));
-        else
-            parts.push(state.encounter ? renderEncounter(state) : renderExploration(state));
-    }
-    root.replaceChildren(...parts.filter((p) => Boolean(p)));
-    if (scrollToNew) {
-        const first = root.querySelector('[data-new]');
-        if (first)
-            first.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    }
-}
-function renderHeader() {
-    const where = state ? hexAt(content, state.position)?.name ?? '' : 'A field journal';
-    return h('header', { class: 'top' }, h('div', {}, h('h1', {}, 'Underdeep'), h('div', { class: 'where' }, where)), state
-        ? h('nav', { class: 'menu' }, button(panel === 'self' ? 'tab on' : 'tab', () => togglePanel('self'), 'You'), button(panel === 'journal' ? 'tab on' : 'tab', () => togglePanel('journal'), 'Journal'), button('tab', pressNew, 'New'))
-        : null);
-}
-function renderStart() {
-    const wrap = h('div', {});
-    const known = savedCodex().length;
-    wrap.append(h('section', { class: 'page' }, h('p', { class: 'prose' }, 'Below the last lantern the world keeps going. Nobody maps it. Nobody comes back and agrees about it. You have a lamp, a coil of rope, a short list of things you do not know, and a blank journal.'), known ? h('p', { class: 'faint' }, 'Your earlier field notes are still in the back of the journal.') : null, h('h2', { class: 'ask' }, 'What are you, when you set out?')));
-    for (const id of content.startingTraits) {
-        const t = content.traits[id];
-        wrap.append(button('choice', () => startExpedition(id), h('span', { class: 'label' }, t.name), h('span', { class: 'desc' }, t.description)));
-    }
-    return wrap;
-}
-function renderExploration(s) {
-    const hex = hexAt(content, s.position);
-    const wrap = h('div', {});
-    wrap.append(h('section', { class: 'page' }, h('div', { class: 'eyebrow' }, 'You are at'), h('h2', {}, hex.name), h('p', { class: 'prose' }, hex.description), s.note ? h('p', { class: 'prose note' }, s.note) : null, sceneAvailable(s, content) && hex.encounterId
-        ? button('choice', () => apply(beginScene(s, content), true), h('span', { class: 'label' }, content.encounters[hex.encounterId].title), h('span', { class: 'desc' }, 'Look closer.'))
-        : null), h('section', { class: 'page' }, renderMap(s), renderTravel(s)));
-    return wrap;
-}
-const SQRT3 = Math.sqrt(3);
-const center = (q, r, size) => [size * SQRT3 * (q + r / 2), size * 1.5 * r];
-function hexPoints(cx, cy, size) {
-    const pts = [];
-    for (let i = 0; i < 6; i++) {
-        const a = (Math.PI / 180) * (60 * i - 30);
-        pts.push(`${(cx + size * Math.cos(a)).toFixed(1)},${(cy + size * Math.sin(a)).toFixed(1)}`);
-    }
-    return pts.join(' ');
-}
-function knownHex(s, hex) {
-    return s.mapRevealed || s.visited.includes(hexKey(hex.coord));
-}
-function renderMap(s) {
-    const size = 40;
-    const ns = 'http://www.w3.org/2000/svg';
-    const centers = content.map.map((hx) => center(hx.coord.q, hx.coord.r, size));
-    const xs = centers.map((c) => c[0]);
-    const ys = centers.map((c) => c[1]);
-    const pad = size + 6;
-    const minX = Math.min(...xs) - pad;
-    const minY = Math.min(...ys) - pad;
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', `${minX} ${minY} ${Math.max(...xs) + pad - minX} ${Math.max(...ys) + pad - minY}`);
-    svg.setAttribute('class', 'map');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'Sketch map of nearby places');
-    const adjacent = new Set(neighbours(s.position).map(hexKey));
-    content.map.forEach((hx, i) => {
-        const [cx, cy] = centers[i];
-        const here = hexKey(hx.coord) === hexKey(s.position);
-        const known = knownHex(s, hx);
-        const go = adjacent.has(hexKey(hx.coord));
-        const poly = document.createElementNS(ns, 'polygon');
-        poly.setAttribute('class', ['hex', here ? 'here' : '', known ? '' : 'unknown', go ? 'go' : ''].filter(Boolean).join(' '));
-        poly.setAttribute('points', hexPoints(cx, cy, size - 2));
-        if (go)
-            poly.addEventListener('click', () => apply(moveTo(s, hx.coord, content), true));
-        const text = document.createElementNS(ns, 'text');
-        text.setAttribute('x', String(cx));
-        text.setAttribute('y', String(cy + 4));
-        text.textContent = known ? hx.name.replace(/^The /, '').split(' ')[0] : '?';
-        svg.append(poly, text);
-    });
-    return svg;
-}
-function renderTravel(s) {
-    const box = h('div', { class: 'travel' });
-    for (const n of neighbours(s.position)) {
-        const hx = hexAt(content, n);
-        if (!hx)
+    const conditions = list();
+    for (const k of c.conditions) {
+        if (!k.revealed)
             continue;
-        const dir = directionName(s.position, n);
-        const known = knownHex(s, hx);
-        box.append(button('choice', () => apply(moveTo(s, n, content), true), h('span', { class: 'label' }, known ? `Go ${dir}: ${hx.name}` : `Explore ${dir}`), h('span', { class: 'desc' }, known ? 'A place you know of.' : 'An unexplored passage.')));
+        const def = content.conditions[k.id];
+        conditions.append(row(def.name + (k.severity === 'serious' ? ' (deep)' : ''), def.description));
     }
-    return box;
+    const gear = list();
+    for (const slot of EQUIP_SLOTS) {
+        const inst = c.equipment[slot];
+        const def = inst ? content.items[inst.itemId] : undefined;
+        const fitted = inst?.mods?.length ? `Fitted: ${inst.mods.map((m) => content.items[m]?.name ?? m).join(', ')}` : null;
+        gear.append(row(SLOT_NAMES[slot], def ? `${def.name}. ${def.description}${fitted ? ' ' + fitted + '.' : ''}` : 'Nothing.', def ? small('Put away', () => ctx.apply(unequipSlot(s, slot))) : null));
+    }
+    return page(h('h2', {}, c.name), heading('What you are'), traits, conditions.children.length ? heading('What is wrong') : null, conditions.children.length ? conditions : null, heading('What you have on you'), gear);
 }
-function renderEncounter(s) {
+
+Object.assign(__exports, { renderCharacter });
+};
+__defs["ui/screens/inventory"] = function (__exports, __req) {
+const { count, h } = __req("ui/dom");
+const { equipItem, fitRelic } = __req("state/game");
+const { equipped } = __req("systems/inventory/inventory");
+const { faint, heading, list, page, row, small } = __req("ui/components/ui");
+const CATEGORY_TITLES = {
+    weapon: 'Weapons',
+    tool: 'Tools',
+    garment: 'Clothing',
+    light: 'Lights',
+    consumable: 'Used up in the doing',
+    material: 'Materials',
+    relic: 'Relics',
+    curio: 'Curiosities',
+};
+function renderInventory(ctx) {
+    const { state: s, content } = ctx;
+    const pack = s.character.inventory;
+    const out = page(h('h2', {}, 'What you carry'));
+    if (pack.length === 0)
+        out.append(faint('Your pack is empty.'));
+    // Things that can still take a relic.
+    const sockets = [...equipped(s.character), ...pack].filter((i) => (content.items[i.itemId]?.sockets ?? 0) > (i.mods?.length ?? 0));
+    for (const cat of Object.keys(CATEGORY_TITLES)) {
+        const rows = pack.filter((i) => content.items[i.itemId]?.category === cat);
+        if (!rows.length)
+            continue;
+        out.append(heading(CATEGORY_TITLES[cat]));
+        const ul = list();
+        for (const inst of rows) {
+            const def = content.items[inst.itemId];
+            const actions = [];
+            if (def.slot)
+                actions.push(small(def.slot === 'hand' ? 'Hold' : 'Wear', () => ctx.apply(equipItem(s, inst.itemId, content))));
+            if (def.relic) {
+                for (const t of sockets) {
+                    const tdef = content.items[t.itemId];
+                    if (tdef && (!def.relic.fits || (tdef.slot && def.relic.fits.includes(tdef.slot))))
+                        actions.push(small(`Fit to ${tdef.name.toLowerCase()}`, () => ctx.apply(fitRelic(s, t.itemId, inst.itemId, content))));
+                }
+            }
+            ul.append(row(def.name + (inst.quantity > 1 ? `, ${count(inst.quantity)}` : '') + (inst.mods?.length ? ' (fitted)' : ''), def.description, ...actions));
+        }
+        out.append(ul);
+    }
+    if (s.encounter)
+        out.append(faint('You cannot rearrange your things in the middle of something.'));
+    return out;
+}
+
+Object.assign(__exports, { renderInventory });
+};
+__defs["ui/screens/journal"] = function (__exports, __req) {
+const { h } = __req("ui/dom");
+const { entriesByCategory } = __req("systems/codex/codex");
+const { heading, page } = __req("ui/components/ui");
+const CATEGORY_TITLES = {
+    creature: 'Creatures',
+    phenomenon: 'Strange places and things',
+    technology: 'Old machinery',
+    place: 'Places',
+    trait: 'About myself',
+    condition: 'Hurts and healing',
+};
+function renderJournal(ctx) {
+    const { state: s, content } = ctx;
+    const out = page(h('h2', {}, 'Field notes'));
+    if (s.codex.length === 0)
+        out.append(h('p', { class: 'faint' }, 'The pages are blank. They will not stay that way.'));
+    const groups = entriesByCategory(s.codex, content.codex);
+    for (const cat of Object.keys(CATEGORY_TITLES)) {
+        const ids = groups.get(cat);
+        if (!ids?.length)
+            continue;
+        out.append(heading(CATEGORY_TITLES[cat]));
+        for (const id of ids) {
+            const e = content.codex[id];
+            out.append(h('div', { class: 'note-entry' }, h('strong', {}, e.title), h('p', { class: 'prose' }, e.note)));
+        }
+    }
+    return out;
+}
+
+Object.assign(__exports, { renderJournal });
+};
+__defs["ui/screens/refuge"] = function (__exports, __req) {
+// The Refuge has its own spatial interface: rooms on a grid, the people who live there, shared
+// storage and the work in progress. Most actions need the character to be at the Refuge itself.
+const { atRefuge, advanceRefuge, refugeBuild, refugeDeposit, refugeMake, refugeRepair, refugeStudy, refugeWithdraw } = __req("state/game");
+const { canAfford, countIn } = __req("systems/inventory/inventory");
+const { spaceLeft } = __req("systems/refuge/refuge");
+const { recipeBlocker, researchBlocker } = __req("systems/research/research");
+const { h } = __req("ui/dom");
+const { renderRoomGrid } = __req("ui/components/roomgrid");
+const { choice, eyebrow, faint, heading, list, page, prose, row, small } = __req("ui/components/ui");
+const costText = (ctx, cost) => (cost.length ? cost.map((c) => `${c.qty} ${ctx.content.items[c.item]?.name.toLowerCase() ?? c.item}`).join(', ') : 'nothing');
+function renderRefuge(ctx) {
+    const { state: s, content } = ctx;
+    const r = s.refuge;
+    const here = atRefuge(s, content);
+    const wrap = h('div', {});
+    wrap.append(page(eyebrow('Beneath Lantern Camp'), h('h2', {}, 'The Refuge'), prose(`${r.inhabitants.length} of ${r.capacity} places are taken.${spaceLeft(r) > 0 ? ' There is room for more.' : ' It is full.'}`), here ? null : faint('You are away from the Refuge. You can see how it is, but not move things in or out.')));
+    // Rooms.
+    const facilityName = (id) => content.refuge.facilities[id]?.name ?? id;
+    const selected = ctx.view.refugeRoom ? r.rooms.find((x) => x.id === ctx.view.refugeRoom) : undefined;
+    const rooms = page(heading('Rooms'), renderRoomGrid(r.rooms, content.refuge.grid, facilityName, selected?.id ?? null, (id) => ctx.setView({ refugeRoom: id })));
+    if (selected) {
+        const busy = r.jobs.some((j) => j.roomId === selected.id);
+        rooms.append(h('h3', {}, selected.name), prose(selected.description));
+        if (selected.state === 'built' && selected.facility)
+            rooms.append(faint(content.refuge.facilities[selected.facility]?.description ?? ''));
+        if (busy)
+            rooms.append(faint('Work is under way here.'));
+        else if (selected.state === 'ruined')
+            rooms.append(choice('Clear and shore it up', 'Takes time, and a few hands.', () => ctx.apply(refugeRepair(s, selected.id, content))));
+        else if (selected.state === 'cleared') {
+            for (const f of Object.values(content.refuge.facilities)) {
+                if (f.buildTime === 0)
+                    continue;
+                const known = !f.requiresResearch || r.research.done.includes(f.requiresResearch);
+                rooms.append(choice(`Make it a ${f.name.toLowerCase()}`, known ? `${f.description} Needs ${costText(ctx, f.cost)}.` : 'Nobody here knows how to build that yet.', () => ctx.apply(refugeBuild(s, selected.id, f.id, content)), { disabled: !known || !canAfford(r.storage, f.cost) }));
+            }
+        }
+    }
+    wrap.append(rooms);
+    // People.
+    const people = list();
+    for (const p of r.inhabitants) {
+        const traits = p.traits.map((t) => content.traits[t]?.name).filter(Boolean).join(', ');
+        const job = p.assignment?.kind === 'job' ? r.jobs.find((j) => j.id === p.assignment.jobId) : undefined;
+        people.append(row(p.name, [traits, job ? 'working' : p.assignment?.kind === 'rest' ? 'resting' : 'free'].filter(Boolean).join('. ')));
+    }
+    wrap.append(page(heading('Who lives here'), people));
+    // Work in progress.
+    const work = page(heading('Work under way'));
+    if (r.jobs.length === 0)
+        work.append(faint('Nothing is being made, studied or built.'));
+    for (const j of r.jobs) {
+        const left = Math.max(0, j.completesAt - r.clock);
+        const what = j.kind === 'construction' ? `Building a ${facilityName(j.ref).toLowerCase()}` : j.kind === 'repair' ? 'Clearing a room' : j.kind === 'research' ? `Studying: ${content.research[j.ref]?.name ?? j.ref}` : `Making: ${content.recipes[j.ref]?.name ?? j.ref}`;
+        work.append(h('p', { class: 'faint' }, `${what}. ${left <= 1 ? 'Nearly done.' : 'Some way to go.'}`));
+    }
+    work.append(small('Let time pass', () => ctx.apply(advanceRefuge(s, 1, content))));
+    wrap.append(work);
+    // Study and making.
+    const study = page(heading('Study'));
+    for (const d of Object.values(content.research)) {
+        if (r.research.done.includes(d.id)) {
+            study.append(h('p', { class: 'faint' }, `${d.name}: understood.`));
+            continue;
+        }
+        const why = researchBlocker(r, content, d.id);
+        study.append(choice(d.name, why ? why : `${d.description} Needs ${costText(ctx, d.cost)}.`, () => ctx.apply(refugeStudy(s, d.id, content)), { disabled: !!why }));
+    }
+    wrap.append(study);
+    const make = page(heading('Making'));
+    for (const d of Object.values(content.recipes)) {
+        const why = recipeBlocker(r, content, d.id);
+        make.append(choice(d.name, why ? why : `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), { disabled: !!why }));
+    }
+    wrap.append(make);
+    // Shared storage.
+    const store = list();
+    for (const inst of r.storage) {
+        const def = content.items[inst.itemId];
+        if (def)
+            store.append(row(`${def.name}${inst.quantity > 1 ? `, ${inst.quantity}` : ''}`, null, here ? small('Take one', () => ctx.apply(refugeWithdraw(s, inst.itemId, 1, content))) : null));
+    }
+    const storage = page(heading('Shared storage'), r.storage.length ? store : faint('The shelves are empty.'));
+    if (here) {
+        const mine = list();
+        for (const inst of s.character.inventory) {
+            const def = content.items[inst.itemId];
+            if (def && countIn(s.character.inventory, inst.itemId) > 0 && def.category !== 'consumable')
+                mine.append(row(def.name, null, small('Leave one', () => ctx.apply(refugeDeposit(s, inst.itemId, 1, content)))));
+        }
+        if (mine.children.length)
+            storage.append(h('h3', {}, 'From your pack'), mine);
+    }
+    wrap.append(storage);
+    return wrap;
+}
+
+Object.assign(__exports, { renderRefuge });
+};
+__defs["ui/screens/scene"] = function (__exports, __req) {
+// A text encounter in progress. This screen belongs to the World section.
+const { button, h } = __req("ui/dom");
+const { availableOptions, choose, leaveEncounter, situation } = __req("systems/scene/scene");
+const { choice, eyebrow, page } = __req("ui/components/ui");
+function renderScene(ctx) {
+    const { state: s, content } = ctx;
     const enc = s.encounter;
     const def = content.encounters[enc.defId];
     const wrap = h('div', {});
-    const page = h('section', { class: 'page' }, h('div', { class: 'eyebrow' }, def.title));
+    const log = page(eyebrow(def.title));
     // Mark where the newest writing begins, so the page can scroll to it.
     let newStart = enc.log.length - 1;
     while (newStart > 0 && enc.log[newStart].kind !== 'you')
@@ -2322,65 +4075,121 @@ function renderEncounter(s) {
         const el = h('p', { class: i < newStart ? `${cls} old` : cls }, e.text);
         if (i === newStart)
             el.setAttribute('data-new', '');
-        page.append(el);
+        log.append(el);
     });
     if (!enc.ended)
         for (const line of situation(s, content))
-            page.append(h('p', { class: 'entry state' }, line));
-    wrap.append(page);
+            log.append(h('p', { class: 'entry state' }, line));
+    wrap.append(log);
     if (enc.ended) {
         const r = enc.report;
-        wrap.append(h('section', { class: 'page close' }, r.codex.length ? h('p', { class: 'gain' }, 'Written in your journal: ' + r.codex.map((id) => content.codex[id]?.title ?? id).join(', ') + '.') : null, r.items.length ? h('p', { class: 'gain' }, 'You now carry: ' + r.items.map(itemName).join(', ') + '.') : null, r.traits.length ? h('p', { class: 'gain' }, 'Something has changed in you: ' + r.traits.map(traitName).join(', ') + '.') : null, button('primary', () => commit(leaveEncounter(s)), 'Close the journal and move on')));
+        const itemName = (id) => content.items[id]?.name ?? id;
+        wrap.append(h('section', { class: 'page close' }, r.codex.length ? h('p', { class: 'gain' }, 'Written in your journal: ' + r.codex.map((id) => content.codex[id]?.title ?? id).join(', ') + '.') : null, r.items.length ? h('p', { class: 'gain' }, 'You now carry: ' + r.items.map(itemName).join(', ') + '.') : null, r.traits.length ? h('p', { class: 'gain' }, 'Something has changed in you: ' + r.traits.map((id) => content.traits[id]?.name ?? id).join(', ') + '.') : null, r.conditions.length ? h('p', { class: 'gain' }, 'You came away hurt: ' + r.conditions.map((id) => content.conditions[id]?.name ?? id).join(', ') + '.') : null, button('primary', () => ctx.commit(leaveEncounter(s)), 'Close the journal and move on')));
     }
     else {
         const list = h('div', { class: 'options' });
         for (const o of availableOptions(s, content))
-            list.append(button('choice', () => apply(choose(s, o.id, content), true), h('span', { class: 'label' }, o.label)));
+            list.append(choice(o.label, null, () => ctx.apply(choose(s, o.id, content), true)));
         wrap.append(list);
     }
     return wrap;
 }
-function renderSelf(s) {
-    const c = s.character;
-    const traits = h('ul', { class: 'list' });
-    for (const t of c.traits) {
-        if (!t.revealed)
-            continue;
-        const def = content.traits[t.id];
-        const how = t.origin === 'selected' ? 'chosen' : t.origin === 'acquired' ? 'gained' : 'forced on you';
-        traits.append(h('li', {}, h('strong', {}, def.name), h('span', { class: 'faint' }, ` (${how})`), h('div', { class: 'desc' }, def.description)));
-    }
-    const pack = h('ul', { class: 'list' });
-    for (const st of c.inventory) {
-        const def = content.items[st.itemId];
-        if (def)
-            pack.append(h('li', {}, h('strong', {}, def.name), st.quantity > 1 ? h('span', { class: 'faint' }, `, ${count(st.quantity)}`) : null, h('div', { class: 'desc' }, def.description)));
-    }
-    return h('section', { class: 'page' }, h('h2', {}, c.name), h('h3', {}, 'What you are'), traits, h('h3', {}, 'What you carry'), pack);
-}
-const CATEGORY_TITLES = {
-    creature: 'Creatures',
-    phenomenon: 'Strange places and things',
-    technology: 'Old machinery',
-    trait: 'About myself',
-};
-function renderJournal(s) {
-    const page = h('section', { class: 'page' }, h('h2', {}, 'Field notes'));
-    if (s.codex.length === 0)
-        page.append(h('p', { class: 'faint' }, 'The pages are blank. They will not stay that way.'));
-    for (const cat of Object.keys(CATEGORY_TITLES)) {
-        const entries = s.codex.map((id) => content.codex[id]).filter((e) => e?.category === cat);
-        if (!entries.length)
-            continue;
-        page.append(h('h3', {}, CATEGORY_TITLES[cat]));
-        for (const e of entries)
-            page.append(h('div', { class: 'note-entry' }, h('strong', {}, e.title), h('p', { class: 'prose' }, e.note)));
-    }
-    return page;
-}
-render();
 
-Object.assign(__exports, {  });
+Object.assign(__exports, { renderScene });
+};
+__defs["ui/screens/start"] = function (__exports, __req) {
+const { h } = __req("ui/dom");
+const { choice, page, prose } = __req("ui/components/ui");
+function renderStart(content, knownEntries, begin) {
+    const wrap = h('div', {});
+    wrap.append(page(prose('Below the last lantern the world keeps going. Nobody maps it. Nobody comes back and agrees about it. You have a lamp, a coil of rope, a short list of things you do not know, and a blank journal.'), knownEntries ? h('p', { class: 'faint' }, 'Your earlier field notes are still in the back of the journal.') : null, h('h2', { class: 'ask' }, 'What are you, when you set out?')));
+    for (const id of content.startingTraits) {
+        const t = content.traits[id];
+        wrap.append(choice(t.name, t.description, () => begin(id)));
+    }
+    return wrap;
+}
+
+Object.assign(__exports, { renderStart });
+};
+__defs["ui/screens/world"] = function (__exports, __req) {
+// The World section has three levels: the world map (regions), the regional hex map, and the
+// location you are standing in (its points of interest).
+const { directionName, hexKey, neighbours } = __req("core/hex");
+const { availableLinks, currentHex, currentRegion, hexState, moveTo, poiList, useLink, visitPoi } = __req("state/game");
+const { regionOf } = __req("systems/world/world");
+const { h } = __req("ui/dom");
+const { renderHexMap } = __req("ui/components/hexmap");
+const { choice, eyebrow, heading, page, prose } = __req("ui/components/ui");
+const { renderScene } = __req("ui/screens/scene");
+function renderWorld(ctx) {
+    if (ctx.state.encounter)
+        return renderScene(ctx);
+    return ctx.view.worldView === 'world' ? renderWorldMap(ctx) : renderRegion(ctx);
+}
+function renderWorldMap(ctx) {
+    const { state: s, content } = ctx;
+    const cells = [];
+    for (const r of content.world.regions) {
+        const known = s.world.regions[r.id];
+        if (!known)
+            continue;
+        cells.push({ coord: r.worldCoord, label: r.name.replace(/^The /, '').split(' ')[0], style: r.id === s.world.position.region ? 'here' : known === 'glimpsed' ? 'glimpsed' : 'plain' });
+    }
+    const here = currentRegion(s, content);
+    return h('div', {}, page(eyebrow('The world map'), h('h2', {}, 'What is known'), prose('Only the places you have reached, or heard of, are drawn.'), renderHexMap(cells, 'Known regions of the world', 48), here ? prose(`You are in ${here.name}.`, 'note') : null), choice('Back to the regional map', here?.name ?? null, () => ctx.setView({ worldView: 'region' })));
+}
+function renderRegion(ctx) {
+    const { state: s, content } = ctx;
+    const region = currentRegion(s, content);
+    const hex = currentHex(s, content);
+    const wrap = h('div', {});
+    wrap.append(page(eyebrow(region.name), h('h2', {}, hex.name), prose(hex.description), s.note ? prose(s.note, 'note') : null));
+    // Location: points of interest.
+    const pois = poiList(s, content);
+    const links = availableLinks(s, content);
+    if (pois.length || links.length) {
+        const box = page(heading('Here'));
+        for (const { poi, open } of pois) {
+            if (poi.kind === 'refuge')
+                box.append(choice(poi.name, poi.description, () => ctx.show('refuge')));
+            else if (open)
+                box.append(choice(poi.name, poi.description, () => ctx.apply(visitPoi(s, poi.id, content), true)));
+            else
+                box.append(h('p', { class: 'faint done' }, `${poi.name}: nothing more to do.`));
+        }
+        for (const l of links)
+            box.append(choice(l.label, null, () => ctx.apply(useLink(s, l.id, content), true)));
+        wrap.append(box);
+    }
+    // Regional map and ways onward.
+    const here = hexKey(s.world.position.hex);
+    const adjacent = new Set(neighbours(s.world.position.hex).map(hexKey));
+    const cells = region.hexes.map((hx) => {
+        const k = hexKey(hx.coord);
+        const st = hexState(s, content, region.id, hx.coord);
+        const go = adjacent.has(k);
+        const style = k === here ? 'here' : st === 'unknown' ? 'unknown' : go ? 'go' : st;
+        const known = st !== 'unknown';
+        return { coord: hx.coord, label: known ? hx.name.replace(/^The /, '').split(' ')[0] : '?', style: (go && style !== 'here' ? (known ? 'go' : 'unknown') : style), ...(go ? { onClick: () => ctx.apply(moveTo(s, hx.coord, content), true) } : {}) };
+    });
+    const travel = h('div', { class: 'travel' });
+    for (const n of neighbours(s.world.position.hex)) {
+        const hx = region.hexes.find((x) => x.coord.q === n.q && x.coord.r === n.r);
+        if (!hx)
+            continue;
+        const dir = directionName(s.world.position.hex, n);
+        const known = hexState(s, content, region.id, n) !== 'unknown';
+        travel.append(choice(known ? `Go ${dir}: ${hx.name}` : `Explore ${dir}`, known ? 'A place you know of.' : 'An unexplored passage.', () => ctx.apply(moveTo(s, n, content), true)));
+    }
+    wrap.append(page(heading(region.name), renderHexMap(cells, 'Sketch map of this region'), travel));
+    const regionsKnown = Object.keys(s.world.regions).length;
+    if (regionsKnown > 1 || regionOf(content.world, region.id))
+        wrap.append(choice('The world map', 'Regions you have reached or heard of.', () => ctx.setView({ worldView: 'world' })));
+    return wrap;
+}
+
+Object.assign(__exports, { renderWorld });
 };
 
 __req('ui/main');

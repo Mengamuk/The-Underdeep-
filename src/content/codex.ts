@@ -1,4 +1,4 @@
-import type { CodexDef } from '../engine/types.js';
+import type { CodexDef } from '../systems/codex/types.js';
 
 // Written as field notes: first person, partial, sometimes wrong in small ways.
 export const CODEX: CodexDef[] = [
@@ -13,4 +13,6 @@ export const CODEX: CodexDef[] = [
   { id: 'lift_rhythm', category: 'technology', title: 'Three, then two', note: 'A rhythm the old machines answer to: three strokes, a gap, two. I have found it in more than one place. Someone wanted it remembered.' },
   { id: 'sleeping_machine', category: 'technology', title: 'The sleeping machine', note: 'Barn-sized, warm, ticking. It reacts to what I do: light unsettles it, noise angers it, patience seems to please it.' },
   { id: 'machine_map', category: 'technology', title: 'The woven map', note: 'It showed me the tunnels, in light, on its own ceiling. It remembers more of this place than I ever will.' },
+  { id: 'lower_gate', category: 'place', title: 'The open gate', note: 'The lift rose to a gate that was already open. The air above is thin and warm, and it smells of somewhere that is still lived in.' },
+  { id: 'humming_wall', category: 'phenomenon', title: 'The humming wall', note: 'The crystals in the Run are tuned to one another. Press an ear to the wall and you can hear them agree.' },
 ];

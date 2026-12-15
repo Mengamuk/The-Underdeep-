@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { validateContent } from '../src/content/validate.js';
 import { buildContent } from '../src/content/index.js';
-import { characterTags, check, probability, type EvalCtx } from '../src/engine/conditions.js';
-import { beginScene, moveTo, newGame, sceneAvailable } from '../src/engine/game.js';
-import { deserializeGame, SaveError, serializeGame } from '../src/engine/persistence.js';
-import { createRng } from '../src/engine/rng.js';
-import { availableOptions, choose, createEncounter, leaveEncounter, situation } from '../src/engine/scene.js';
-import { act, begin, carries, content, fresh, hasTrait, optionIds, run, withTrait } from './helpers.js';
+import { check, probability, type EvalCtx } from '../src/systems/scene/conditions.js';
+import { characterTags } from '../src/systems/character/character.js';
+import { take } from '../src/systems/inventory/inventory.js';
+import { moveTo, newGame, sceneAvailable, visitPoi } from '../src/state/game.js';
+import { deserializeGame, loadGame, SaveError, serializeGame } from '../src/state/persistence.js';
+import { createRng } from '../src/core/rng.js';
+import { availableOptions, choose, createEncounter, leaveEncounter, situation } from '../src/systems/scene/scene.js';
+import { act, begin, at, carries, content, fresh, hasCondition, hasTrait, optionIds, run, withCondition, withTrait } from './helpers.js';
 
 const ctx = (s = fresh(), vars: Record<string, number> = {}): EvalCtx => ({ state: s, content, vars });
 
@@ -21,13 +23,14 @@ describe('content validation', () => {
     lift.nodes['landing']!.options[1]!.outcomes = [{ when: [{ flag: 'x' }], text: 'conditional only' }];
     lift.nodes['landing']!.options[2]!.outcomes[0]!.fx = [{ op: 'give', item: 'ghost' }];
     c.traits['soft_footed']!.evolves = [{ with: 'ghost', into: 'tinkerer', text: '' }];
-    c.map.push({ coord: { q: 5, r: 5 }, name: 'Bad', description: '', encounterId: 'ghost' });
+    c.world.regions[0]!.hexes.push({ coord: { q: 0, r: 4 }, name: 'Bad', description: '', location: { id: 'bad', pois: [{ id: 'bad_poi', name: 'x', description: '', kind: 'encounter', encounterId: 'ghost' }] } });
     const problems = validateContent(c).join('\n');
     assert.match(problems, /unknown node "nowhere"/);
     assert.match(problems, /last outcome must be unconditional/);
     assert.match(problems, /unknown item "ghost"/);
     assert.match(problems, /evolves via unknown trait/);
-    assert.match(problems, /unknown encounter "ghost"/);
+    assert.match(problems, /unknown encounter/);
+    assert.match(problems, /cannot be reached/);
   });
 
   it('every trait has a codex entry and every encounter has an unconditional start', () => {
@@ -45,10 +48,8 @@ describe('conditions and tags', () => {
 
   it('a lost item takes its tag with it', () => {
     const s = begin('sleeping_machine');
-    const lamp = s.character.inventory.find((i) => i.itemId === 'lamp')!;
     assert.ok(characterTags(s.character, content).has('lamp'));
-    lamp.quantity = 0;
-    s.character.inventory = s.character.inventory.filter((i) => i.quantity > 0);
+    take(s.character, 'lamp');
     assert.ok(!characterTags(s.character, content).has('lamp'));
   });
 
@@ -111,13 +112,13 @@ describe('traits', () => {
 
   it('wounds fade after a couple of further encounters', () => {
     let s = begin('silent_lift'); // the wound is gained during this encounter
-    withTrait('old_wound', 'imposed')(s);
-    assert.ok(hasTrait(s, 'old_wound'));
+    withCondition('old_wound')(s);
+    assert.ok(hasCondition(s, 'old_wound'));
     s = createEncounter(leaveEncounter(run(s, ['leave'])), 'silent_lift', content);
-    assert.ok(hasTrait(s, 'old_wound'));
+    assert.ok(hasCondition(s, 'old_wound'));
     s = createEncounter(leaveEncounter(run(s, ['leave'])), 'silent_lift', content);
-    assert.ok(!hasTrait(s, 'old_wound'));
-    assert.match(s.encounter!.log[0]!.text, /quietened/);
+    assert.ok(!hasCondition(s, 'old_wound'));
+    assert.match(s.encounter!.log[0]!.text, /ache has gone/);
   });
 });
 
@@ -154,7 +155,7 @@ describe('codex', () => {
   it('presents entries as field notes with titles and categories', () => {
     for (const e of Object.values(content.codex)) {
       assert.ok(e.title && e.note.length > 30, e.id);
-      assert.ok(['creature', 'phenomenon', 'technology', 'trait'].includes(e.category));
+      assert.ok(['creature', 'phenomenon', 'technology', 'place', 'trait', 'condition'].includes(e.category));
     }
   });
 });
@@ -229,18 +230,18 @@ describe('exploration', () => {
     assert.equal(moveTo(s, { q: 2, r: 0 }, content).ok, false);
     const r = moveTo(s, { q: 1, r: -1 }, content);
     assert.ok(r.ok);
-    assert.deepEqual(r.state.position, { q: 1, r: -1 });
+    assert.deepEqual(at(r.state), { q: 1, r: -1 });
   });
 
   it('first entry to a hex with a scene starts it; later entries wait for the player', () => {
     const r = moveTo(fresh(), { q: 0, r: -1 }, content);
     assert.ok(r.ok && r.state.encounter?.defId === 'glimmerjaw');
     const left = leaveEncounter(run(r.state, ['retreat']));
-    assert.deepEqual(left.position, { q: 0, r: 0 });
+    assert.deepEqual(at(left), { q: 0, r: 0 });
     const back = moveTo(left, { q: 0, r: -1 }, content);
     assert.ok(back.ok && back.state.encounter === null);
     assert.ok(sceneAvailable(back.state, content));
-    const again = beginScene(back.state, content);
+    const again = visitPoi(back.state, 'the_hollow', content);
     assert.ok(again.ok && again.state.encounter?.defId === 'glimmerjaw');
   });
 
@@ -262,7 +263,7 @@ describe('exploration', () => {
   it('a solved until-success scene is not offered again', () => {
     const s = fresh();
     s.flags['done_glimmerjaw'] = 1;
-    s.position = { q: 0, r: -1 };
+    s.world.position.hex = { q: 0, r: -1 };
     assert.equal(sceneAvailable(s, content), false);
   });
 });
@@ -289,14 +290,32 @@ describe('persistence', () => {
     assert.equal(go(false), go(true));
   });
 
-  it('rejects malformed saves and saves referencing unknown content', () => {
+  it('rejects malformed saves and unsupported versions', () => {
     assert.throws(() => deserializeGame('nope', content), SaveError);
     assert.throws(() => deserializeGame(JSON.stringify({ version: 1, state: {} }), content), SaveError);
+    assert.throws(() => deserializeGame(JSON.stringify({ format: 'underdeep-save', version: 99, state: {} }), content), /newer version/);
+    assert.throws(() => deserializeGame(JSON.stringify({ version: 2, state: {} }), content), SaveError);
+    assert.throws(() => deserializeGame(JSON.stringify({ version: 3, state: {} }), content), /not an Underdeep save/);
+  });
+
+  it('drops content the game no longer knows, and says so, instead of refusing the save', () => {
     const bad = JSON.parse(serializeGame(fresh()));
     bad.state.character.traits.push({ id: 'ghost', origin: 'acquired', revealed: true, age: 0 });
-    assert.throws(() => deserializeGame(JSON.stringify(bad), content), SaveError);
+    bad.state.character.inventory.push({ itemId: 'ghost_item', quantity: 1 });
+    bad.state.codex.push('ghost_entry');
+    const { state, report } = loadGame(JSON.stringify(bad), content);
+    assert.ok(!hasTrait(state, 'ghost'));
+    assert.deepEqual(report.dropped.sort(), ['codex ghost_entry', 'item ghost_item', 'trait ghost']);
     const bad2 = JSON.parse(serializeGame(begin('glimmerjaw')));
     bad2.state.encounter.nodeId = 'nowhere';
-    assert.throws(() => deserializeGame(JSON.stringify(bad2), content), SaveError);
+    const r2 = loadGame(JSON.stringify(bad2), content);
+    assert.equal(r2.state.encounter, null);
+    assert.ok(r2.report.dropped.includes('encounter glimmerjaw'));
+    const bad3 = JSON.parse(serializeGame(fresh()));
+    bad3.state.world.position.hex = { q: 40, r: 40 };
+    const r3 = loadGame(JSON.stringify(bad3), content);
+    assert.deepEqual(at(r3.state), { q: 0, r: 0 });
+    assert.ok(r3.report.repaired.includes('position'));
   });
+
 });

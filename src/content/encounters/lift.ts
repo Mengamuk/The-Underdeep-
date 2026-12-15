@@ -1,5 +1,5 @@
-import type { EncounterDef } from '../../engine/types.js';
-import { addV, chance, codex, f, fis, fmax, gain, give, item, no, setF, setV, swap, tag, take, v, vmax } from '../dsl.js';
+import type { EncounterDef } from '../../systems/scene/types.js';
+import { addV, chance, codex, f, fis, fmax, gain, give, hurt, item, no, setF, setV, swap, tag, take, v, vmax, world } from '../dsl.js';
 
 // Hidden rules:
 //  - understanding the mechanism makes repair far likelier (Tinkerer's Hands, Keen-eyed, a spare cog all help)
@@ -83,7 +83,7 @@ export const silentLift: EncounterDef = {
             {
               chance: chance(0.25, [tag('mechanical'), 0.45], [item('brass_cog'), 0.3], [tag('observant'), 0.05]),
               text: 'The gear bites. The cage settles with a soft, ancient sigh and the lever moves under your hand as if it had missed you.',
-              fx: [setF('w_lift', 1), gain('tinkerer'), take('brass_cog'), codex('silent_lift')],
+              fx: [setF('w_lift', 1), world('lift_repaired'), gain('tinkerer'), take('brass_cog'), codex('silent_lift')],
               goto: 'repaired',
             },
             { when: [v('tries')], text: 'The teeth shear. Something inside the housing locks. The lift is dead for now.', fx: [setV('jammed', 1)] },
@@ -104,7 +104,7 @@ export const silentLift: EncounterDef = {
             {
               chance: chance(0.5),
               text: 'A tooth of the gear shears off and takes the skin of your forearm with it. The crash of the crowbar travels a long way down the shaft, and farther through the rock.',
-              fx: [gain('old_wound', 'imposed'), setF('w_alerted', 1)],
+              fx: [hurt('old_wound'), setF('w_alerted', 1)],
             },
             { text: 'The crowbar rings off the gear and the cage does not move. The sound carries.', fx: [setF('w_alerted', 1)] },
           ],
@@ -123,7 +123,7 @@ export const silentLift: EncounterDef = {
             {
               chance: chance(0.5),
               text: 'Your boot slips and you swing hard into the shaft wall. You climb out the long way, one arm useless, with nothing to show for it.',
-              fx: [gain('old_wound', 'imposed')],
+              fx: [hurt('old_wound')],
             },
             { text: 'You lose your nerve on the second cable and climb back up, breathing hard.' },
           ],

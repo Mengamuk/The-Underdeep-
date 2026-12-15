@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { characterTags } from '../src/engine/conditions.js';
-import { moveTo } from '../src/engine/game.js';
-import { createEncounter, leaveEncounter } from '../src/engine/scene.js';
-import { act, begin, carries, content, hasTrait, optionIds, run, withFlags, withTrait } from './helpers.js';
+import { characterTags } from '../src/systems/character/character.js';
+import { swap } from '../src/systems/inventory/inventory.js';
+import { regionMapRevealed } from '../src/systems/world/world.js';
+import { moveTo } from '../src/state/game.js';
+import { createEncounter, leaveEncounter } from '../src/systems/scene/scene.js';
+import { act, begin, at, carries, content, hasCondition, hasTrait, optionIds, run, withCondition, withFlags, withTrait } from './helpers.js';
 
 const HIT = 0; // every chance succeeds
 const MISS = 0.99; // every chance fails
@@ -52,8 +54,7 @@ describe('The Glimmerjaw', () => {
 
   it('a cracked lamp no longer offers the lamp action', () => {
     const swapped = begin('glimmerjaw', 'soft_footed', (s) => {
-      s.character.inventory = s.character.inventory.filter((i) => i.itemId !== 'lamp');
-      s.character.inventory.push({ itemId: 'cracked_lamp', quantity: 1 });
+      swap(s.character, 'lamp', 'cracked_lamp', content.items);
     });
     assert.ok(!optionIds(swapped).includes('lamp'));
   });
@@ -71,14 +72,14 @@ describe('The Glimmerjaw', () => {
   it('recklessness is punished: trading blows ends in a setback and a lasting wound', () => {
     const s = run(begin('glimmerjaw'), ['attack', 'attack'], HIT);
     assert.equal(s.encounter!.ended, 'setback');
-    assert.deepEqual(s.position, { q: 0, r: 0 });
-    assert.ok(hasTrait(s, 'old_wound'));
+    assert.deepEqual(at(s), { q: 0, r: 0 });
+    assert.ok(hasCondition(s, 'old_wound'));
   });
 
   it('retreat can succeed (and is easier when hidden)', () => {
     const s = act(begin('glimmerjaw'), 'retreat', HIT);
     assert.equal(s.encounter!.ended, 'neutral');
-    assert.deepEqual(s.position, { q: 0, r: 0 });
+    assert.deepEqual(at(s), { q: 0, r: 0 });
   });
 
   it('hidden Spore-lung betrays a hiding player, and the cough reveals the trait', () => {
@@ -172,7 +173,7 @@ describe('The Silent Lift', () => {
   it('alternative: climb down for a cog; clumsiness removes the option', () => {
     let s = act(begin('silent_lift'), 'climb', HIT);
     assert.ok(carries(s, 'brass_cog'));
-    const clumsy = begin('silent_lift', 'soft_footed', withTrait('old_wound', 'imposed'));
+    const clumsy = begin('silent_lift', 'soft_footed', withCondition('old_wound'));
     s = act(clumsy, 'climb', 0.5);
     assert.ok(!carries(s, 'brass_cog'));
   });
@@ -216,7 +217,7 @@ describe('The Breathing Garden', () => {
   it('lingering among the vines on an exhale overwhelms you', () => {
     const s = run(begin('breathing_garden'), ['advance', 'advance', 'wait']);
     assert.equal(s.encounter!.ended, 'setback');
-    assert.deepEqual(s.position, { q: 0, r: 0 });
+    assert.deepEqual(at(s), { q: 0, r: 0 });
     assert.ok(hasTrait(s, 'spore_lung'));
   });
 
@@ -268,7 +269,7 @@ describe('The Sleeping Machine', () => {
     assert.ok(optionIds(s).includes('whisper'));
     s = act(s, 'whisper');
     assert.equal(s.encounter!.ended, 'success');
-    assert.equal(s.mapRevealed, true);
+    assert.equal(regionMapRevealed(s.world, content.world), true);
     assert.ok(carries(s, 'brass_cog'));
   });
 
@@ -276,7 +277,7 @@ describe('The Sleeping Machine', () => {
     let s = run(begin('sleeping_machine'), ['lamp', 'lamp', 'lamp']);
     assert.equal(s.encounter!.ended, 'setback');
     assert.ok(carries(s, 'cracked_lamp') && !carries(s, 'lamp'));
-    assert.deepEqual(s.position, { q: 0, r: 0 });
+    assert.deepEqual(at(s), { q: 0, r: 0 });
     s = createEncounter(leaveEncounter(s), 'glimmerjaw', content);
     assert.ok(!optionIds(s).includes('lamp'));
   });
@@ -302,12 +303,12 @@ describe('The Sleeping Machine', () => {
     const calm = begin('sleeping_machine');
     calm.character.inventory.push({ itemId: 'glimmer_shard', quantity: 1 });
     const mapped = act(calm, 'shard');
-    assert.equal(mapped.mapRevealed, true);
+    assert.equal(regionMapRevealed(mapped.world, content.world), true);
     assert.ok(mapped.codex.includes('machine_map'));
     const edgy = begin('sleeping_machine');
     edgy.character.inventory.push({ itemId: 'glimmer_shard', quantity: 1 });
     const angry = act(act(edgy, 'strike'), 'shard');
-    assert.equal(angry.mapRevealed, false);
+    assert.equal(regionMapRevealed(angry.world, content.world), false);
   });
 
   it('hidden interaction: three-then-two (or a Glimmerjaw tooth) opens the hidden panel', () => {
@@ -369,9 +370,9 @@ describe('The Empty Nest', () => {
     assert.ok(watcher.codex.includes('the_tenant_seen'));
     const slipped = act(run(begin('empty_nest'), ['bones', 'tunnel'], HIT), 'down', HIT);
     assert.equal(slipped.encounter!.ended, 'neutral');
-    const clumsy = act(investigate(begin('empty_nest', 'soft_footed', withTrait('old_wound', 'imposed'))), 'wait', MISS);
+    const clumsy = act(investigate(begin('empty_nest', 'soft_footed', withCondition('old_wound'))), 'wait', MISS);
     assert.equal(clumsy.encounter!.ended, 'setback');
-    assert.deepEqual(clumsy.position, { q: 0, r: 0 });
+    assert.deepEqual(at(clumsy), { q: 0, r: 0 });
   });
 
   it('decision: an offering makes the Hollow safer; burning the nest makes an enemy', () => {

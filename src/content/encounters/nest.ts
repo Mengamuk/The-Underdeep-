@@ -1,4 +1,4 @@
-import type { EncounterDef } from '../../engine/types.js';
+import type { EncounterDef } from '../../systems/scene/types.js';
 import { addV, any, chance, codex, f, gain, give, item, setF, setV, tag, take, v } from '../dsl.js';
 
 // Hidden rules:

@@ -1,8 +1,12 @@
 import { loadContent } from '../src/content/index.js';
-import { newGame } from '../src/engine/game.js';
-import { scriptedRng } from '../src/engine/rng.js';
-import { availableOptions, choose, createEncounter } from '../src/engine/scene.js';
-import type { GameState } from '../src/engine/types.js';
+import { newGame } from '../src/state/game.js';
+import { scriptedRng } from '../src/core/rng.js';
+import { availableOptions, choose, createEncounter } from '../src/systems/scene/scene.js';
+import * as Inv from '../src/systems/inventory/inventory.js';
+import { countOf } from '../src/systems/inventory/inventory.js';
+
+export { Inv };
+import type { GameState } from '../src/state/types.js';
 
 export const content = loadContent();
 
@@ -31,7 +35,12 @@ export function run(state: GameState, ids: string[], roll: number | number[] = 0
 
 export const optionIds = (s: GameState) => availableOptions(s, content).map((o) => o.id);
 export const hasTrait = (s: GameState, id: string) => s.character.traits.some((t) => t.id === id);
-export const carries = (s: GameState, id: string) => s.character.inventory.some((i) => i.itemId === id);
+export const hasCondition = (s: GameState, id: string) => s.character.conditions.some((k) => k.id === id);
+export const carries = (s: GameState, id: string) => countOf(s.character, id) > 0;
+export const at = (s: GameState) => s.world.position.hex;
+export const withCondition = (id: string) => (s: GameState) => {
+  s.character.conditions.push({ id, severity: 'minor', revealed: true, age: 0 });
+};
 export const withTrait = (id: string, origin: 'acquired' | 'imposed' | 'selected' = 'acquired') => (s: GameState) => {
   s.character.traits.push({ id, origin, revealed: true, age: 0 });
 };

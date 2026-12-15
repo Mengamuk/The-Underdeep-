@@ -1,30 +1,40 @@
-# Architecture (exploration prototype)
+# Underdeep architecture
 
-One generic scene engine runs every encounter from data. Content never contains engine logic;
-the engine never contains encounter-specific rules.
+Underdeep is an exploration and settlement RPG. Text encounters are one subsystem; so are tactical combat (contracts
+only so far), the Refuge, research and crafting. See `MILESTONE_2_ARCHITECTURE.md` for the reasoning and decisions.
 
-| Layer | Files | Rule |
-|---|---|---|
-| Vocabulary | `engine/types.ts` | Conditions, effects, outcomes, nodes, reactions. Plain JSON data. |
-| Rules | `engine/conditions.ts`, `effects.ts`, `scene.ts` | Pure: state in, new state out. Randomness only via an injected seeded RNG. |
-| Run | `engine/game.ts`, `hex.ts`, `persistence.ts` | Expedition start, movement, save/load. |
-| Content | `content/*` | Traits, items, codex, map, five encounters. Validated at startup (`validate.ts`). |
-| Presentation | `ui/*` | Renders state; forwards choices; shows no numbers. |
+```
+src/
+  core/        rng.ts (seeded, injected), hex.ts (axial geometry), cond.ts (shared condition vocabulary)
+  systems/
+    character/ identity, traits, conditions, hidden-tag derivation. No numeric attributes.
+    inventory/ item definitions, stacks, equipment slots, relics, item tags
+    world/     regions, regional hex maps, locations, points of interest, passages, discovery
+    scene/     the text-encounter engine: node -> option -> outcome -> guards -> reaction -> next node
+    combat/    contracts: enemy/combat definitions, state, actions, results, engine interface, registry
+    refuge/    population, rooms, shared storage, jobs and the clock
+    research/  research projects and production recipes (they queue Refuge jobs)
+    codex/     persistent field-journal entries
+  state/       GameState and Content types, orchestration (game.ts), persistence, migrations
+  content/     data only: items, traits, conditions, codex, world, refuge, research, encounters, + validation
+  ui/          app.ts (shell), screens/ (Refuge, World, Character, Inventory, Journal, scene, start), components/
+tests/         one file per layer; fixtures/ holds real saves from the v2 prototype
+```
 
-## Scene step (`choose`)
-option outcome -> guards -> world reaction -> guards -> end-of-round -> next node.
-Outcomes are an ordered list: the first whose `when` holds (and whose `chance` passes) is used; the last is unconditional.
+## Rules
 
-## Traits and hidden rules
-Traits and carried items grant *tags*. Rules respond to tags (`quiet`, `mechanical`, `observant`, `light_sensitive`, ...), so
-traits and equipment change what is possible and how likely it is, without any numbers being shown.
-Imposed traits may be unrevealed (`revealWhen`); they act immediately and the player learns of them later.
-Two traits can evolve into a third (`evolves`). Some traits fade (`fadesAfter`).
+- Systems are pure: state in, state out (callers clone first); randomness only through the injected RNG.
+- No system touches the DOM or storage. A test enforces it, and that no system imports `state/` except for types.
+- Combat and the scene engine never import each other. They meet in `state/`.
+- Content is data and is validated at startup. Content errors fail loudly; stale content in a save does not.
+- The UI shows no numbers for character ability, no probabilities and no internal tags.
 
-## State
-Encounter variables (`vars`) are per visit. Run `flags` hold knowledge (`k_*`), world changes (`w_*`) and bookkeeping.
-The codex is a list of ids that survives new expeditions.
+## Saves
 
-## Replaced from Milestone 1
-The attribute and combat engine (STR/AGI, health, rules, behaviour, player-actions) was removed. Kept: RNG, hex geometry,
-build/test tooling, persistence approach, UI shell. The earlier version is archived outside the project.
+`{"format":"underdeep-save","version":3,"state":{...}}`. To change the state shape: bump `CURRENT_VERSION`, add a
+`vN -> vN+1` function to `MIGRATIONS` (pure, no live content), add a fixture of the old shape, and add a test.
+
+## Commands
+
+`npm test` (compile, then Node's built-in runner), `npm run typecheck`, `npm run build`, `npm run bundle` for the
+single-file HTML, `npm start` to serve `dist/`.

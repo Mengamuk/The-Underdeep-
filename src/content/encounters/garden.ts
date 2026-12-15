@@ -1,4 +1,4 @@
-import type { Effect, EncounterDef } from '../../engine/types.js';
+import type { Effect, EncounterDef } from '../../systems/scene/types.js';
 import { addV, any, chance, codex, f, fmax, gain, give, item, setF, setV, tag, take, v, vmax } from '../dsl.js';
 
 const cycle: Effect = { op: 'var', name: 'phase', add: 1, mod: 4 };

@@ -1,4 +1,5 @@
-import type { CodexDef, Content } from '../engine/types.js';
+import type { Content } from '../state/types.js';
+import type { CodexDef } from '../systems/codex/types.js';
 import { CODEX } from './codex.js';
 import { breathingGarden } from './encounters/garden.js';
 import { glimmerjaw } from './encounters/glimmerjaw.js';
@@ -6,7 +7,10 @@ import { silentLift } from './encounters/lift.js';
 import { sleepingMachine } from './encounters/machine.js';
 import { emptyNest } from './encounters/nest.js';
 import { ITEMS } from './items.js';
-import { MAP } from './map.js';
+import { CONDITIONS } from './conditions.js';
+import { RECIPES, RESEARCH } from './research.js';
+import { REFUGE } from './refuge.js';
+import { WORLD } from './world.js';
 import { TRAITS } from './traits.js';
 import { validateContent } from './validate.js';
 
@@ -16,25 +20,34 @@ export class ContentError extends Error {
   }
 }
 
-/** Every trait gets a codex entry, written from its own field note. */
-function traitEntries(): CodexDef[] {
-  return TRAITS.map((t) => ({ id: `trait_${t.id}`, category: 'trait', title: t.name, note: t.note }));
+/** Every trait and condition gets a codex entry, written from its own field note. */
+function selfEntries(): CodexDef[] {
+  return [
+    ...TRAITS.map((t): CodexDef => ({ id: `trait_${t.id}`, category: 'trait', title: t.name, note: t.note })),
+    ...CONDITIONS.map((c): CodexDef => ({ id: `condition_${c.id}`, category: 'condition', title: c.name, note: c.note })),
+  ];
 }
 
 export function buildContent(): Content {
   return {
     items: Object.fromEntries(ITEMS.map((i) => [i.id, i])),
     traits: Object.fromEntries(TRAITS.map((t) => [t.id, t])),
-    codex: Object.fromEntries([...CODEX, ...traitEntries()].map((c) => [c.id, c])),
+    codex: Object.fromEntries([...CODEX, ...selfEntries()].map((c) => [c.id, c])),
     encounters: Object.fromEntries([glimmerjaw, silentLift, breathingGarden, sleepingMachine, emptyNest].map((e) => [e.id, e])),
-    map: MAP,
+    conditions: Object.fromEntries(CONDITIONS.map((c) => [c.id, c])),
+    world: WORLD,
+    refuge: REFUGE,
+    research: Object.fromEntries(RESEARCH.map((r) => [r.id, r])),
+    recipes: Object.fromEntries(RECIPES.map((r) => [r.id, r])),
+    enemies: {},
+    combats: {},
     startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
     startingItems: [
-      { item: 'hatchet', qty: 1 },
+      { item: 'hatchet', qty: 1, equip: true },
       { item: 'crowbar', qty: 1 },
       { item: 'rope', qty: 1 },
-      { item: 'scarf', qty: 1 },
-      { item: 'lamp', qty: 1 },
+      { item: 'scarf', qty: 1, equip: true },
+      { item: 'lamp', qty: 1, equip: true },
       { item: 'bell', qty: 2 },
       { item: 'flare', qty: 1 },
     ],

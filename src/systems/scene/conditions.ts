@@ -1,5 +1,9 @@
 // Evaluating conditions and chances. Pure: reads state, never changes it.
-import type { Chance, Character, Cond, Content, GameState } from './types.js';
+import { characterTags, hasCondition, hasTrait } from '../character/character.js';
+import { countOf } from '../inventory/inventory.js';
+import { hasChange } from '../world/world.js';
+import type { Content, GameState } from '../../state/types.js';
+import type { Chance, Cond } from './types.js';
 
 export interface EvalCtx {
   state: GameState;
@@ -7,29 +11,22 @@ export interface EvalCtx {
   vars: Record<string, number>;
 }
 
-export function itemCount(character: Character, itemId: string): number {
-  return character.inventory.find((s) => s.itemId === itemId)?.quantity ?? 0;
-}
-
-/** Hidden capabilities: the union of tags from every trait held and every item carried. */
-export function characterTags(character: Character, content: Content): Set<string> {
-  const tags = new Set<string>();
-  for (const t of character.traits) for (const tag of content.traits[t.id]?.tags ?? []) tags.add(tag);
-  for (const s of character.inventory) for (const tag of content.items[s.itemId]?.tags ?? []) tags.add(tag);
-  return tags;
-}
+export const itemCount = countOf;
 
 const within = (value: number, min: number | undefined, max: number | undefined, defaultMin = 1) =>
   value >= (min ?? defaultMin) && value <= (max ?? Infinity);
 
 export function check(cond: Cond, ctx: EvalCtx): boolean {
-  if ('tag' in cond) return characterTags(ctx.state.character, ctx.content).has(cond.tag);
-  if ('trait' in cond) return ctx.state.character.traits.some((t) => t.id === cond.trait);
-  if ('item' in cond) return itemCount(ctx.state.character, cond.item) > 0;
+  const c = ctx.state.character;
+  if ('tag' in cond) return characterTags(c, ctx.content).has(cond.tag);
+  if ('trait' in cond) return hasTrait(c, cond.trait);
+  if ('condition' in cond) return hasCondition(c, cond.condition);
+  if ('item' in cond) return countOf(c, cond.item) > 0;
   if ('flag' in cond) return within(ctx.state.flags[cond.flag] ?? 0, cond.min, cond.max);
   if ('var' in cond) return within(ctx.vars[cond.var] ?? 0, cond.min, cond.max);
+  if ('world' in cond) return hasChange(ctx.state.world, cond.world);
   if ('not' in cond) return !check(cond.not, ctx);
-  return cond.any.some((c) => check(c, ctx));
+  return cond.any.some((x) => check(x, ctx));
 }
 
 export function allHold(conds: Cond[] | undefined, ctx: EvalCtx): boolean {

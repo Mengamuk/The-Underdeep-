@@ -1,5 +1,5 @@
-import type { EncounterDef } from '../../engine/types.js';
-import { addV, any, chance, codex, f, gain, give, item, no, setF, setV, tag, take, v, vmax } from '../dsl.js';
+import type { EncounterDef } from '../../systems/scene/types.js';
+import { addV, any, chance, codex, f, gain, give, hurt, item, no, setF, setV, tag, take, v, vmax } from '../dsl.js';
 
 // Hidden rules (all discoverable by experiment):
 //  - hunts sound and motion; stillness confuses it; light dazzles it; it forgets a hider after two passes
@@ -201,7 +201,7 @@ export const glimmerjaw: EncounterDef = {
       outcomes: [
         {
           text: 'Teeth rake your shoulder and your lamp skitters across the stone. You stumble out through the tunnel with your arm numb, and the creature lets you go.',
-          fx: [gain('old_wound', 'imposed')],
+          fx: [hurt('old_wound')],
           end: 'setback',
           toCamp: true,
         },
