@@ -25,6 +25,8 @@ Contents: 1 requirements, 2 what exists, 3 proposal, 4 how it works, 5 conflicts
 | C10 | An encounter can **never stay unresolved forever**: there is a timeout and a fallback. |
 | C11 | Lightweight, and **deterministic where practical**. No unnecessary complexity before the core loop is proven. |
 
+**Answers given after the first draft:** defeat can be fatal (D1); the radio is flavour only (D2); helping can be for loot or to rescue someone (D3). Section 8 records them.
+
 Earlier answers that interact with this: real-time clock, six pack places, injuries that heal slowly and bring complications in the field.
 
 ### 1.2 Recommendations (mine; each can be overruled)
@@ -37,6 +39,7 @@ R5 Hand off from exploration with a **new hostile point of interest**, not from 
 R6 Use **three internal axes** (strike, guard, cunning) driven by hidden tags. Numbers stay internal.
 R7 Offer the initiator a **stance** for deadline expiry: fight as prepared, or withdraw if outmatched.
 R8 For the solo prototype, simulate responders with **Refuge inhabitants**, through the same join API real players will use.
+R9 Make defeat **downing, then death only if nobody comes** (section 4.6). It unifies "defeat can be fatal" with "help to rescue someone".
 
 ---
 
@@ -254,6 +257,16 @@ While `preparing`, a participant can: **ready an ability** (from those their tag
 
 ---
 
+### 4.6 Defeat, rescue and death (follows from D1 and D3)
+
+Recommendation R9. A lost fight does not kill anyone on the spot.
+
+- **Defeat leaves the losers *downed* at the site.** Each downed participant gets a serious injury and a `rescueBy` deadline (a second window, longer than the preparation window).
+- **Rescue is the same machinery.** A downed explorer is a persistent record at the site that others can see on the radio ("someone is down at the Hollow"). A helper who travels there can **carry them out**: the rescued character is home, still seriously injured (this is the "send someone to carry the wounded" idea from your injury answer). If the enemy is still there, the rescuer meets it first, as a normal encounter at that site. That gives **loot** and **rescue** as two different reasons to answer a call (D3).
+- **If `rescueBy` passes with nobody coming, the downed character dies.** Same lazy rule as everything else: it is decided at the next sync, from the frozen record.
+- **Protections that keep it fair:** the initiator's `withdraw_if_outmatched` stance; a participant can withdraw before resolution; only a *defeat* band can down anyone; a `costly_victory` injures but never downs.
+- **What death means** (new character, inheritance of items or relics, what the Refuge remembers) is not designed: question Q8 below. Until then, the prototype should stop at *downed* and mark death as a flag, not delete a save.
+
 ## 5. Conflicts with current systems
 
 ### 5.1 Game state: the largest conflict
@@ -350,15 +363,27 @@ A backend, accounts, trading loot, party chat, a radio-room facility rule, multi
 | A6 | A site has at most one live encounter; later arrivals join it. |
 | A7 | Numbers (toughness, edges, windows) are internal, in content, and placeholders. A one-hour window is a starting guess. |
 | A8 | Loot is rolled per participant. There is no pooling or splitting, to avoid arguments about shares. |
-| A9 | Participants and inhabitants cannot be hurt beyond the existing conditions; death is not part of this design. |
+| A9 | ~~Death is not part of this design.~~ **Superseded by D1**: defeat can be fatal, through the downed state in section 4.6. |
 | A10 | Every enemy is placeholder content; the world and lore are yours. |
 
 ### Questions that change the design (none blocks step 1)
 
-1. **Backend.** Where will shared state live, and is it acceptable to design for a store interface now and write only the local one? (Everything else follows from this.)
-2. **Death.** Can defeat ever be fatal for a player, or only injuring and sending home? I assumed non-fatal.
-3. **Radio.** Must a radio facility exist (in the Refuge, or carried) to send or answer calls?
-4. **Rewards for helpers.** Is per-participant loot enough, or should helping have a reason beyond loot (reputation, shared Refuge benefit)?
+1. **Backend.** Where will shared state live? See D4 for what this means and what I'm assuming.
+2. ~~Death~~ Answered, D1. New follow-up: **Q8, what does death cost?** A new character, with or without inheritance? Does the Refuge remember them?
+3. ~~Radio~~ Answered, D2.
+4. ~~Rewards for helpers~~ Answered, D3.
 5. **Window length.** Fixed per enemy type, chosen by the initiator, or tied to danger?
-6. **Late helpers.** Should a helper who arrives after the deadline still get anything (a thanks, or the site's leftovers), or nothing?
+6. **Late helpers.** Should a helper who arrives after the deadline still get anything, or nothing?
 7. **Spam.** Do we cap open calls per player, or let the board's age and distance sort it out?
+9. **Rescue window.** How long should a downed character wait for rescue, in real time? (Placeholder: several times the preparation window.)
+
+---
+
+## 8. Decisions recorded after the first draft
+
+| # | Decision | Effect on the design |
+|---|---|---|
+| D1 | Defeat can be fatal. | Adds the downed state and rescue deadline (4.6). Replaces assumption A9. |
+| D2 | The radio is flavour for now. | No radio facility rule. Anyone can read and answer calls. Calls are just records, so the radio can become a real facility later without changing combat. |
+| D3 | People help for loot **or to rescue someone**. | Rescue is a first-class reason to join: downed characters are visible on the radio and can be carried out (4.6). |
+| D4 | Where shared state lives: not decided. | **My working decision:** build against the `EncounterStore` interface with a local stand-in, and choose a real backend later. Nothing in the first four steps needs one. |
