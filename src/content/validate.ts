@@ -209,13 +209,43 @@ function validateRefuge(c: Content, p: string[]): void {
 }
 
 function validateCombat(c: Content, p: string[]): void {
+  const r = c.combat;
+  const knownKey = (k: string): boolean => {
+    if (k.startsWith('item:')) return !!c.items[k.slice(5)];
+    if (k.startsWith('ability:')) return !!r.abilities[k.slice(8)];
+    return true; // plain tags are an open vocabulary
+  };
   for (const [k, e] of Object.entries(c.enemies)) {
     if (e.id !== k) p.push(`enemy "${k}" has mismatched id`);
+    if (![0, 1, 2].includes(e.tier)) p.push(`enemy "${k}" has an invalid tier`);
+    if (!(e.toughness >= 0) || !(e.menace >= 0)) p.push(`enemy "${k}" has invalid toughness or menace`);
     if (e.codex && !c.codex[e.codex]) p.push(`enemy "${k}" has unknown codex entry`);
+    for (const b of e.behaviours) if (!r.behaviours[b]) p.push(`enemy "${k}" uses unknown behaviour "${b}"`);
+    for (const w of Object.keys(e.weaknesses)) if (!knownKey(w)) p.push(`enemy "${k}" has weakness on unknown "${w}"`);
+    for (const l of e.loot) {
+      if (!c.items[l.item]) p.push(`enemy "${k}" drops unknown item "${l.item}"`);
+      if (!(l.chance >= 0 && l.chance <= 1) || !(l.qty > 0)) p.push(`enemy "${k}" has an invalid loot entry for "${l.item}"`);
+    }
   }
   for (const [k, d] of Object.entries(c.combats)) {
     if (d.id !== k) p.push(`combat "${k}" has mismatched id`);
     if (d.enemies.length === 0) p.push(`combat "${k}" has no enemies`);
+    if (!(d.maxParticipants >= 1)) p.push(`combat "${k}" must allow at least one participant`);
     for (const e of d.enemies) if (!c.enemies[e.enemy] || e.count < 1) p.push(`combat "${k}" uses unknown enemy "${e.enemy}"`);
+    for (const e of d.environment) if (!r.environments[e]) p.push(`combat "${k}" uses unknown environment "${e}"`);
+  }
+  for (const [k, a] of Object.entries(r.abilities)) if (a.id !== k) p.push(`ability "${k}" has mismatched id`);
+  for (const k of Object.keys(r.itemPower)) if (!c.items[k]) p.push(`combat rules give power to unknown item "${k}"`);
+  for (const [b, mods] of Object.entries(r.behaviours)) for (const m of mods) for (const k of m.whenAny) if (!knownKey(k)) p.push(`behaviour "${b}" refers to unknown "${k}"`);
+  if (!c.conditions[r.injury]) p.push(`combat injury "${r.injury}" is not a condition`);
+  if (!r.environments[r.nightTag]) p.push(`night tag "${r.nightTag}" is not an environment`);
+  const dc = r.dayCycle;
+  if (!(dc.lengthMs > 0 && dc.nightStartMs >= 0 && dc.nightStartMs < dc.nightEndMs && dc.nightEndMs <= dc.lengthMs)) p.push('combat day cycle is not sensible');
+  if (!(r.minWindowMs > 0 && r.minWindowMs <= r.maxWindowMs)) p.push('combat windows are not sensible');
+  if (r.crowding.length === 0) p.push('combat crowding is empty');
+  for (const w of c.world.regions.flatMap((reg) => reg.hexes)) {
+    for (const poi of w.location?.pois ?? []) {
+      if (poi.kind === 'hostile' && (!poi.combatId || !c.combats[poi.combatId])) p.push(`poi "${poi.id}" is hostile without a valid combat`);
+    }
   }
 }

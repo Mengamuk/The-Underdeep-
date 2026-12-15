@@ -25,7 +25,7 @@ Contents: 1 requirements, 2 what exists, 3 proposal, 4 how it works, 5 conflicts
 | C10 | An encounter can **never stay unresolved forever**: there is a timeout and a fallback. |
 | C11 | Lightweight, and **deterministic where practical**. No unnecessary complexity before the core loop is proven. |
 
-**Answers given after the first draft:** defeat can be fatal (D1); the radio is flavour only (D2); helping can be for loot or to rescue someone (D3). Section 8 records them.
+**Answers given after the first draft:** defeat can be fatal (D1); the radio is flavour only (D2); helping can be for loot or to rescue someone (D3, since narrowed by D6); newcomers must be protected, there is no rescue system, and the deadline is nightfall (D5–D9). Section 8 records them.
 
 Earlier answers that interact with this: real-time clock, six pack places, injuries that heal slowly and bring complications in the field.
 
@@ -39,7 +39,7 @@ R5 Hand off from exploration with a **new hostile point of interest**, not from 
 R6 Use **three internal axes** (strike, guard, cunning) driven by hidden tags. Numbers stay internal.
 R7 Offer the initiator a **stance** for deadline expiry: fight as prepared, or withdraw if outmatched.
 R8 For the solo prototype, simulate responders with **Refuge inhabitants**, through the same join API real players will use.
-R9 Make defeat **downing, then death only if nobody comes** (section 4.6). It unifies "defeat can be fatal" with "help to rescue someone".
+R9 ~~Downing, then death only if nobody comes.~~ **Withdrawn (D6).** Defeat comes in graded bands, death is rare and tied to enemy tier, and there is no rescue state (section 4.6).
 
 ---
 
@@ -257,15 +257,19 @@ While `preparing`, a participant can: **ready an ability** (from those their tag
 
 ---
 
-### 4.6 Defeat, rescue and death (follows from D1 and D3)
+### 4.6 Defeat and death (as built; follows D1, D5-D9)
 
-Recommendation R9. A lost fight does not kill anyone on the spot.
+There is **no rescue system** and no downed state. Defeat is graded, and death is deliberately hard to reach.
 
-- **Defeat leaves the losers *downed* at the site.** Each downed participant gets a serious injury and a `rescueBy` deadline (a second window, longer than the preparation window).
-- **Rescue is the same machinery.** A downed explorer is a persistent record at the site that others can see on the radio ("someone is down at the Hollow"). A helper who travels there can **carry them out**: the rescued character is home, still seriously injured (this is the "send someone to carry the wounded" idea from your injury answer). If the enemy is still there, the rescuer meets it first, as a normal encounter at that site. That gives **loot** and **rescue** as two different reasons to answer a call (D3).
-- **If `rescueBy` passes with nobody coming, the downed character dies.** Same lazy rule as everything else: it is decided at the next sync, from the frozen record.
-- **Protections that keep it fair:** the initiator's `withdraw_if_outmatched` stance; a participant can withdraw before resolution; only a *defeat* band can down anyone; a `costly_victory` injures but never downs.
-- **What death means** (new character, inheritance of items or relics, what the Refuge remembers) is not designed: question Q8 below. Until then, the prototype should stop at *downed* and mark death as a flag, not delete a save.
+- **Bands.** Resolution ends in one of: `rout`, `victory`, `costly_victory`, `stalemate`, `retreat`, `disaster`, or `withdrawn`. Only `disaster` can kill.
+- **Tiers protect newcomers.** Tier 0 enemies (vermin) are never lethal. Tier 1 is lethal only in a disaster. Tier 2 is lethal sooner and cannot be escaped. The shipped placeholders are a gnawling, a ridge stalker and a deep stalker.
+- **The default stance withdraws.** An initiator who has not chosen otherwise slips away if the fight is predicted to end in `retreat` or `disaster` and the enemy can be escaped. An unprepared newcomer who runs out the clock against a tier 1 enemy walks away alive.
+- **No flooding.** A call for help is only allowed against tier 1 or higher, and once per encounter. Vermin are not worth anyone's trouble.
+- **The deadline is nightfall.** Preparation lasts until the next nightfall, never shorter than the minimum window (2 h) and never longer than the maximum (24 h). If nothing has been decided by then, the encounter resolves on its own, at night, which adds to the enemy's menace.
+- **Death.** A character who dies drops their pack and everything equipped as a **cache** on the hex where they fell. Anyone standing there can take from it as far as their own pack allows. The character is marked `dead`, and the game accepts no further actions for them.
+- **Deferred.** "Their items in town become available for looting" needs a per-character locker, and today deposits go into shared Refuge storage, so there is nothing of a character's own to open up. Death consequences generally (a new character, inheritance, what the Refuge remembers) are still to be designed. The `dead` flag and caches are the only parts built.
+
+**Interpretation to confirm.** "Players die if the encounter isn't resolved before the night" is built as: the encounter is *resolved* at nightfall, with night working against the party, and defeat at that point can be fatal only against a strong enough enemy. The stricter reading, that an unresolved encounter is automatically fatal, is not built (Q10).
 
 ## 5. Conflicts with current systems
 
@@ -363,7 +367,7 @@ A backend, accounts, trading loot, party chat, a radio-room facility rule, multi
 | A6 | A site has at most one live encounter; later arrivals join it. |
 | A7 | Numbers (toughness, edges, windows) are internal, in content, and placeholders. A one-hour window is a starting guess. |
 | A8 | Loot is rolled per participant. There is no pooling or splitting, to avoid arguments about shares. |
-| A9 | ~~Death is not part of this design.~~ **Superseded by D1**: defeat can be fatal, through the downed state in section 4.6. |
+| A9 | ~~Death is not part of this design.~~ **Superseded by D1 and D6**: defeat can be fatal, through graded bands and tiers (section 4.6). |
 | A10 | Every enemy is placeholder content; the world and lore are yours. |
 
 ### Questions that change the design (none blocks step 1)
@@ -375,7 +379,9 @@ A backend, accounts, trading loot, party chat, a radio-room facility rule, multi
 5. **Window length.** Fixed per enemy type, chosen by the initiator, or tied to danger?
 6. **Late helpers.** Should a helper who arrives after the deadline still get anything, or nothing?
 7. **Spam.** Do we cap open calls per player, or let the board's age and distance sort it out?
-9. **Rescue window.** How long should a downed character wait for rescue, in real time? (Placeholder: several times the preparation window.)
+9. ~~Rescue window.~~ Dropped: there is no rescue system (D6).
+10. **Literal reading of the night rule.** Should an encounter left unresolved at nightfall be automatically fatal, or resolved with a night penalty as built? (Section 4.6.)
+11. **Personal lockers.** Looting "items in town" after a death needs each character to own a locker, as the Refuge storage is shared today. What does a locker hold, and who may open a dead character's?
 
 ---
 
@@ -383,7 +389,12 @@ A backend, accounts, trading loot, party chat, a radio-room facility rule, multi
 
 | # | Decision | Effect on the design |
 |---|---|---|
-| D1 | Defeat can be fatal. | Adds the downed state and rescue deadline (4.6). Replaces assumption A9. |
+| D1 | Defeat can be fatal. | Graded bands and enemy tiers decide when (4.6). Replaces assumption A9. |
 | D2 | The radio is flavour for now. | No radio facility rule. Anyone can read and answer calls. Calls are just records, so the radio can become a real facility later without changing combat. |
-| D3 | People help for loot **or to rescue someone**. | Rescue is a first-class reason to join: downed characters are visible on the radio and can be carried out (4.6). |
+| D3 | People help for loot **or to rescue someone**. | Loot remains a reason to help. Rescue is **postponed by D6**. |
 | D4 | Where shared state lives: not decided. | **My working decision:** build against the `EncounterStore` interface with a local stand-in, and choose a real backend later. Nothing in the first four steps needs one. |
+| D5 | Newcomers must not go down all the time or flood others with requests. | Enemy tiers (tier 0 never lethal), a default withdraw stance, and calls for help only against tier 1 or higher, once per encounter. |
+| D6 | No rescue system for now. Keep it simple. | The downed state, rescue deadline and carrying the wounded out are removed. Supersedes R9 and the rescue half of D3. |
+| D7 | The deadline is nightfall. | `deadlineFor` = next nightfall, clamped between a minimum and a maximum window. Resolution at night adds a night modifier. |
+| D8 | On death, the backpack is left on the hex. | The dead character's pack and equipment become a cache anyone there can loot (`world.caches`). |
+| D9 | Items in town become lootable after death. | **Deferred**: it needs per-character lockers. Recorded as Q11. |

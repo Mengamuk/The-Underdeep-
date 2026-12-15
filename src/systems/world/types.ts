@@ -1,10 +1,10 @@
 import type { Cond } from '../../core/cond.js';
 import type { HexCoord } from '../../core/hex.js';
-import type { ItemCost } from '../inventory/types.js';
+import type { ItemCost, ItemInstance } from '../inventory/types.js';
 
 // ---- definitions (content) -------------------------------------------------------------------
 
-export type PoiKind = 'encounter' | 'resource' | 'lore' | 'refuge';
+export type PoiKind = 'encounter' | 'resource' | 'lore' | 'refuge' | 'hostile';
 
 /** A point of interest: one thing to do at a location. */
 export interface PoiDef {
@@ -15,6 +15,7 @@ export interface PoiDef {
   encounterId?: string; // kind: encounter
   yields?: ItemCost[]; // kind: resource (taken once)
   codex?: string; // kind: lore
+  combatId?: string; // kind: hostile (an asynchronous, automated fight)
   text?: string; // what happens when it is used (resource, lore)
   /** Not listed until found. */
   hidden?: boolean;
@@ -79,12 +80,25 @@ export interface WorldPosition {
   hex: HexCoord;
 }
 
+/** What a character who died was carrying, left where they fell for anyone to take. */
+export interface Cache {
+  id: string;
+  region: string;
+  hex: HexCoord;
+  from: string;
+  items: ItemInstance[];
+}
+
 export interface WorldState {
   position: WorldPosition;
   regions: Record<string, RegionKnowledge>;
   /** Keyed by `region:q,r`. */
   hexes: Record<string, HexKnowledge>;
   pois: Record<string, PoiProgress>;
-  /** Persistent changes to the world, by id. */
+  /**
+   * Persistent changes to the world, by id. A value of 1 is permanent; any larger value is the real time
+   * (ms) the change lasts until.
+   */
   changes: Record<string, number>;
+  caches: Cache[];
 }

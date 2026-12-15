@@ -20,7 +20,7 @@ describe('migration from the v2 prototype save (real fixtures written by the v2 
     }
   });
 
-  it('a fresh v2 game becomes a valid v3 game with equipment, a world and a Refuge', () => {
+  it('a fresh v2 game becomes a valid v4 game with equipment, a world and a Refuge', () => {
     const { state: s, report } = loadGame(fixture('v2-fresh'), content);
     assert.equal(report.migratedFrom, 2);
     assert.deepEqual(report.dropped, []);
@@ -36,7 +36,9 @@ describe('migration from the v2 prototype save (real fixtures written by the v2 
     assert.equal(s.world.position.region, 'lantern_galleries');
     assert.equal(s.refuge.capacity, 20);
     assert.ok(report.repaired.includes('refuge'));
-    assert.equal(s.combat, null);
+    assert.equal(s.engagement, null);
+    assert.deepEqual(s.encounters, {});
+    assert.equal(s.dead, null);
     assert.ok(!('position' in s) && !('visited' in s) && !('mapRevealed' in s));
   });
 
@@ -73,11 +75,11 @@ describe('migration from the v2 prototype save (real fixtures written by the v2 
     assert.ok(r.ok && r.state.encounter!.log.length > before);
   });
 
-  it('migrated saves re-save as v3 and round-trip exactly', () => {
+  it('migrated saves re-save as v4 and round-trip exactly', () => {
     for (const n of ['v2-fresh', 'v2-lift-repaired', 'v2-mid-encounter']) {
       const s = deserializeGame(fixture(n), content);
       const text = serializeGame(s);
-      assert.equal(JSON.parse(text).version, 3);
+      assert.equal(JSON.parse(text).version, 4);
       assert.equal(JSON.parse(text).format, 'underdeep-save');
       const { state, report } = loadGame(text, content);
       assert.equal(report.migratedFrom, null);
@@ -91,8 +93,8 @@ describe('migration from the v2 prototype save (real fixtures written by the v2 
     const copy = structuredClone(raw);
     const out = migrateState(2, raw);
     assert.deepEqual(raw, copy);
-    assert.equal(out.version, 3);
-    assert.equal(migrateState(3, out), out);
+    assert.equal(out.version, 4);
+    assert.equal(migrateState(4, out), out);
   });
 
   it('refuses saves from the future and from versions with no migration path', () => {
@@ -103,5 +105,39 @@ describe('migration from the v2 prototype save (real fixtures written by the v2 
   it('old codex ids kept between expeditions are renamed, and unknown ones dropped', () => {
     assert.deepEqual(normalizeCodex(['trait_old_wound', 'glimmerjaw', 'ghost', 5, 'glimmerjaw'], content), ['condition_old_wound', 'glimmerjaw']);
     assert.deepEqual(normalizeCodex('nope', content), []);
+  });
+});
+
+describe('migration from v3 (real fixtures written by the v3 build)', () => {
+  it('fixtures really are version 3, with the unused combat slot', () => {
+    for (const n of ['v3-fresh', 'v3-midgame']) {
+      const raw = JSON.parse(fixture(n));
+      assert.equal(raw.version, 3);
+      assert.ok('combat' in raw.state);
+      assert.ok(!('encounters' in raw.state));
+    }
+  });
+
+  it('a v3 save becomes v4 with no encounters, no engagement and an empty cache list', () => {
+    for (const n of ['v3-fresh', 'v3-midgame']) {
+      const before = JSON.parse(fixture(n)).state;
+      const { state: s, report } = loadGame(fixture(n), content);
+      assert.equal(report.migratedFrom, 3);
+      assert.equal(s.version, 4);
+      assert.ok(!('combat' in s));
+      assert.equal(s.engagement, null);
+      assert.deepEqual(s.encounters, {});
+      assert.equal(s.dead, null);
+      assert.deepEqual(s.world.caches, []);
+      // Nothing else changes.
+      assert.deepEqual(s.character, before.character);
+      assert.deepEqual(s.refuge, before.refuge);
+      assert.deepEqual(s.world.position, before.world.position);
+    }
+  });
+
+  it('migrated v3 saves re-save as v4 and round-trip exactly', () => {
+    const { state: s } = loadGame(fixture('v3-midgame'), content);
+    assert.deepEqual(deserializeGame(serializeGame(s), content), s);
   });
 });

@@ -1,6 +1,7 @@
 import type { Content } from '../state/types.js';
 import type { CodexDef } from '../systems/codex/types.js';
 import { CODEX } from './codex.js';
+import { COMBATS, COMBAT_CODEX, COMBAT_RULES, ENEMIES } from './combat.js';
 import { breathingGarden } from './encounters/garden.js';
 import { glimmerjaw } from './encounters/glimmerjaw.js';
 import { silentLift } from './encounters/lift.js';
@@ -32,15 +33,16 @@ export function buildContent(): Content {
   return {
     items: Object.fromEntries(ITEMS.map((i) => [i.id, i])),
     traits: Object.fromEntries(TRAITS.map((t) => [t.id, t])),
-    codex: Object.fromEntries([...CODEX, ...selfEntries()].map((c) => [c.id, c])),
+    codex: Object.fromEntries([...CODEX, ...COMBAT_CODEX, ...selfEntries()].map((c) => [c.id, c])),
     encounters: Object.fromEntries([glimmerjaw, silentLift, breathingGarden, sleepingMachine, emptyNest].map((e) => [e.id, e])),
     conditions: Object.fromEntries(CONDITIONS.map((c) => [c.id, c])),
     world: WORLD,
     refuge: REFUGE,
     research: Object.fromEntries(RESEARCH.map((r) => [r.id, r])),
     recipes: Object.fromEntries(RECIPES.map((r) => [r.id, r])),
-    enemies: {},
-    combats: {},
+    enemies: Object.fromEntries(ENEMIES.map((e) => [e.id, e])),
+    combats: Object.fromEntries(COMBATS.map((d) => [d.id, d])),
+    combat: COMBAT_RULES,
     carrySlots: 6,
     startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
     startingItems: [

@@ -2,7 +2,7 @@
 // This is the only place that knows about all of them.
 import type { CharacterDefs, Character, ConditionDef, TraitDef } from '../systems/character/types.js';
 import type { CodexDef } from '../systems/codex/types.js';
-import type { CombatDef, CombatState, EnemyDef } from '../systems/combat/types.js';
+import type { CombatDef, CombatRules, EncounterRecord, EnemyDef } from '../systems/combat/types.js';
 import type { ItemDef } from '../systems/inventory/types.js';
 import type { RefugeDef, RefugeState } from '../systems/refuge/types.js';
 import type { RecipeDef, ResearchDef } from '../systems/research/types.js';
@@ -21,6 +21,7 @@ export interface Content extends CharacterDefs {
   recipes: Record<string, RecipeDef>;
   enemies: Record<string, EnemyDef>;
   combats: Record<string, CombatDef>;
+  combat: CombatRules;
   /** How many places the pack has. Each kind of item takes one place, however many you hold. */
   carrySlots: number;
   startingTraits: string[];
@@ -33,7 +34,12 @@ export interface GameState {
   character: Character;
   world: WorldState;
   refuge: RefugeState;
-  combat: CombatState | null;
+  /** The asynchronous fight this character is committed to, if any. Locks travel and equipment. */
+  engagement: string | null;
+  /** Shared encounter records. Local for now; a server-backed store can replace this without changing the rules. */
+  encounters: Record<string, EncounterRecord>;
+  /** Set when the character has died. */
+  dead: { region: string; hex: { q: number; r: number }; at: number } | null;
   encounter: EncounterState | null;
   /** Run-level flags: knowledge (k_*), world changes made by encounters (w_*), bookkeeping (done_*, visits_*). */
   flags: Record<string, number>;

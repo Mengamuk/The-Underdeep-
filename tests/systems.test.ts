@@ -5,12 +5,10 @@ import { buildContent } from '../src/content/index.js';
 import { validateContent } from '../src/content/validate.js';
 import { createRng, scriptedRng } from '../src/core/rng.js';
 import {
-  advanceRefuge, atRefuge, discardItem, syncRefuge, availableLinks, combatAct, equipItem, finishCombat, fitRelic, hexState, moveTo, refugeAssign, refugeBuild, refugeDeposit,
-  refugeMake, refugeRepair, refugeStudy, refugeWithdraw, startCombat, unequipSlot, useLink, visitPoi,
+  advanceRefuge, atRefuge, discardItem, syncRefuge, availableLinks, equipItem, fitRelic, hexState, moveTo, refugeAssign, refugeBuild, refugeDeposit,
+  refugeMake, refugeRepair, refugeStudy, refugeWithdraw, unequipSlot, useLink, visitPoi,
 } from '../src/state/game.js';
 import { addCondition, ageCharacter, characterTags, createCharacter } from '../src/systems/character/character.js';
-import { CombatRegistry } from '../src/systems/combat/registry.js';
-import type { CombatEngine, CombatState } from '../src/systems/combat/types.js';
 import * as Inv from '../src/systems/inventory/inventory.js';
 import { addInhabitant, createRefuge, spaceLeft } from '../src/systems/refuge/refuge.js';
 import { revealRegionMap, recordChange } from '../src/systems/world/world.js';
@@ -340,98 +338,7 @@ describe('the Refuge', () => {
   });
 });
 
-describe('combat contracts', () => {
-  const engine: CombatEngine = {
-    id: 'test',
-    start: (def, ctx) => ({
-      defId: def.id, engineId: 'test', round: 1, turn: 0, environment: def.environment, log: [], outcome: null, data: {},
-      combatants: [
-        { id: 'p', side: 'player', defId: null, tags: [...ctx.tags], status: [], cell: null },
-        { id: 'e1', side: 'enemy', defId: 'rat', tags: [], status: [], cell: null },
-      ],
-    }),
-    legalActions: (st) => (st.outcome ? [] : [{ kind: 'attack', actorId: 'p', targetId: 'e1' }, { kind: 'retreat', actorId: 'p' }]),
-    act(st: CombatState, a) {
-      st.outcome = a.kind === 'retreat' ? 'fled' : 'victory';
-      st.log.push(a.kind);
-      return st;
-    },
-    result: (st) =>
-      st.outcome
-        ? {
-            outcome: st.outcome,
-            injuries: st.outcome === 'fled' ? [{ condition: 'old_wound', severity: 'minor' }] : [],
-            loot: st.outcome === 'victory' ? [{ item: 'glimmer_tooth', qty: 1 }] : [],
-            consumed: [{ item: 'flare', qty: 1 }],
-            discoveries: ['glimmerjaw'],
-            notes: [],
-          }
-        : null,
-  };
-  const withCombat = () => {
-    const c = buildContent();
-    c.enemies['rat'] = { id: 'rat', name: 'Rat', description: '', tags: ['small'], behaviours: ['skittish'] };
-    c.combats['skirmish'] = { id: 'skirmish', title: 'A skirmish', engine: 'test', enemies: [{ enemy: 'rat', count: 1 }], environment: ['dark'] };
-    return c;
-  };
-  const registry = new CombatRegistry().register(engine);
-
-  it('content can describe enemies and fights, and is validated', () => {
-    assert.deepEqual(validateContent(withCombat()), []);
-    const bad = withCombat();
-    bad.combats['skirmish']!.enemies = [{ enemy: 'ghost', count: 1 }];
-    assert.match(validateContent(bad).join('\n'), /unknown enemy "ghost"/);
-  });
-
-  it('registers engines once, and refuses unknown ones', () => {
-    assert.throws(() => registry.register(engine), /already registered/);
-    const c = withCombat();
-    c.combats['skirmish']!.engine = 'missing';
-    assert.equal(startCombat(fresh(), 'skirmish', c, registry).ok, false);
-  });
-
-  it('starts a fight with the character’s tags, and only lets legal actions through', () => {
-    const c = withCombat();
-    let s = ok(startCombat(fresh(), 'skirmish', c, registry, scriptedRng([0])));
-    assert.ok(s.combat!.combatants[0]!.tags.includes('blade'));
-    assert.equal(s.combat!.environment[0], 'dark');
-    assert.equal(combatAct(s, { kind: 'wait', actorId: 'p' }, c, registry).ok, false);
-    assert.equal(finishCombat(s, c, registry).ok, false); // not over yet
-    s = ok(combatAct(s, { kind: 'attack', actorId: 'p', targetId: 'e1' }, c, registry, scriptedRng([0])));
-    assert.equal(s.combat!.outcome, 'victory');
-  });
-
-  it('applies results to the rest of the game: loot, spent items, discoveries, injuries', () => {
-    const c = withCombat();
-    let s = ok(startCombat(fresh(), 'skirmish', c, registry));
-    s = ok(combatAct(s, { kind: 'attack', actorId: 'p', targetId: 'e1' }, c, registry));
-    const won = ok(finishCombat(s, c, registry));
-    assert.equal(won.combat, null);
-    assert.ok(carries(won, 'glimmer_tooth') && !carries(won, 'flare') && won.codex.includes('glimmerjaw'));
-
-    let t = walk(fresh(), [1, 0]);
-    t = ok(startCombat({ ...structuredClone(t), encounter: null }, 'skirmish', c, registry));
-    t = ok(combatAct(t, { kind: 'retreat', actorId: 'p' }, c, registry));
-    const fled = ok(finishCombat(t, c, registry));
-    assert.ok(hasCondition(fled, 'old_wound'));
-  });
-
-  it('cannot start while a scene is under way, and a fight blocks walking', () => {
-    const c = withCombat();
-    const inScene = walk(fresh(), [0, -1]);
-    assert.equal(startCombat(inScene, 'skirmish', c, registry).ok, false);
-    const fighting = ok(startCombat(fresh(), 'skirmish', c, registry));
-    assert.equal(moveTo(fighting, { q: 1, r: 0 }, c).ok, false);
-    assert.equal(startCombat(fighting, 'skirmish', c, registry).ok, false);
-  });
-
-  it('a fight in progress survives saving', async () => {
-    const { serializeGame, deserializeGame } = await import('../src/state/persistence.js');
-    const c = withCombat();
-    const s = ok(startCombat(fresh(), 'skirmish', c, registry));
-    assert.deepEqual(deserializeGame(serializeGame(s), c), s);
-  });
-
+describe('combat and scenes stay apart', () => {
   it('keeps combat out of the scene engine, and the scene engine out of combat', () => {
     for (const f of readdirSync('src/systems/scene')) {
       if (!f.endsWith('.ts')) continue;

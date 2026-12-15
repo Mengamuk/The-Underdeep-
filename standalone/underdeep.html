@@ -143,6 +143,108 @@ const CODEX = [
 
 Object.assign(__exports, { CODEX });
 };
+__defs["content/combat"] = function (__exports, __req) {
+const HOUR = 60 * 60 * 1000;
+const COMBAT_RULES = {
+    tagPower: {
+        blade: { strike: 2 },
+        force: { strike: 1 },
+        cloth: { guard: 1 },
+        tough: { guard: 2 },
+        lamp: { cunning: 1 },
+        quiet: { cunning: 1 },
+        observant: { cunning: 1 },
+        clumsy: { guard: -1 },
+    },
+    itemPower: {
+        flare: { cunning: 3 },
+        bell: { cunning: 2 },
+    },
+    abilities: {
+        ambush: { id: 'ambush', name: 'Ambush', description: 'Wait in the dark and strike first.', requires: ['quiet'], edge: { strike: 2 } },
+        dazzle: { id: 'dazzle', name: 'Dazzle', description: 'Swing the lamp into its eyes.', requires: ['lamp'], edge: { cunning: 1 } },
+        brace: { id: 'brace', name: 'Brace', description: 'Plant your feet and take it on the shield arm.', requires: [], edge: { guard: 2 } },
+    },
+    environments: {
+        dark: { unless: { tag: 'lamp', edge: { strike: -1, cunning: -1 } } },
+        narrow: { maxEffective: 2 },
+        night: { menace: 1 },
+    },
+    behaviours: {
+        hunts_sound: [
+            { whenAny: ['noisy'], each: true, menace: 1 },
+            { whenAny: ['item:bell'], menace: -2 },
+        ],
+        light_averse: [{ whenAny: ['item:flare', 'lamp', 'ability:dazzle'], menace: -1.5 }],
+    },
+    crowding: [1, 0.7, 0.5, 0.4],
+    swing: 1,
+    routAt: 3,
+    disasterRatio: 0.5,
+    lethalHarm: [null, 3, 2],
+    hurtHarm: 0.5,
+    seriousHarm: 2,
+    injury: 'old_wound',
+    dayCycle: { lengthMs: 24 * HOUR, nightStartMs: 18 * HOUR, nightEndMs: 24 * HOUR },
+    minWindowMs: 2 * HOUR,
+    maxWindowMs: 24 * HOUR,
+    nightTag: 'night',
+};
+const ENEMIES = [
+    {
+        id: 'gnawling',
+        name: 'Gnawling',
+        description: 'Knee-high, chisel-toothed, and more pest than peril.',
+        tier: 0,
+        tags: ['vermin'],
+        behaviours: [],
+        toughness: 3,
+        menace: 2,
+        weaknesses: { blade: 1 },
+        loot: [{ item: 'nest_down', qty: 1, chance: 0.5 }],
+        codex: 'gnawling',
+    },
+    {
+        id: 'ridge_stalker',
+        name: 'Ridge stalker',
+        description: 'A long ceiling hunter that listens before it looks.',
+        tier: 1,
+        tags: ['hunter'],
+        behaviours: ['hunts_sound', 'light_averse'],
+        toughness: 6,
+        menace: 5,
+        weaknesses: { 'item:flare': 2, lamp: 1 },
+        loot: [{ item: 'glimmer_tooth', qty: 1, chance: 0.6 }],
+        codex: 'ridge_stalker',
+    },
+    {
+        id: 'deep_stalker',
+        name: 'Deep stalker',
+        description: 'Older and larger than anything above it, and it does not let go.',
+        tier: 2,
+        tags: ['hunter'],
+        behaviours: ['hunts_sound'],
+        toughness: 9,
+        menace: 8,
+        weaknesses: { 'item:flare': 1 },
+        loot: [{ item: 'shed_scale', qty: 1, chance: 0.7 }],
+        codex: 'deep_stalker',
+        escapable: false,
+    },
+];
+const COMBATS = [
+    { id: 'gnawling_den', title: 'A gnawling den', enemies: [{ enemy: 'gnawling', count: 1 }], environment: ['dark'], maxParticipants: 2, respawnMs: 12 * HOUR },
+    { id: 'stalker_ledge', title: 'The stalker’s ledge', enemies: [{ enemy: 'ridge_stalker', count: 1 }], environment: ['dark', 'narrow'], maxParticipants: 4, respawnMs: 24 * HOUR },
+    { id: 'deep_lair', title: 'The deep lair', enemies: [{ enemy: 'deep_stalker', count: 1 }], environment: ['dark'], maxParticipants: 4 },
+];
+const COMBAT_CODEX = [
+    { id: 'gnawling', category: 'creature', title: 'Gnawling', note: 'Chews rope, boots and, given the chance, ankles. Loud, stupid, and hard to be properly afraid of.' },
+    { id: 'ridge_stalker', category: 'creature', title: 'Ridge stalker', note: 'It hangs above the ledge and waits for something to make a noise. Bright light sends it off. I would not go up alone.' },
+    { id: 'deep_stalker', category: 'creature', title: 'Deep stalker', note: 'Whatever tales say about it undersell it. It does not give up a trail, and it does not mind the dark at all.' },
+];
+
+Object.assign(__exports, { COMBAT_RULES, ENEMIES, COMBATS, COMBAT_CODEX });
+};
 __defs["content/conditions"] = function (__exports, __req) {
 /** Injuries and temporary states. They heal; traits do not. */
 const CONDITIONS = [
@@ -1277,6 +1379,7 @@ Object.assign(__exports, { emptyNest });
 };
 __defs["content/index"] = function (__exports, __req) {
 const { CODEX } = __req("content/codex");
+const { COMBATS, COMBAT_CODEX, COMBAT_RULES, ENEMIES } = __req("content/combat");
 const { breathingGarden } = __req("content/encounters/garden");
 const { glimmerjaw } = __req("content/encounters/glimmerjaw");
 const { silentLift } = __req("content/encounters/lift");
@@ -1307,15 +1410,16 @@ function buildContent() {
     return {
         items: Object.fromEntries(ITEMS.map((i) => [i.id, i])),
         traits: Object.fromEntries(TRAITS.map((t) => [t.id, t])),
-        codex: Object.fromEntries([...CODEX, ...selfEntries()].map((c) => [c.id, c])),
+        codex: Object.fromEntries([...CODEX, ...COMBAT_CODEX, ...selfEntries()].map((c) => [c.id, c])),
         encounters: Object.fromEntries([glimmerjaw, silentLift, breathingGarden, sleepingMachine, emptyNest].map((e) => [e.id, e])),
         conditions: Object.fromEntries(CONDITIONS.map((c) => [c.id, c])),
         world: WORLD,
         refuge: REFUGE,
         research: Object.fromEntries(RESEARCH.map((r) => [r.id, r])),
         recipes: Object.fromEntries(RECIPES.map((r) => [r.id, r])),
-        enemies: {},
-        combats: {},
+        enemies: Object.fromEntries(ENEMIES.map((e) => [e.id, e])),
+        combats: Object.fromEntries(COMBATS.map((d) => [d.id, d])),
+        combat: COMBAT_RULES,
         carrySlots: 6,
         startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
         startingItems: [
@@ -1826,20 +1930,77 @@ function validateRefuge(c, p) {
             p.push(`research "${id}" depends on itself`);
 }
 function validateCombat(c, p) {
+    const r = c.combat;
+    const knownKey = (k) => {
+        if (k.startsWith('item:'))
+            return !!c.items[k.slice(5)];
+        if (k.startsWith('ability:'))
+            return !!r.abilities[k.slice(8)];
+        return true; // plain tags are an open vocabulary
+    };
     for (const [k, e] of Object.entries(c.enemies)) {
         if (e.id !== k)
             p.push(`enemy "${k}" has mismatched id`);
+        if (![0, 1, 2].includes(e.tier))
+            p.push(`enemy "${k}" has an invalid tier`);
+        if (!(e.toughness >= 0) || !(e.menace >= 0))
+            p.push(`enemy "${k}" has invalid toughness or menace`);
         if (e.codex && !c.codex[e.codex])
             p.push(`enemy "${k}" has unknown codex entry`);
+        for (const b of e.behaviours)
+            if (!r.behaviours[b])
+                p.push(`enemy "${k}" uses unknown behaviour "${b}"`);
+        for (const w of Object.keys(e.weaknesses))
+            if (!knownKey(w))
+                p.push(`enemy "${k}" has weakness on unknown "${w}"`);
+        for (const l of e.loot) {
+            if (!c.items[l.item])
+                p.push(`enemy "${k}" drops unknown item "${l.item}"`);
+            if (!(l.chance >= 0 && l.chance <= 1) || !(l.qty > 0))
+                p.push(`enemy "${k}" has an invalid loot entry for "${l.item}"`);
+        }
     }
     for (const [k, d] of Object.entries(c.combats)) {
         if (d.id !== k)
             p.push(`combat "${k}" has mismatched id`);
         if (d.enemies.length === 0)
             p.push(`combat "${k}" has no enemies`);
+        if (!(d.maxParticipants >= 1))
+            p.push(`combat "${k}" must allow at least one participant`);
         for (const e of d.enemies)
             if (!c.enemies[e.enemy] || e.count < 1)
                 p.push(`combat "${k}" uses unknown enemy "${e.enemy}"`);
+        for (const e of d.environment)
+            if (!r.environments[e])
+                p.push(`combat "${k}" uses unknown environment "${e}"`);
+    }
+    for (const [k, a] of Object.entries(r.abilities))
+        if (a.id !== k)
+            p.push(`ability "${k}" has mismatched id`);
+    for (const k of Object.keys(r.itemPower))
+        if (!c.items[k])
+            p.push(`combat rules give power to unknown item "${k}"`);
+    for (const [b, mods] of Object.entries(r.behaviours))
+        for (const m of mods)
+            for (const k of m.whenAny)
+                if (!knownKey(k))
+                    p.push(`behaviour "${b}" refers to unknown "${k}"`);
+    if (!c.conditions[r.injury])
+        p.push(`combat injury "${r.injury}" is not a condition`);
+    if (!r.environments[r.nightTag])
+        p.push(`night tag "${r.nightTag}" is not an environment`);
+    const dc = r.dayCycle;
+    if (!(dc.lengthMs > 0 && dc.nightStartMs >= 0 && dc.nightStartMs < dc.nightEndMs && dc.nightEndMs <= dc.lengthMs))
+        p.push('combat day cycle is not sensible');
+    if (!(r.minWindowMs > 0 && r.minWindowMs <= r.maxWindowMs))
+        p.push('combat windows are not sensible');
+    if (r.crowding.length === 0)
+        p.push('combat crowding is empty');
+    for (const w of c.world.regions.flatMap((reg) => reg.hexes)) {
+        for (const poi of w.location?.pois ?? []) {
+            if (poi.kind === 'hostile' && (!poi.combatId || !c.combats[poi.combatId]))
+                p.push(`poi "${poi.id}" is hostile without a valid combat`);
+        }
     }
 }
 
@@ -2081,6 +2242,21 @@ function scriptedRng(values) {
 
 Object.assign(__exports, { createRng, chance, randInt, scriptedRng });
 };
+__defs["core/time"] = function (__exports, __req) {
+const pos = (now, c) => ((now % c.lengthMs) + c.lengthMs) % c.lengthMs;
+function isNight(now, c) {
+    const p = pos(now, c);
+    return p >= c.nightStartMs && p < c.nightEndMs;
+}
+/** The next moment night begins, strictly after `now` unless it is exactly the start of night. */
+function nextNightfall(now, c) {
+    const p = pos(now, c);
+    const dayStart = now - p;
+    return p <= c.nightStartMs ? dayStart + c.nightStartMs : dayStart + c.lengthMs + c.nightStartMs;
+}
+
+Object.assign(__exports, { isNight, nextNightfall });
+};
 __defs["state/game"] = function (__exports, __req) {
 // Run-level operations: starting an expedition, moving, visiting points of interest,
 // and joining the systems together (scene, world, refuge, combat, equipment).
@@ -2094,10 +2270,15 @@ const { addEntry } = __req("systems/codex/codex");
 const Inv = __req("systems/inventory/inventory");
 const Refuge = __req("systems/refuge/refuge");
 const Research = __req("systems/research/research");
+const Fight = __req("systems/combat/encounter");
+const { assess } = __req("systems/combat/resolve");
 const World = __req("systems/world/world");
 const { CURRENT_VERSION } = __req("state/migrations");
 const SAVE_VERSION = CURRENT_VERSION;
 const fail = (state, error) => ({ ok: false, state, error });
+const DEAD = 'Your story ends here.';
+/** Dead, mid-scene, or committed to a fight: nothing else can be done meanwhile. */
+const busy = (s) => !!s.dead || !!s.encounter || !!s.engagement;
 /** `codex` carries discoveries over from earlier expeditions. */
 function newGame(seed, startingTrait, content, codex = []) {
     if (!content.startingTraits.includes(startingTrait))
@@ -2108,7 +2289,9 @@ function newGame(seed, startingTrait, content, codex = []) {
         character: createCharacter('player', 'Tamsin Vale'),
         world: World.createWorldState(content.world),
         refuge: Refuge.createRefuge(content.refuge),
-        combat: null,
+        engagement: null,
+        encounters: {},
+        dead: null,
         encounter: null,
         flags: {},
         codex: [...codex],
@@ -2139,21 +2322,27 @@ function encounterAvailable(state, encounterId, content) {
         return !(state.flags[`done_${d.id}`] ?? 0);
     return !(state.flags[`visits_${d.id}`] ?? 0);
 }
-function poiDone(state, poi, content) {
+/** A hostile site is closed while its enemy is beaten. `nowMs` lets a timed clearing lapse; without it, any clearing counts. */
+function hostileCleared(state, poi, nowMs) {
+    return nowMs === undefined ? (state.world.changes[`cleared:${poi.id}`] ?? 0) > 0 : World.changeActive(state.world, `cleared:${poi.id}`, nowMs);
+}
+function poiDone(state, poi, content, nowMs) {
     if (poi.kind === 'refuge')
         return false;
+    if (poi.kind === 'hostile')
+        return hostileCleared(state, poi, nowMs);
     if (poi.kind === 'encounter')
         return !!poi.encounterId && !encounterAvailable({ ...state, encounter: null }, poi.encounterId, content);
     return World.poiProgress(state.world, poi.id).done;
 }
 /** Points of interest at the current location that the character knows about. */
-function poiList(state, content) {
+function poiList(state, content, nowMs) {
     const loc = World.locationAt(content.world, state.world.position.region, state.world.position.hex);
     if (!loc)
         return [];
     return loc.pois
         .filter((p) => !p.hidden || World.poiProgress(state.world, p.id).found)
-        .map((poi) => ({ poi, open: !state.encounter && !poiDone(state, poi, content) && allHold(poi.requires, evalCtx(state, content)) }));
+        .map((poi) => ({ poi, open: !busy(state) && !poiDone(state, poi, content, nowMs) && allHold(poi.requires, evalCtx(state, content)) }));
 }
 function atRefuge(state, content) {
     const loc = World.locationAt(content.world, state.world.position.region, state.world.position.hex);
@@ -2189,8 +2378,12 @@ function visitPoi(state, poiId, content) {
         return fail(state, 'There is nothing like that here.');
     if (state.encounter)
         return fail(state, 'You are in the middle of something.');
+    if (state.dead)
+        return fail(state, DEAD);
     if (view.poi.kind === 'refuge')
         return { ok: true, state };
+    if (view.poi.kind === 'hostile')
+        return fail(state, 'That is not something to walk into. Prepare for it.');
     if (!view.open)
         return fail(state, 'There is nothing more to do there.');
     const next = structuredClone(state);
@@ -2201,10 +2394,12 @@ function visitPoi(state, poiId, content) {
 const sceneAvailable = (state, content) => poiList(state, content).some((v) => v.open && v.poi.kind === 'encounter');
 // ---- moving ------------------------------------------------------------------------------------
 function moveTo(state, target, content) {
+    if (state.dead)
+        return fail(state, DEAD);
     if (state.encounter)
         return fail(state, 'You cannot leave while the situation is unresolved.');
-    if (state.combat)
-        return fail(state, 'You cannot leave while a fight is under way.');
+    if (state.engagement)
+        return fail(state, 'You cannot leave while a fight is waiting on you.');
     const next = structuredClone(state);
     next.note = '';
     const r = World.travelTo(next.world, content.world, target);
@@ -2224,7 +2419,7 @@ function availableLinks(state, content) {
     return World.linksFrom(content.world, region, hex).filter((l) => allHold(l.requires, evalCtx(state, content)));
 }
 function useLink(state, linkId, content) {
-    if (state.encounter || state.combat)
+    if (busy(state))
         return fail(state, 'Not now.');
     const link = availableLinks(state, content).find((l) => l.id === linkId);
     if (!link)
@@ -2248,14 +2443,14 @@ function hexState(state, content, region, coord) {
 }
 // ---- equipment ---------------------------------------------------------------------------------------
 function equipItem(state, itemId, content) {
-    if (state.encounter || state.combat)
+    if (busy(state))
         return fail(state, 'Not now.');
     const next = structuredClone(state);
     const err = Inv.equip(next.character, itemId, content.items);
     return err ? fail(state, err) : { ok: true, state: next };
 }
 function unequipSlot(state, slot, content) {
-    if (state.encounter || state.combat)
+    if (busy(state))
         return fail(state, 'Not now.');
     const next = structuredClone(state);
     const err = Inv.unequip(next.character, slot, content.carrySlots);
@@ -2263,13 +2458,13 @@ function unequipSlot(state, slot, content) {
 }
 /** Leave something behind for good. */
 function discardItem(state, itemId) {
-    if (state.encounter || state.combat)
+    if (busy(state))
         return fail(state, 'Not now.');
     const next = structuredClone(state);
     return Inv.removeFrom(next.character.inventory, itemId, 1) === 1 ? { ok: true, state: next } : fail(state, 'You are not carrying that.');
 }
 function fitRelic(state, targetItemId, relicItemId, content) {
-    if (state.encounter || state.combat)
+    if (busy(state))
         return fail(state, 'Not now.');
     const next = structuredClone(state);
     const err = Inv.attachRelic(next.character, targetItemId, relicItemId, content.items);
@@ -2278,7 +2473,7 @@ function fitRelic(state, targetItemId, relicItemId, content) {
 function refugeStep(state, content, needsPresence, op) {
     if (needsPresence && !atRefuge(state, content))
         return fail(state, 'You have to be at the Refuge for that.');
-    if (state.encounter || state.combat)
+    if (busy(state))
         return fail(state, 'Not now.');
     const next = structuredClone(state);
     const r = op(next);
@@ -2316,70 +2511,181 @@ function advanceRefuge(state, ticks, content) {
     Refuge.advance(next.refuge, content, ticks);
     return { ok: true, state: next };
 }
-// ---- combat (contracts only; engines are registered by whoever provides them) ---------------------------
-function combatContext(state, content) {
-    return { character: state.character, tags: characterTags(state.character, content), enemies: content.enemies };
+// ---- asynchronous combat -------------------------------------------------------------------------------
+// A hostile site becomes a shared EncounterRecord. The character prepares, may call for help, and the fight is
+// resolved by a pure function when the initiator starts it or at the deadline (nightfall). Settling is lazy and
+// idempotent: whoever loads the game next applies whatever came due, with the same result.
+const fightId = (poiId) => `fight:${poiId}`;
+function hostileHere(state, poiId, content, nowMs) {
+    const view = poiList(state, content, nowMs).find((v) => v.poi.id === poiId && v.poi.kind === 'hostile');
+    if (!view)
+        return 'There is nothing like that here.';
+    if (!view.open)
+        return 'There is nothing more to do there.';
+    if (!view.poi.combatId || !content.combats[view.poi.combatId])
+        return 'Nothing can be done about that.';
+    return { poi: view.poi };
 }
-function startCombat(state, combatId, content, registry, rngOverride) {
-    if (state.encounter || state.combat)
-        return fail(state, 'Something is already under way.');
-    const def = content.combats[combatId];
-    if (!def)
-        return fail(state, 'There is no such fight.');
-    const engine = registry.get(def.engine);
-    if (!engine)
-        return fail(state, 'Nobody here knows how to run that kind of fight.');
-    const next = structuredClone(state);
-    const rng = rngOverride ?? createRng(next.rngState);
-    next.combat = engine.start(def, combatContext(next, content), rng);
-    next.rngState = rng.getState();
-    return { ok: true, state: next };
-}
-function combatAct(state, action, content, registry, rngOverride) {
-    const cs = state.combat;
-    const engine = cs && registry.get(cs.engineId);
-    if (!cs || !engine)
-        return fail(state, 'There is no fight to act in.');
-    const ctx = combatContext(state, content);
-    if (!engine.legalActions(cs, ctx).some((a) => a.kind === action.kind && a.actorId === action.actorId && (a.targetId ?? null) === (action.targetId ?? null) && (a.itemId ?? null) === (action.itemId ?? null))) {
-        return fail(state, 'That is not possible right now.');
+const asWho = (state, content) => ({
+    id: state.character.id,
+    kind: 'explorer',
+    name: state.character.name,
+    tags: [...characterTags(state.character, content)],
+});
+const nearby = (state) => ({ region: state.world.position.region, hex: state.world.position.hex });
+/** Commit to a hostile site: starts a new encounter there, or joins one that is still being prepared. */
+function startEncounter(state, poiId, nowMs, content, stance) {
+    if (busy(state))
+        return fail(state, state.dead ? DEAD : 'Not now.');
+    const settled = settleEncounters(state, nowMs, content);
+    const base = settled.state;
+    const h = hostileHere(base, poiId, content, nowMs);
+    if (typeof h === 'string')
+        return fail(state, h);
+    const def = content.combats[h.poi.combatId];
+    const next = structuredClone(base);
+    next.note = '';
+    const id = fightId(poiId);
+    const existing = next.encounters[id];
+    if (existing && existing.status === 'preparing') {
+        const r = Fight.join(existing, asWho(next, content), nearby(next), nowMs, content);
+        if (!r.ok)
+            return fail(state, r.error);
     }
-    const next = structuredClone(state);
-    const rng = rngOverride ?? createRng(next.rngState);
-    next.combat = engine.act(structuredClone(cs), action, ctx, rng);
-    next.rngState = rng.getState();
+    else {
+        const rng = createRng(next.rngState);
+        const seed = Math.floor(rng.next() * 4294967296);
+        next.rngState = rng.getState();
+        next.encounters[id] = Fight.createEncounter({ id, def, site: { ...nearby(next), poiId }, initiator: asWho(next, content), now: nowMs, seed, stance }, content);
+    }
+    next.engagement = id;
     return { ok: true, state: next };
 }
-/** Applies a finished fight to the rest of the game: injuries, loot, spent items, discoveries. */
-function finishCombat(state, content, registry) {
-    const cs = state.combat;
-    const engine = cs && registry.get(cs.engineId);
-    const result = cs ? engine?.result(cs) : null;
-    if (!cs || !engine || !result)
-        return fail(state, 'The fight is not over.');
+function mine(state) {
+    return state.engagement ? state.encounters[state.engagement] ?? null : null;
+}
+function fightStep(state, nowMs, content, op) {
+    const settled = settleEncounters(state, nowMs, content);
+    const next = structuredClone(settled.state);
+    const rec = mine(next);
+    if (!rec)
+        return { ok: false, state: settled.state, error: 'You are not in a fight.' };
+    const r = op(rec, next.character.id);
+    return r.ok ? { ok: true, state: next } : { ok: false, state: settled.state, error: r.error };
+}
+/** What you will bring: one ability and some items you actually carry. */
+function prepareEncounter(state, readied, nowMs, content) {
+    for (const it of readied.items)
+        if (Inv.countOf(state.character, it.item) < it.qty)
+            return fail(state, 'You are not carrying that.');
+    return fightStep(state, nowMs, content, (rec, me) => Fight.ready(rec, me, readied, nowMs, content));
+}
+const callForHelp = (state, text, nowMs, content) => fightStep(state, nowMs, content, (rec, me) => Fight.requestHelp(rec, me, text, nowMs, content));
+/** Start the fight now rather than waiting for help. The result is applied straight away. */
+function initiateEncounter(state, nowMs, content) {
+    const r = fightStep(state, nowMs, content, (rec, me) => Fight.initiate(rec, me, nowMs, content));
+    return r.ok ? settleEncounters(r.state, nowMs, content) : r;
+}
+function withdrawFromEncounter(state, nowMs, content) {
+    const r = fightStep(state, nowMs, content, (rec, me) => Fight.leave(rec, me, nowMs));
+    if (!r.ok)
+        return r;
+    r.state.engagement = null;
+    return r;
+}
+/** How the situation looks right now, in words. */
+function dangerOf(state, nowMs, content) {
+    const rec = mine(state);
+    return rec && rec.status === 'preparing' ? assess(rec, content, nowMs).danger : null;
+}
+/**
+ * Resolve every encounter that has come due, then apply the result to this character once.
+ * Death leaves everything carried in a cache where the character fell.
+ */
+function settleEncounters(state, nowMs, content) {
+    const due = Object.values(state.encounters).some((r) => r.status === 'preparing' && nowMs >= r.resolveAt);
+    const pending = (() => {
+        const r = mine(state);
+        return !!r && r.status !== 'preparing' && !r.outcome?.appliedTo.includes(state.character.id);
+    })();
+    const released = !!state.engagement && mine(state)?.status === 'withdrawn';
+    if (!due && !pending && !released)
+        return { ok: true, state };
     const next = structuredClone(state);
+    for (const rec of Object.values(next.encounters))
+        Fight.resolveIfDue(rec, nowMs, content);
+    const rec = mine(next);
+    if (rec && rec.status === 'withdrawn')
+        next.engagement = null;
+    if (rec && rec.status === 'resolved' && rec.outcome && !rec.outcome.appliedTo.includes(next.character.id))
+        applyOutcome(next, rec, content);
+    return { ok: true, state: next };
+}
+function applyOutcome(next, rec, content) {
+    const out = rec.outcome;
+    const me = next.character.id;
+    const res = out.results[me];
     const w = { state: next, content, enc: null };
-    for (const c of result.consumed)
-        Inv.take(next.character, c.item, c.qty);
-    for (const l of result.loot)
-        giveItem(w, l.item, l.qty);
-    for (const i of result.injuries)
-        addCondition(next.character, content, i.condition, i.severity);
-    for (const d of result.discoveries)
-        addEntry(next.codex, content.codex, d);
-    if (result.outcome === 'defeat')
-        World.returnToStart(next.world, content.world);
-    next.combat = null;
+    const notes = [...out.story];
+    World.applyWorldEffects(next.world, out.world);
+    if (res) {
+        for (const c of res.consumed)
+            Inv.take(next.character, c.item, c.qty);
+        if (res.fate === 'dead') {
+            const items = [...next.character.inventory, ...Inv.equipped(next.character)].map((i) => structuredClone(i));
+            next.character.inventory = [];
+            next.character.equipment = {};
+            next.world.caches.push({ id: `cache:${out.resolvedAt}:${me}`, region: rec.site.region, hex: { ...rec.site.hex }, from: next.character.name, items });
+            next.dead = { region: rec.site.region, hex: { ...rec.site.hex }, at: out.resolvedAt };
+            notes.push('Everything you carried was left where you fell.');
+        }
+        else {
+            for (const l of res.loot) {
+                if (!giveItem(w, l.item, l.qty))
+                    notes.push(`Your pack was full, so the ${content.items[l.item]?.name.toLowerCase() ?? l.item} stayed behind.`);
+            }
+            for (const i of res.injuries)
+                addCondition(next.character, content, i.condition, i.severity);
+        }
+        for (const d of res.discoveries)
+            addEntry(next.codex, content.codex, d);
+    }
+    out.appliedTo.push(me);
+    next.engagement = null;
+    next.note = notes.join(' ');
+}
+// ---- what a fallen character left behind --------------------------------------------------------------------
+const cachesHere = (state) => World.cachesAt(state.world, state.world.position.region, state.world.position.hex);
+/** Take what you can carry from a cache. Whatever does not fit stays in it. */
+function lootCache(state, cacheId, content) {
+    if (busy(state))
+        return fail(state, state.dead ? DEAD : 'Not now.');
+    const here = cachesHere(state).find((c) => c.id === cacheId);
+    if (!here)
+        return fail(state, 'There is nothing like that here.');
+    const next = structuredClone(state);
+    const cache = next.world.caches.find((c) => c.id === cacheId);
+    const left = [];
+    for (const inst of cache.items) {
+        if (Inv.canCarry(next.character, inst.itemId, content.carrySlots))
+            Inv.addInstance(next.character.inventory, inst);
+        else
+            left.push(inst);
+    }
+    cache.items = left;
+    if (left.length === 0)
+        next.world.caches = next.world.caches.filter((c) => c.id !== cacheId);
+    next.note = left.length ? 'Your pack is full. The rest stays where it lies.' : '';
     return { ok: true, state: next };
 }
 
-Object.assign(__exports, { SAVE_VERSION, newGame, position, currentHex, currentRegion, encounterAvailable, poiDone, poiList, atRefuge, visitPoi, sceneAvailable, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, startCombat, combatAct, finishCombat });
+Object.assign(__exports, { SAVE_VERSION, newGame, position, currentHex, currentRegion, encounterAvailable, hostileCleared, poiDone, poiList, atRefuge, visitPoi, sceneAvailable, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, startEncounter, prepareEncounter, callForHelp, initiateEncounter, withdrawFromEncounter, dangerOf, settleEncounters, cachesHere, lootCache });
 };
 __defs["state/migrations"] = function (__exports, __req) {
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-const CURRENT_VERSION = 3;
+const CURRENT_VERSION = 4;
 const SAVE_FORMAT = 'underdeep-save';
 // ---- frozen facts about the v2 prototype -------------------------------------------------------
 const V2_REGION = 'lantern_galleries';
@@ -2388,7 +2694,7 @@ const V2_EQUIP = { hatchet: 'hand', scarf: 'head', lamp: 'light', cracked_lamp: 
 /** v2 stored old_wound as a trait; it is a condition now. */
 const V2_TRAIT_TO_CONDITION = ['old_wound'];
 const LEGACY_CODEX_IDS = { trait_old_wound: 'condition_old_wound' };
-/** v2: flat character, `position`/`visited`/`mapRevealed`. v3: equipment, conditions, world, refuge, combat. */
+/** v2: flat character, `position`/`visited`/`mapRevealed`. v3: equipment, conditions, world, refuge. */
 const migrate2to3 = (s) => {
     const old = s.character ?? {};
     const traits = (old.traits ?? []).filter((t) => !V2_TRAIT_TO_CONDITION.includes(t.id));
@@ -2434,11 +2740,23 @@ const migrate2to3 = (s) => {
             pois,
             changes,
         },
-        combat: null,
         // `refuge` is intentionally absent: it is created from content when the save is loaded.
     };
 };
-const MIGRATIONS = { 2: migrate2to3 };
+/** v3: a single `combat` slot that was never used. v4: asynchronous encounters, engagement, death and caches. */
+const migrate3to4 = (s) => {
+    const { combat: _combat, ...rest } = s;
+    void _combat;
+    return {
+        ...rest,
+        version: 4,
+        engagement: null,
+        encounters: {},
+        dead: null,
+        world: { ...s.world, caches: s.world?.caches ?? [] },
+    };
+};
+const MIGRATIONS = { 2: migrate2to3, 3: migrate3to4 };
 class MigrationError extends Error {
 }
 /** Runs every migration from `version` up to the current one. */
@@ -2457,7 +2775,7 @@ function migrateState(version, state) {
     return s;
 }
 
-Object.assign(__exports, { CURRENT_VERSION, SAVE_FORMAT, LEGACY_CODEX_IDS, migrate2to3, MIGRATIONS, MigrationError, migrateState });
+Object.assign(__exports, { CURRENT_VERSION, SAVE_FORMAT, LEGACY_CODEX_IDS, migrate2to3, migrate3to4, MIGRATIONS, MigrationError, migrateState });
 };
 __defs["state/persistence"] = function (__exports, __req) {
 const { CURRENT_VERSION, LEGACY_CODEX_IDS, MigrationError, SAVE_FORMAT, migrateState } = __req("state/migrations");
@@ -2516,7 +2834,10 @@ function loadGame(json, content) {
         throw new SaveError('Save data is malformed.');
     const state = s;
     state.version = CURRENT_VERSION;
-    state.combat ??= null;
+    state.engagement ??= null;
+    state.encounters ??= {};
+    state.dead ??= null;
+    state.world.caches ??= [];
     state.encounter ??= null;
     state.note ??= '';
     // Content that no longer exists is dropped, not fatal.
@@ -2563,10 +2884,14 @@ function loadGame(json, content) {
         state.encounter = null;
         report.dropped.push(`encounter ${enc.defId}`);
     }
-    if (state.combat && !content.combats[state.combat.defId]) {
-        state.combat = null;
-        report.dropped.push('combat');
+    for (const [id, rec] of Object.entries(state.encounters)) {
+        if (!content.combats[rec.defId]) {
+            delete state.encounters[id];
+            report.dropped.push(`fight ${rec.defId}`);
+        }
     }
+    if (state.engagement && !state.encounters[state.engagement])
+        state.engagement = null;
     return { state, report };
 }
 function deserializeGame(json, content) {
@@ -2718,25 +3043,346 @@ __defs["systems/codex/types"] = function (__exports, __req) {
 
 Object.assign(__exports, {  });
 };
-__defs["systems/combat/registry"] = function (__exports, __req) {
-/** Engines are registered, not imported, so combat stays replaceable and testable. */
-class CombatRegistry {
-    engines = new Map();
-    register(engine) {
-        if (this.engines.has(engine.id))
-            throw new Error(`Combat engine "${engine.id}" is already registered.`);
-        this.engines.set(engine.id, engine);
-        return this;
+__defs["systems/combat/encounter"] = function (__exports, __req) {
+// The life of an EncounterRecord: creating it, preparing, getting help, and resolving it when it is due.
+// Functions mutate the record they are given; callers pass a copy. Nothing here reads a clock.
+const { createRng } = __req("core/rng");
+const { nextNightfall } = __req("core/time");
+const { resolveEncounter } = __req("systems/combat/resolve");
+const fail = (error) => ({ ok: false, error });
+const OK = { ok: true };
+const empty = () => ({ ability: null, items: [] });
+function participant(who, now) {
+    return { id: who.id, kind: who.kind, name: who.name, joinedAt: now, tags: [...who.tags].sort(), readied: empty(), status: 'ready' };
+}
+/** Until the next nightfall, but never less than the shortest wait and never more than the longest. */
+function deadlineFor(now, defs) {
+    const r = defs.combat;
+    return Math.min(now + r.maxWindowMs, Math.max(now + r.minWindowMs, nextNightfall(now, r.dayCycle)));
+}
+function createEncounter(args, defs) {
+    return {
+        id: args.id,
+        defId: args.def.id,
+        site: { region: args.site.region, hex: { ...args.site.hex }, poiId: args.site.poiId },
+        status: 'preparing',
+        createdAt: args.now,
+        resolveAt: deadlineFor(args.now, defs),
+        initiatorId: args.initiator.id,
+        stance: args.stance ?? 'withdraw_if_outmatched',
+        seed: args.seed >>> 0,
+        call: null,
+        participants: [participant(args.initiator, args.now)],
+        outcome: null,
+    };
+}
+const find = (rec, id) => rec.participants.find((p) => p.id === id);
+const open = (rec, now) => (rec.status !== 'preparing' || now >= rec.resolveAt ? fail('It is too late for that.') : OK);
+const readyCount = (rec) => rec.participants.filter((p) => p.status === 'ready').length;
+/** `at` is where the joiner is standing: helping means going there. */
+function join(rec, who, at, now, defs) {
+    const o = open(rec, now);
+    if (!o.ok)
+        return o;
+    if (at.region !== rec.site.region || at.hex.q !== rec.site.hex.q || at.hex.r !== rec.site.hex.r)
+        return fail('You have to be there to help.');
+    const existing = find(rec, who.id);
+    if (existing)
+        return fail(existing.status === 'ready' ? 'You are already in it.' : 'You have already left this.');
+    if (readyCount(rec) >= (defs.combats[rec.defId]?.maxParticipants ?? 1))
+        return fail('There is no room for more.');
+    rec.participants.push(participant(who, now));
+    return OK;
+}
+function ready(rec, id, readied, now, defs) {
+    const o = open(rec, now);
+    if (!o.ok)
+        return o;
+    const p = find(rec, id);
+    if (!p || p.status !== 'ready')
+        return fail('You are not in this.');
+    if (readied.ability) {
+        const ab = defs.combat.abilities[readied.ability];
+        if (!ab)
+            return fail('There is no such thing to try.');
+        if (!ab.requires.every((t) => p.tags.includes(t)))
+            return fail('You cannot do that.');
     }
-    get(id) {
-        return this.engines.get(id);
-    }
-    ids() {
-        return [...this.engines.keys()];
-    }
+    for (const it of readied.items)
+        if (!defs.items[it.item] || !(it.qty > 0))
+            return fail('That is not something you can use.');
+    p.readied = { ability: readied.ability, items: readied.items.map((i) => ({ ...i })) };
+    return OK;
+}
+/** Only dangerous enemies are worth other people's trouble: a call for help needs real danger. */
+function requestHelp(rec, id, text, now, defs) {
+    const o = open(rec, now);
+    if (!o.ok)
+        return o;
+    if (!find(rec, id) || find(rec, id).status !== 'ready')
+        return fail('You are not in this.');
+    if (rec.call)
+        return fail('You have already called for help.');
+    const tier = Math.max(0, ...(defs.combats[rec.defId]?.enemies ?? []).map((e) => defs.enemies[e.enemy]?.tier ?? 0));
+    if (tier < 1)
+        return fail('This is nothing you need anyone else for.');
+    rec.call = { raisedAt: now, text };
+    return OK;
+}
+/** Leave before it resolves. If nobody is left, the encounter is closed without a fight. */
+function leave(rec, id, now) {
+    const o = open(rec, now);
+    if (!o.ok)
+        return o;
+    const p = find(rec, id);
+    if (!p || p.status !== 'ready')
+        return fail('You are not in this.');
+    p.status = 'withdrawn';
+    p.readied = empty();
+    if (readyCount(rec) === 0)
+        rec.status = 'withdrawn';
+    return OK;
+}
+function resolveNow(rec, defs, at) {
+    rec.outcome = resolveEncounter(rec, defs, at, createRng(rec.seed));
+    rec.status = 'resolved';
+}
+/** The initiator chooses not to wait. */
+function initiate(rec, id, now, defs) {
+    const o = open(rec, now);
+    if (!o.ok)
+        return o;
+    if (id !== rec.initiatorId)
+        return fail('Only the one who found it can start it.');
+    rec.resolveAt = now;
+    resolveNow(rec, defs, now);
+    return OK;
+}
+/** Resolve if the deadline has passed. Safe to call from anywhere, any number of times. */
+function resolveIfDue(rec, now, defs) {
+    if (rec.status !== 'preparing' || now < rec.resolveAt)
+        return false;
+    resolveNow(rec, defs, rec.resolveAt);
+    return true;
 }
 
-Object.assign(__exports, { CombatRegistry });
+Object.assign(__exports, { deadlineFor, createEncounter, readyCount, join, ready, requestHelp, leave, initiate, resolveIfDue });
+};
+__defs["systems/combat/resolve"] = function (__exports, __req) {
+// Automated resolution. A pure function of a frozen EncounterRecord: no clock, no save, no ambient randomness.
+// The same record gives the same outcome on any machine, whoever triggers it and whenever they do.
+const { createRng } = __req("core/rng");
+const { isNight } = __req("core/time");
+const r2 = (n) => Math.round(n * 100) / 100;
+const add = (a, b) => {
+    a.strike += b?.strike ?? 0;
+    a.guard += b?.guard ?? 0;
+    a.cunning += b?.cunning ?? 0;
+};
+const zero = () => ({ strike: 0, guard: 0, cunning: 0 });
+/** What a participant brings that rules can match: hidden tags, readied items and ability. */
+function keysOf(p) {
+    return [...p.tags, ...p.readied.items.map((i) => `item:${i.item}`), ...(p.readied.ability ? [`ability:${p.readied.ability}`] : [])];
+}
+/** A fight may have several enemies; they act as one pressure. */
+function foe(rec, defs) {
+    const def = defs.combats[rec.defId];
+    const f = { tier: 0, names: '', toughness: 0, menace: 0, weaknesses: {}, behaviours: [], loot: [], codex: undefined, escapable: true };
+    const names = [];
+    for (const e of def?.enemies ?? []) {
+        const d = defs.enemies[e.enemy];
+        if (!d)
+            continue;
+        f.tier = Math.max(f.tier, d.tier);
+        f.toughness += d.toughness * e.count;
+        f.menace += d.menace * e.count;
+        for (const [k, v] of Object.entries(d.weaknesses))
+            f.weaknesses[k] = Math.max(f.weaknesses[k] ?? 0, v);
+        for (const b of d.behaviours)
+            if (!f.behaviours.includes(b))
+                f.behaviours.push(b);
+        f.loot.push(...d.loot);
+        f.codex ??= d.codex;
+        f.escapable &&= d.escapable ?? d.tier < 2;
+        names.push(e.count > 1 ? `${d.name} (${e.count})` : d.name);
+    }
+    f.names = names.join(' and ');
+    return f;
+}
+function evaluate(rec, defs, at) {
+    const rules = defs.combat;
+    const def = defs.combats[rec.defId];
+    const f = foe(rec, defs);
+    const atNight = isNight(at, rules.dayCycle);
+    const env = [...(def?.environment ?? []), ...(atNight ? [rules.nightTag] : [])];
+    const active = rec.participants.filter((p) => p.status === 'ready').slice(0, def?.maxParticipants ?? 1);
+    const own = new Map();
+    for (const p of active) {
+        const pw = zero();
+        for (const t of p.tags)
+            add(pw, rules.tagPower[t]);
+        const ab = p.readied.ability ? rules.abilities[p.readied.ability] : undefined;
+        if (ab && ab.requires.every((t) => p.tags.includes(t)))
+            add(pw, ab.edge);
+        for (const it of p.readied.items)
+            add(pw, rules.itemPower[it.item]);
+        for (const k of keysOf(p))
+            pw.strike += f.weaknesses[k] ?? 0;
+        for (const e of env) {
+            const u = rules.environments[e]?.unless;
+            if (u && !p.tags.includes(u.tag))
+                add(pw, u.edge);
+        }
+        own.set(p.id, pw);
+    }
+    // Crowding: more people help, with diminishing returns, and some places only hold so many.
+    const cap = Math.min(...env.map((e) => rules.environments[e]?.maxEffective ?? Infinity));
+    const ranked = [...active].sort((a, b) => {
+        const sum = (x) => x.strike + x.guard + x.cunning;
+        return sum(own.get(b.id)) - sum(own.get(a.id));
+    });
+    const team = zero();
+    ranked.forEach((p, i) => {
+        if (i >= cap)
+            return;
+        const w = rules.crowding[Math.min(i, rules.crowding.length - 1)] ?? 1;
+        const o = own.get(p.id);
+        team.strike += o.strike * w;
+        team.guard += o.guard * w;
+        team.cunning += o.cunning * w;
+    });
+    let menace = f.menace;
+    let toughness = f.toughness;
+    for (const e of env)
+        menace += rules.environments[e]?.menace ?? 0;
+    for (const b of f.behaviours) {
+        for (const m of (rules.behaviours[b] ?? [])) {
+            const hits = active.filter((p) => keysOf(p).some((k) => m.whenAny.includes(k))).length;
+            const times = m.each ? hits : hits > 0 ? 1 : 0;
+            menace += (m.menace ?? 0) * times;
+            toughness += (m.toughness ?? 0) * times;
+            for (let i = 0; i < times; i++)
+                add(team, m.group);
+        }
+    }
+    const kill = r2(team.strike + 0.5 * team.cunning - toughness);
+    const stand = r2(team.guard + 0.5 * team.cunning - menace);
+    return { active, own, kill, stand, menace: r2(menace), toughness: r2(toughness), env, foe: f, atNight };
+}
+function bandOf(kill, stand, menace, defs) {
+    const r = defs.combat;
+    if (kill >= 0 && stand >= 0)
+        return kill >= r.routAt ? 'rout' : 'victory';
+    if (kill >= 0)
+        return 'costly_victory';
+    if (stand >= 0)
+        return 'stalemate';
+    return -stand >= r.disasterRatio * menace ? 'disaster' : 'retreat';
+}
+/** What would probably happen if it resolved now, without any luck. Words for the player; never numbers. */
+function assess(rec, defs, at) {
+    const e = evaluate(rec, defs, at);
+    const likely = e.active.length === 0 ? 'disaster' : bandOf(e.kill, e.stand, e.menace, defs);
+    const danger = likely === 'rout' || likely === 'victory' ? 'manageable' : likely === 'disaster' && e.foe.tier >= 1 ? 'deadly' : 'risky';
+    return { danger, likely };
+}
+const list = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+function resolveEncounter(rec, defs, resolvedAt, rng = createRng(rec.seed)) {
+    const rules = defs.combat;
+    const def = defs.combats[rec.defId];
+    const ev = evaluate(rec, defs, resolvedAt);
+    const nameOf = (id) => rec.participants.find((p) => p.id === id)?.name ?? id;
+    const results = {};
+    for (const p of rec.participants)
+        results[p.id] = { fate: 'unharmed', injuries: [], loot: [], consumed: [], discoveries: [] };
+    const base = { resolvedAt, atNight: ev.atNight, appliedTo: [] };
+    const names = list(ev.active.map((p) => p.name));
+    const place = ev.atNight ? ' Night had come to the place.' : '';
+    // The initiator's stance: slip away rather than fight a fight that is already lost.
+    const predicted = ev.active.length === 0 ? 'disaster' : bandOf(ev.kill, ev.stand, ev.menace, defs);
+    if (ev.active.length === 0 || (rec.stance === 'withdraw_if_outmatched' && (predicted === 'retreat' || predicted === 'disaster') && ev.foe.escapable)) {
+        return { ...base, band: 'withdrawn', story: [`${names || 'Nobody'} took the measure of the ${ev.foe.names} and judged it too much.${place}`, 'They slipped away before it came to a fight. The creature is still there.'], results, world: [] };
+    }
+    // Luck: two draws, then one per participant and one per loot entry, always in the same order.
+    const killM = r2(ev.kill + (rng.next() * 2 - 1) * rules.swing);
+    const standM = r2(ev.stand + (rng.next() * 2 - 1) * rules.swing);
+    const band = bandOf(killM, standM, ev.menace, defs);
+    const won = band === 'rout' || band === 'victory' || band === 'costly_victory';
+    // Harm falls on the weakest guard first.
+    const harm = band === 'costly_victory' || band === 'retreat' || band === 'disaster' ? Math.max(0, -standM) : 0;
+    const weight = (p) => 1 / (1 + Math.max(0, ev.own.get(p.id).guard + 0.5 * ev.own.get(p.id).cunning));
+    const totalW = ev.active.reduce((n, p) => n + weight(p), 0) || 1;
+    const lethal = rules.lethalHarm[ev.foe.tier];
+    const hurt = [];
+    const dead = [];
+    for (const p of ev.active) {
+        const res = results[p.id];
+        const h = (harm * weight(p)) / totalW;
+        const jitter = (rng.next() * 2 - 1) * 0.5;
+        let fate = 'unharmed';
+        if (band === 'disaster' && lethal !== null && h + jitter >= lethal)
+            fate = 'dead';
+        else if (h >= rules.seriousHarm)
+            fate = 'badly_hurt';
+        else if (h >= rules.hurtHarm)
+            fate = 'hurt';
+        res.fate = fate;
+        if (fate === 'hurt')
+            res.injuries.push({ condition: rules.injury, severity: 'minor' });
+        if (fate === 'badly_hurt')
+            res.injuries.push({ condition: rules.injury, severity: 'serious' });
+        if (fate === 'dead')
+            dead.push(p.name);
+        else if (fate !== 'unharmed')
+            hurt.push(p.name);
+        // Whatever was readied is spent, win or lose.
+        res.consumed = p.readied.items.map((i) => ({ ...i }));
+    }
+    for (const p of ev.active) {
+        const res = results[p.id];
+        for (const l of ev.foe.loot) {
+            const roll = rng.next();
+            if (won && res.fate !== 'dead' && roll < Math.min(0.95, l.chance + (band === 'rout' ? 0.2 : 0)))
+                res.loot.push({ item: l.item, qty: l.qty });
+        }
+        if (ev.foe.codex)
+            res.discoveries.push(ev.foe.codex);
+    }
+    const site = rec.site.poiId;
+    const world = [];
+    if (won)
+        world.push({ change: `cleared:${site}`, ...(def.respawnMs ? { until: resolvedAt + def.respawnMs } : {}) });
+    else if (band === 'stalemate' || band === 'retreat')
+        world.push({ change: `weakened:${site}`, ...(def.respawnMs ? { until: resolvedAt + def.respawnMs } : {}) });
+    else
+        world.push({ change: `emboldened:${site}`, ...(def.respawnMs ? { until: resolvedAt + def.respawnMs } : {}) });
+    // A few lines built from what actually decided it.
+    const story = [];
+    const foe = ev.foe.names;
+    const brought = ev.active.flatMap((p) => [...(p.readied.ability && rules.abilities[p.readied.ability] ? [rules.abilities[p.readied.ability].name.toLowerCase()] : []), ...p.readied.items.map((i) => defs.items[i.item]?.name.toLowerCase() ?? i.item)]);
+    const opening = {
+        rout: `${names} met the ${foe} and broke it almost at once.`,
+        victory: `${names} met the ${foe} and brought it down.`,
+        costly_victory: `${names} brought the ${foe} down, and paid for it.`,
+        stalemate: `${names} could not put the ${foe} down, and it could not get through them. It gave up the ground.`,
+        retreat: `${names} could not hold against the ${foe} and fell back.`,
+        disaster: `${names} were overrun by the ${foe}.`,
+        withdrawn: '',
+    };
+    story.push(opening[band] + place);
+    if (brought.length)
+        story.push(`They had ${list(brought)} ready, and it was all spent.`);
+    if (ev.env.length && ev.env.some((e) => rules.environments[e]?.unless))
+        story.push('The place worked against anyone who came unprepared for it.');
+    if (hurt.length)
+        story.push(`${list(hurt)} came away hurt.`);
+    if (dead.length)
+        story.push(`${list(dead)} did not come back.`);
+    void nameOf;
+    return { ...base, band, story, results, world };
+}
+
+Object.assign(__exports, { keysOf, evaluate, bandOf, assess, resolveEncounter });
 };
 __defs["systems/combat/types"] = function (__exports, __req) {
 
@@ -3523,7 +4169,7 @@ function findPoi(def, poiId) {
 const linksFrom = (def, region, c) => def.links.filter((l) => l.from.region === region && same(l.from.hex, c));
 // ---- state -------------------------------------------------------------------------------------
 function createWorldState(def) {
-    const w = { position: { region: def.start.region, hex: { ...def.start.hex } }, regions: {}, hexes: {}, pois: {}, changes: {} };
+    const w = { position: { region: def.start.region, hex: { ...def.start.hex } }, regions: {}, hexes: {}, pois: {}, changes: {}, caches: [] };
     w.regions[def.start.region] = 'entered';
     w.hexes[hexRef(def.start.region, def.start.hex)] = 'visited';
     return w;
@@ -3536,6 +4182,16 @@ const recordChange = (w, id, value = 1) => {
     w.changes[id] = value;
 };
 const hasChange = (w, id) => (w.changes[id] ?? 0) > 0;
+/** Like `hasChange`, but a change with an end time stops counting once that time has passed. */
+function changeActive(w, id, nowMs) {
+    const v = w.changes[id];
+    return v === undefined ? false : v === 1 || v > nowMs;
+}
+function applyWorldEffects(w, effects) {
+    for (const e of effects)
+        w.changes[e.change] = e.until ?? 1;
+}
+const cachesAt = (w, region, c) => w.caches.filter((k) => k.region === region && same(k.hex, c));
 /** One step across the regional map. */
 function travelTo(w, def, target) {
     const hex = hexAt(def, w.position.region, target);
@@ -3582,7 +4238,7 @@ function glimpseRegion(w, id) {
         w.regions[id] = 'glimpsed';
 }
 
-Object.assign(__exports, { hexRef, regionOf, hexAt, locationAt, findPoi, linksFrom, createWorldState, poiProgress, markPoi, recordChange, hasChange, travelTo, travelLink, returnToStart, revealRegionMap, regionMapRevealed, glimpseRegion });
+Object.assign(__exports, { hexRef, regionOf, hexAt, locationAt, findPoi, linksFrom, createWorldState, poiProgress, markPoi, recordChange, hasChange, changeActive, applyWorldEffects, cachesAt, travelTo, travelLink, returnToStart, revealRegionMap, regionMapRevealed, glimpseRegion });
 };
 __defs["ui/app"] = function (__exports, __req) {
 // The app shell. It owns the interface state, loads and saves, and decides which screen is shown.

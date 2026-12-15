@@ -1,7 +1,7 @@
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-export const CURRENT_VERSION = 3;
+export const CURRENT_VERSION = 4;
 export const SAVE_FORMAT = 'underdeep-save';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -17,7 +17,7 @@ const V2_TRAIT_TO_CONDITION = ['old_wound'];
 
 export const LEGACY_CODEX_IDS: Record<string, string> = { trait_old_wound: 'condition_old_wound' };
 
-/** v2: flat character, `position`/`visited`/`mapRevealed`. v3: equipment, conditions, world, refuge, combat. */
+/** v2: flat character, `position`/`visited`/`mapRevealed`. v3: equipment, conditions, world, refuge. */
 export const migrate2to3: Migration = (s) => {
   const old = s.character ?? {};
   const traits: Raw[] = (old.traits ?? []).filter((t: Raw) => !V2_TRAIT_TO_CONDITION.includes(t.id));
@@ -59,12 +59,25 @@ export const migrate2to3: Migration = (s) => {
       pois,
       changes,
     },
-    combat: null,
     // `refuge` is intentionally absent: it is created from content when the save is loaded.
   };
 };
 
-export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3 };
+/** v3: a single `combat` slot that was never used. v4: asynchronous encounters, engagement, death and caches. */
+export const migrate3to4: Migration = (s) => {
+  const { combat: _combat, ...rest } = s;
+  void _combat;
+  return {
+    ...rest,
+    version: 4,
+    engagement: null,
+    encounters: {},
+    dead: null,
+    world: { ...s.world, caches: s.world?.caches ?? [] },
+  };
+};
+
+export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4 };
 
 export class MigrationError extends Error {}
 

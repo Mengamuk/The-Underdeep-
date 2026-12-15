@@ -61,7 +61,10 @@ export function loadGame(json: string, content: Content): { state: GameState; re
   if (typeof s.rngState !== 'number' || !isObj(s.character) || !isObj(s.world) || !isObj(s.flags) || !Array.isArray(s.codex)) throw new SaveError('Save data is malformed.');
   const state = s as unknown as GameState;
   state.version = CURRENT_VERSION;
-  state.combat ??= null;
+  state.engagement ??= null;
+  state.encounters ??= {};
+  state.dead ??= null;
+  state.world.caches ??= [];
   state.encounter ??= null;
   state.note ??= '';
 
@@ -108,10 +111,13 @@ export function loadGame(json: string, content: Content): { state: GameState; re
     state.encounter = null;
     report.dropped.push(`encounter ${enc.defId}`);
   }
-  if (state.combat && !content.combats[state.combat.defId]) {
-    state.combat = null;
-    report.dropped.push('combat');
+  for (const [id, rec] of Object.entries(state.encounters)) {
+    if (!content.combats[rec.defId]) {
+      delete state.encounters[id];
+      report.dropped.push(`fight ${rec.defId}`);
+    }
   }
+  if (state.engagement && !state.encounters[state.engagement]) state.engagement = null;
   return { state, report };
 }
 

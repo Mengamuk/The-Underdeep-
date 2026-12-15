@@ -43,7 +43,7 @@ src/
     inventory/        stacks, equip/unequip, slot rules
     world/            regions, locations, points of interest, discovery, travel
     scene/            conditions, effects, scene       (existing engine, moved, not rewritten)
-    combat/           contracts only: types, registry, result application (engine is a later milestone)
+    combat/           asynchronous combat: encounter records, preparation and help, pure automated resolution
     refuge/           population, facilities, rooms, storage, jobs, clock
     research/         research projects, recipes, crafting checks
     codex/            discoveries
@@ -66,7 +66,7 @@ codex       <-  scene, world, state
 world       ->  core                         (regions, hexes, locations, POIs; pure state operations)
 refuge      ->  inventory                    (people, rooms, storage, jobs; type-only use of research)
 research    ->  refuge, inventory            (queues jobs; the Refuge completes them)
-combat      ->  character, inventory         (contracts and registry only; never imports scene)
+combat      ->  character, inventory         (never imports scene)
 scene       ->  character, inventory, codex, world   (effects change them; the only system that
                                                       needs the whole run state, type-only)
 state       ->  all                          (GameState, Content, orchestration, persistence, migrations)
@@ -188,3 +188,5 @@ asynchronous server activity, any multiplayer.
 2. How is the dorm priced and shared between players, and what does a house cost?
 3. Do stacks have a size limit (for example, six bells to a place)?
 4. What is the unit of an "expedition", and who can be in a party?
+
+> **Update:** the turn-shaped combat contracts described above were replaced by asynchronous, automated combat (saves are now v4). See `COMBAT_ARCHITECTURE_REVIEW.md` and `ARCHITECTURE.md`.
