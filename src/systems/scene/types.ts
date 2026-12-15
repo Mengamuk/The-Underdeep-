@@ -100,6 +100,8 @@ export interface EncounterReport {
   items: string[];
   traits: string[];
   conditions: string[];
+  /** Things there was no room to carry. Absent in older saves. */
+  left?: string[];
 }
 
 export interface EncounterState {

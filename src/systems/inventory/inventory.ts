@@ -37,6 +37,22 @@ export const countOf = (l: Loadout, itemId: string): number => countIn(l.invento
 
 export const give = (l: Loadout, itemId: string, qty = 1): void => addTo(l.inventory, itemId, qty);
 
+// ---- carrying limit: the pack has a fixed number of places, one per stack. Equipped items do not use them.
+
+export const slotsUsed = (l: Loadout): number => l.inventory.length;
+
+export function canCarry(l: Loadout, itemId: string, limit: number): boolean {
+  const hasStack = l.inventory.some((i) => i.itemId === itemId && (!i.mods || i.mods.length === 0));
+  return hasStack || l.inventory.length < limit;
+}
+
+/** Add to the pack only if there is room. Returns whether it was added. */
+export function tryGive(l: Loadout, itemId: string, limit: number, qty = 1): boolean {
+  if (!canCarry(l, itemId, limit)) return false;
+  addTo(l.inventory, itemId, qty);
+  return true;
+}
+
 /** Takes from the pack first, then from what is equipped. */
 export function take(l: Loadout, itemId: string, qty = 1): number {
   let removed = removeFrom(l.inventory, itemId, qty);
@@ -74,9 +90,10 @@ export function equip(l: Loadout, itemId: string, defs: ItemDefs): string | null
   return null;
 }
 
-export function unequip(l: Loadout, slot: EquipSlot): string | null {
+export function unequip(l: Loadout, slot: EquipSlot, limit = Infinity): string | null {
   const inst = l.equipment[slot];
   if (!inst) return 'There is nothing there.';
+  if (l.inventory.length >= limit && !(!inst.mods?.length && l.inventory.some((i) => i.itemId === inst.itemId && !i.mods?.length))) return 'Your pack is full.';
   delete l.equipment[slot];
   addInstance(l.inventory, inst);
   return null;

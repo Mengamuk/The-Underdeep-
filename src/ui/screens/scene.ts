@@ -33,6 +33,7 @@ export function renderScene(ctx: Ctx): HTMLElement {
         r.codex.length ? h('p', { class: 'gain' }, 'Written in your journal: ' + r.codex.map((id) => content.codex[id]?.title ?? id).join(', ') + '.') : null,
         r.items.length ? h('p', { class: 'gain' }, 'You now carry: ' + r.items.map(itemName).join(', ') + '.') : null,
         r.traits.length ? h('p', { class: 'gain' }, 'Something has changed in you: ' + r.traits.map((id) => content.traits[id]?.name ?? id).join(', ') + '.') : null,
+        r.left?.length ? h('p', { class: 'gain' }, 'No room to carry: ' + r.left.map(itemName).join(', ') + '.') : null,
         r.conditions.length ? h('p', { class: 'gain' }, 'You came away hurt: ' + r.conditions.map((id) => content.conditions[id]?.name ?? id).join(', ') + '.') : null,
         button('primary', () => ctx.commit(leaveEncounter(s)), 'Close the journal and move on'),
       ),

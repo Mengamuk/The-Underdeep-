@@ -57,6 +57,7 @@ export function validateContent(c: Content): string[] {
   }
   for (const [k, i] of Object.entries(c.items)) if (i.id !== k) p.push(`item "${k}" has mismatched id`);
   for (const [k, e] of Object.entries(c.codex)) if (e.id !== k || !e.note) p.push(`codex "${k}" is malformed`);
+  if (!Number.isInteger(c.carrySlots) || c.carrySlots < 1) p.push('carrySlots must be a positive whole number');
   for (const t of c.startingTraits) if (!c.traits[t]) p.push(`unknown starting trait "${t}"`);
   for (const s of c.startingItems) {
     if (!c.items[s.item]) p.push(`unknown starting item "${s.item}"`);
@@ -158,6 +159,7 @@ function validateWorld(c: Content, p: string[], cond: CondFn): void {
 
 function validateRefuge(c: Content, p: string[]): void {
   const r = c.refuge;
+  if (!(r.tickMs > 0)) p.push('refuge tickMs must be positive');
   if (r.capacity < 1) p.push('refuge capacity must be positive');
   if (r.inhabitants.length > r.capacity) p.push('refuge starts over capacity');
   const cells = new Set<string>();

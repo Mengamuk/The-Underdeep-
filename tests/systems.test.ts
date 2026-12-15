@@ -5,7 +5,7 @@ import { buildContent } from '../src/content/index.js';
 import { validateContent } from '../src/content/validate.js';
 import { createRng, scriptedRng } from '../src/core/rng.js';
 import {
-  advanceRefuge, atRefuge, availableLinks, combatAct, equipItem, finishCombat, fitRelic, hexState, moveTo, refugeAssign, refugeBuild, refugeDeposit,
+  advanceRefuge, atRefuge, discardItem, syncRefuge, availableLinks, combatAct, equipItem, finishCombat, fitRelic, hexState, moveTo, refugeAssign, refugeBuild, refugeDeposit,
   refugeMake, refugeRepair, refugeStudy, refugeWithdraw, startCombat, unequipSlot, useLink, visitPoi,
 } from '../src/state/game.js';
 import { addCondition, ageCharacter, characterTags, createCharacter } from '../src/systems/character/character.js';
@@ -15,6 +15,9 @@ import * as Inv from '../src/systems/inventory/inventory.js';
 import { addInhabitant, createRefuge, spaceLeft } from '../src/systems/refuge/refuge.js';
 import { revealRegionMap, recordChange } from '../src/systems/world/world.js';
 import type { GameState, StepResult } from '../src/state/types.js';
+import { applyEffects, type Work } from '../src/systems/scene/effects.js';
+import { createEncounter } from '../src/systems/scene/scene.js';
+import { deserializeGame, serializeGame } from '../src/state/persistence.js';
 import { at, carries, content, fresh, hasCondition, run } from './helpers.js';
 
 const ok = (r: StepResult): GameState => {
@@ -42,7 +45,7 @@ describe('character and equipment', () => {
   it('slotted items grant tags only while equipped; tools grant them while carried', () => {
     let s = fresh();
     assert.ok(characterTags(s.character, content).has('blade'));
-    s = ok(unequipSlot(s, 'hand'));
+    s = ok(unequipSlot(s, 'hand', content));
     assert.ok(!characterTags(s.character, content).has('blade'));
     assert.ok(carries(s, 'hatchet'));
     assert.ok(characterTags(s.character, content).has('force')); // the crowbar is carried
@@ -84,7 +87,7 @@ describe('character and equipment', () => {
     const tags = characterTags(s.character, content);
     assert.ok(tags.has('lens_bright') && tags.has('lens_glare') && tags.has('lamp'));
     assert.ok(!carries(s, 'glimmer_lens'));
-    s = ok(unequipSlot(s, 'light'));
+    s = ok(unequipSlot(s, 'light', content));
     assert.ok(!characterTags(s.character, content).has('lens_bright')); // the lamp is in the pack: relic goes quiet with it
     assert.deepEqual(s.character.inventory.find((i) => i.itemId === 'lamp')!.mods, ['glimmer_lens']);
   });
@@ -462,5 +465,108 @@ describe('architecture rules', () => {
   it('the RNG is only ever injected', () => {
     for (const f of [...walkDir('src/systems'), ...walkDir('src/state')]) assert.ok(!/Math\.random/.test(readFileSync(f, 'utf8')), `${f} uses Math.random`);
     assert.equal(typeof createRng(1).next(), 'number');
+  });
+});
+
+describe('the pack has six places', () => {
+  const fill = (s: GameState, ids: string[]) => ids.forEach((id) => Inv.give(s.character, id));
+
+  it('allows six places, one per kind of item; equipped gear takes none', () => {
+    assert.equal(content.carrySlots, 6);
+    const s = fresh();
+    assert.equal(Inv.slotsUsed(s.character), 4); // crowbar, rope, bells, flare
+    assert.ok(Inv.tryGive(s.character, 'glimmer_shard', 6));
+    assert.ok(Inv.tryGive(s.character, 'brass_cog', 6));
+    assert.equal(Inv.tryGive(s.character, 'spore_pod', 6), false);
+    assert.ok(Inv.tryGive(s.character, 'bell', 6, 5)); // joins an existing stack: no new place needed
+    assert.equal(Inv.countOf(s.character, 'bell'), 7);
+    assert.equal(Inv.slotsUsed(s.character), 6);
+  });
+
+  it('an item with no room stays behind, and the encounter says so', () => {
+    const s = createEncounter(fresh(), 'breathing_garden', content);
+    fill(s, ['glimmer_shard', 'brass_cog']);
+    const w: Work = { state: s, content, enc: s.encounter };
+    applyEffects(w, [{ op: 'give', item: 'spore_pod' }, { op: 'give', item: 'bell' }]);
+    assert.ok(!carries(s, 'spore_pod') && Inv.countOf(s.character, 'bell') === 3);
+    assert.deepEqual(s.encounter!.report.left, ['spore_pod']);
+    assert.match(s.encounter!.log.at(-1)!.text, /pack is full/);
+  });
+
+  it('a found resource is not used up when there is no room for it', () => {
+    const full = fresh();
+    fill(full, ['glimmer_shard', 'brass_cog']);
+    full.world.position.hex = { q: 0, r: 0 };
+    const r = visitPoi(full, 'rubble_pile', content); // needs two places; none free
+    const after = ok(r);
+    assert.ok(!carries(after, 'scrap_iron'));
+    assert.match(after.note, /pack is full/);
+    const still = visitPoi(after, 'rubble_pile', content);
+    assert.ok(still.ok); // still there to come back to
+    const cleared = ok(discardItem(ok(discardItem(after, 'glimmer_shard')), 'brass_cog'));
+    assert.ok(carries(ok(visitPoi(cleared, 'rubble_pile', content)), 'scrap_iron'));
+  });
+
+  it('refuses to take from storage or unequip into a full pack, and can leave things behind', () => {
+    const s = fresh();
+    fill(s, ['glimmer_shard', 'brass_cog']);
+    assert.equal(Inv.slotsUsed(s.character), 6);
+    const w = refugeWithdraw(s, 'salvaged_timber', 1, content);
+    assert.ok(!w.ok && /full/.test(w.error));
+    const u = unequipSlot(s, 'hand', content);
+    assert.ok(!u.ok && /full/.test(u.error));
+    const freed = ok(discardItem(s, 'flare'));
+    assert.ok(!carries(freed, 'flare'));
+    assert.ok(ok(unequipSlot(freed, 'hand', content)).character.inventory.some((i) => i.itemId === 'hatchet'));
+    assert.equal(discardItem(freed, 'flare').ok, false);
+  });
+
+  it('a bad carry limit is caught by validation', () => {
+    const bad = structuredClone(buildContent());
+    bad.carrySlots = 0;
+    assert.match(validateContent(bad).join('\n'), /carrySlots/);
+  });
+});
+
+describe('the Refuge keeps real time', () => {
+  const MIN = 60 * 1000;
+  const tick = content.refuge.tickMs;
+
+  it('the first sync only starts the clock', () => {
+    const s = ok(syncRefuge(fresh(), 1_000_000, content));
+    assert.equal(s.refuge.lastSyncAt, 1_000_000);
+    assert.equal(s.refuge.clock, 0);
+  });
+
+  it('advances by whole ticks and keeps the remainder', () => {
+    let s = ok(syncRefuge(fresh(), 0, content));
+    s = ok(syncRefuge(s, tick - 1, content));
+    assert.equal(s.refuge.clock, 0);
+    s = ok(syncRefuge(s, tick * 3 + 5 * MIN, content));
+    assert.equal(s.refuge.clock, 3);
+    assert.equal(s.refuge.lastSyncAt, tick * 3);
+    s = ok(syncRefuge(s, tick * 3 + 5 * MIN, content));
+    assert.equal(s.refuge.clock, 3);
+  });
+
+  it('work finishes while the player is away', () => {
+    let s = ok(syncRefuge(fresh(), 0, content));
+    s = ok(refugeRepair(s, 'bunkroom', content));
+    s = ok(syncRefuge(s, tick * 2, content));
+    assert.equal(s.refuge.rooms.find((r) => r.id === 'bunkroom')!.state, 'cleared');
+  });
+
+  it('a v3 save written before the clock existed still loads', () => {
+    const raw = JSON.parse(serializeGame(fresh()));
+    delete raw.state.refuge.lastSyncAt;
+    const s = deserializeGame(JSON.stringify(raw), content);
+    assert.equal(s.refuge.lastSyncAt, null);
+  });
+
+  it('is pure: the time is passed in, never read', () => {
+    for (const f of readdirSync('src/systems', { recursive: true }) as string[]) {
+      if (!f.endsWith('.ts')) continue;
+      assert.ok(!/Date\.now|new Date/.test(readFileSync(`src/systems/${f}`, 'utf8')), `${f} reads the clock`);
+    }
   });
 });

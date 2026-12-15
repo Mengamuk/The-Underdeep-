@@ -1,7 +1,7 @@
 // The Refuge: the data model and its basic operations. This is deliberately not a simulation:
 // it holds people, rooms, storage and queued work, and completes work when the clock advances.
 // Functions mutate the RefugeState they are given; callers pass a copy.
-import { addTo, countIn, removeFrom, spend } from '../inventory/inventory.js';
+import { addTo, canCarry, countIn, removeFrom, spend } from '../inventory/inventory.js';
 import type { Loadout } from '../inventory/types.js';
 import type { Assignment, FacilityDef, Inhabitant, Job, JobKind, RefugeDef, RefugeDefs, RefugeState, Room } from './types.js';
 
@@ -19,6 +19,7 @@ export function createRefuge(def: RefugeDef): RefugeState {
     jobs: [],
     research: { done: [] },
     nextId: 1,
+    lastSyncAt: null,
   };
   for (const c of def.startingStorage) addTo(r.storage, c.item, c.qty);
   return r;
@@ -74,8 +75,9 @@ export function deposit(r: RefugeState, from: Loadout, itemId: string, qty = 1):
   return OK;
 }
 
-export function withdraw(r: RefugeState, to: Loadout, itemId: string, qty = 1): Result {
+export function withdraw(r: RefugeState, to: Loadout, itemId: string, qty = 1, limit = Infinity): Result {
   if (countIn(r.storage, itemId) < qty) return fail('There is not enough of that in storage.');
+  if (!canCarry(to, itemId, limit)) return fail('Your pack is full.');
   removeFrom(r.storage, itemId, qty);
   addTo(to.inventory, itemId, qty);
   return OK;

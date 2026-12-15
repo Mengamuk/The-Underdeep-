@@ -21,9 +21,18 @@ export function evalCtx(w: Work): EvalCtx {
 
 const clamp0 = (n: number) => Math.max(0, n);
 
-export function giveItem(w: Work, itemId: string, qty = 1): void {
-  Inv.give(w.state.character, itemId, qty);
+/** Returns false, and leaves the item behind, when the pack has no room. */
+export function giveItem(w: Work, itemId: string, qty = 1): boolean {
+  if (!Inv.tryGive(w.state.character, itemId, w.content.carrySlots, qty)) {
+    const name = w.content.items[itemId]?.name.toLowerCase() ?? itemId;
+    if (w.enc) {
+      (w.enc.report.left ??= []).push(itemId);
+      w.enc.log.push({ kind: 'result', text: `Your pack is full. The ${name} stays where it is.` });
+    }
+    return false;
+  }
   if (w.enc && !w.enc.report.items.includes(itemId)) w.enc.report.items.push(itemId);
+  return true;
 }
 
 export function takeItem(w: Work, itemId: string, qty = 1): void {

@@ -97,6 +97,7 @@ export function loadGame(json: string, content: Content): { state: GameState; re
     report.repaired.push('position');
   }
 
+  if (isObj(state.refuge)) state.refuge.lastSyncAt ??= null; // added after v3 shipped: older v3 saves lack it
   if (!isObj(state.refuge)) {
     state.refuge = createRefuge(content.refuge);
     report.repaired.push('refuge');

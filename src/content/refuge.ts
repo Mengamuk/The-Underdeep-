@@ -4,6 +4,7 @@ import type { RefugeDef } from '../systems/refuge/types.js';
 export const REFUGE: RefugeDef = {
   capacity: 20,
   grid: { w: 3, h: 2 },
+  tickMs: 10 * 60 * 1000,
   repairTime: 2,
   startingStorage: [{ item: 'salvaged_timber', qty: 2 }],
   rooms: [

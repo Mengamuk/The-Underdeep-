@@ -1316,6 +1316,7 @@ function buildContent() {
         recipes: Object.fromEntries(RECIPES.map((r) => [r.id, r])),
         enemies: {},
         combats: {},
+        carrySlots: 6,
         startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
         startingItems: [
             { item: 'hatchet', qty: 1, equip: true },
@@ -1374,6 +1375,7 @@ __defs["content/refuge"] = function (__exports, __req) {
 const REFUGE = {
     capacity: 20,
     grid: { w: 3, h: 2 },
+    tickMs: 10 * 60 * 1000,
     repairTime: 2,
     startingStorage: [{ item: 'salvaged_timber', qty: 2 }],
     rooms: [
@@ -1617,6 +1619,8 @@ function validateContent(c) {
     for (const [k, e] of Object.entries(c.codex))
         if (e.id !== k || !e.note)
             p.push(`codex "${k}" is malformed`);
+    if (!Number.isInteger(c.carrySlots) || c.carrySlots < 1)
+        p.push('carrySlots must be a positive whole number');
     for (const t of c.startingTraits)
         if (!c.traits[t])
             p.push(`unknown starting trait "${t}"`);
@@ -1749,6 +1753,8 @@ function validateWorld(c, p, cond) {
 }
 function validateRefuge(c, p) {
     const r = c.refuge;
+    if (!(r.tickMs > 0))
+        p.push('refuge tickMs must be positive');
     if (r.capacity < 1)
         p.push('refuge capacity must be positive');
     if (r.inhabitants.length > r.capacity)
@@ -2155,6 +2161,12 @@ function atRefuge(state, content) {
 }
 function useResource(next, poi, content) {
     const w = { state: next, content, enc: null };
+    const need = (poi.yields ?? []).filter((y) => !Inv.canCarry(next.character, y.item, content.carrySlots)).length;
+    const free = content.carrySlots - Inv.slotsUsed(next.character);
+    if (poi.kind === 'resource' && need > free) {
+        next.note = 'Your pack is full. Leave something behind, or at the Refuge, and come back for this.';
+        return; // nothing is taken, and the find stays available
+    }
     for (const y of poi.yields ?? [])
         giveItem(w, y.item, y.qty);
     if (poi.codex)
@@ -2242,12 +2254,19 @@ function equipItem(state, itemId, content) {
     const err = Inv.equip(next.character, itemId, content.items);
     return err ? fail(state, err) : { ok: true, state: next };
 }
-function unequipSlot(state, slot) {
+function unequipSlot(state, slot, content) {
     if (state.encounter || state.combat)
         return fail(state, 'Not now.');
     const next = structuredClone(state);
-    const err = Inv.unequip(next.character, slot);
+    const err = Inv.unequip(next.character, slot, content.carrySlots);
     return err ? fail(state, err) : { ok: true, state: next };
+}
+/** Leave something behind for good. */
+function discardItem(state, itemId) {
+    if (state.encounter || state.combat)
+        return fail(state, 'Not now.');
+    const next = structuredClone(state);
+    return Inv.removeFrom(next.character.inventory, itemId, 1) === 1 ? { ok: true, state: next } : fail(state, 'You are not carrying that.');
 }
 function fitRelic(state, targetItemId, relicItemId, content) {
     if (state.encounter || state.combat)
@@ -2266,12 +2285,31 @@ function refugeStep(state, content, needsPresence, op) {
     return r.ok ? { ok: true, state: next } : fail(state, r.error);
 }
 const refugeDeposit = (s, itemId, qty, c) => refugeStep(s, c, true, (n) => Refuge.deposit(n.refuge, n.character, itemId, qty));
-const refugeWithdraw = (s, itemId, qty, c) => refugeStep(s, c, true, (n) => Refuge.withdraw(n.refuge, n.character, itemId, qty));
+const refugeWithdraw = (s, itemId, qty, c) => refugeStep(s, c, true, (n) => Refuge.withdraw(n.refuge, n.character, itemId, qty, c.carrySlots));
 const refugeRepair = (s, roomId, c) => refugeStep(s, c, false, (n) => Refuge.startRepair(n.refuge, c, roomId));
 const refugeBuild = (s, roomId, facilityId, c) => refugeStep(s, c, false, (n) => Refuge.startConstruction(n.refuge, c, roomId, facilityId));
 const refugeStudy = (s, researchId, c) => refugeStep(s, c, false, (n) => Research.startResearch(n.refuge, c, researchId));
 const refugeMake = (s, recipeId, c) => refugeStep(s, c, false, (n) => Research.startProduction(n.refuge, c, recipeId));
 const refugeAssign = (s, who, a, c) => refugeStep(s, c, false, (n) => Refuge.assign(n.refuge, who, a));
+/**
+ * The Refuge runs on real time. `nowMs` is injected (never read from a clock here), so this stays pure.
+ * The first call only starts the clock; later calls advance it by the whole ticks that have passed.
+ */
+function syncRefuge(state, nowMs, content) {
+    const last = state.refuge.lastSyncAt;
+    if (last === null || last === undefined) {
+        const next = structuredClone(state);
+        next.refuge.lastSyncAt = nowMs;
+        return { ok: true, state: next };
+    }
+    const ticks = Math.floor((nowMs - last) / content.refuge.tickMs);
+    if (ticks <= 0)
+        return { ok: true, state };
+    const next = structuredClone(state);
+    Refuge.advance(next.refuge, content, ticks);
+    next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
+    return { ok: true, state: next };
+}
 /** The Refuge keeps working while the character is away. Whatever drives the clock calls this. */
 function advanceRefuge(state, ticks, content) {
     const next = structuredClone(state);
@@ -2335,7 +2373,7 @@ function finishCombat(state, content, registry) {
     return { ok: true, state: next };
 }
 
-Object.assign(__exports, { SAVE_VERSION, newGame, position, currentHex, currentRegion, encounterAvailable, poiDone, poiList, atRefuge, visitPoi, sceneAvailable, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, advanceRefuge, startCombat, combatAct, finishCombat });
+Object.assign(__exports, { SAVE_VERSION, newGame, position, currentHex, currentRegion, encounterAvailable, poiDone, poiList, atRefuge, visitPoi, sceneAvailable, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, startCombat, combatAct, finishCombat });
 };
 __defs["state/migrations"] = function (__exports, __req) {
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
@@ -2514,6 +2552,8 @@ function loadGame(json, content) {
         state.world.position = fresh.position;
         report.repaired.push('position');
     }
+    if (isObj(state.refuge))
+        state.refuge.lastSyncAt ??= null; // added after v3 shipped: older v3 saves lack it
     if (!isObj(state.refuge)) {
         state.refuge = createRefuge(content.refuge);
         report.repaired.push('refuge');
@@ -2738,6 +2778,19 @@ const equipped = (l) => EQUIP_SLOTS.map((s) => l.equipment[s]).filter((i) => Boo
 /** Carried or equipped. */
 const countOf = (l, itemId) => countIn(l.inventory, itemId) + countIn(equipped(l), itemId);
 const give = (l, itemId, qty = 1) => addTo(l.inventory, itemId, qty);
+// ---- carrying limit: the pack has a fixed number of places, one per stack. Equipped items do not use them.
+const slotsUsed = (l) => l.inventory.length;
+function canCarry(l, itemId, limit) {
+    const hasStack = l.inventory.some((i) => i.itemId === itemId && (!i.mods || i.mods.length === 0));
+    return hasStack || l.inventory.length < limit;
+}
+/** Add to the pack only if there is room. Returns whether it was added. */
+function tryGive(l, itemId, limit, qty = 1) {
+    if (!canCarry(l, itemId, limit))
+        return false;
+    addTo(l.inventory, itemId, qty);
+    return true;
+}
 /** Takes from the pack first, then from what is equipped. */
 function take(l, itemId, qty = 1) {
     let removed = removeFrom(l.inventory, itemId, qty);
@@ -2778,10 +2831,12 @@ function equip(l, itemId, defs) {
     l.equipment[slot] = one;
     return null;
 }
-function unequip(l, slot) {
+function unequip(l, slot, limit = Infinity) {
     const inst = l.equipment[slot];
     if (!inst)
         return 'There is nothing there.';
+    if (l.inventory.length >= limit && !(!inst.mods?.length && l.inventory.some((i) => i.itemId === inst.itemId && !i.mods?.length)))
+        return 'Your pack is full.';
     delete l.equipment[slot];
     addInstance(l.inventory, inst);
     return null;
@@ -2868,7 +2923,7 @@ function loadoutTags(l, defs) {
     return tags;
 }
 
-Object.assign(__exports, { countIn, addInstance, addTo, removeFrom, equipped, countOf, give, take, equip, unequip, swap, attachRelic, spend, canAfford, itemTags, loadoutTags });
+Object.assign(__exports, { countIn, addInstance, addTo, removeFrom, equipped, countOf, give, slotsUsed, canCarry, tryGive, take, equip, unequip, swap, attachRelic, spend, canAfford, itemTags, loadoutTags });
 };
 __defs["systems/inventory/types"] = function (__exports, __req) {
 const EQUIP_SLOTS = ['hand', 'body', 'head', 'light', 'charm'];
@@ -2879,7 +2934,7 @@ __defs["systems/refuge/refuge"] = function (__exports, __req) {
 // The Refuge: the data model and its basic operations. This is deliberately not a simulation:
 // it holds people, rooms, storage and queued work, and completes work when the clock advances.
 // Functions mutate the RefugeState they are given; callers pass a copy.
-const { addTo, countIn, removeFrom, spend } = __req("systems/inventory/inventory");
+const { addTo, canCarry, countIn, removeFrom, spend } = __req("systems/inventory/inventory");
 const fail = (error) => ({ ok: false, error });
 const OK = { ok: true };
 function createRefuge(def) {
@@ -2892,6 +2947,7 @@ function createRefuge(def) {
         jobs: [],
         research: { done: [] },
         nextId: 1,
+        lastSyncAt: null,
     };
     for (const c of def.startingStorage)
         addTo(r.storage, c.item, c.qty);
@@ -2949,9 +3005,11 @@ function deposit(r, from, itemId, qty = 1) {
     addTo(r.storage, itemId, qty);
     return OK;
 }
-function withdraw(r, to, itemId, qty = 1) {
+function withdraw(r, to, itemId, qty = 1, limit = Infinity) {
     if (countIn(r.storage, itemId) < qty)
         return fail('There is not enough of that in storage.');
+    if (!canCarry(to, itemId, limit))
+        return fail('Your pack is full.');
     removeFrom(r.storage, itemId, qty);
     addTo(to.inventory, itemId, qty);
     return OK;
@@ -3147,10 +3205,19 @@ function evalCtx(w) {
     return { state: w.state, content: w.content, vars: w.enc?.vars ?? {} };
 }
 const clamp0 = (n) => Math.max(0, n);
+/** Returns false, and leaves the item behind, when the pack has no room. */
 function giveItem(w, itemId, qty = 1) {
-    Inv.give(w.state.character, itemId, qty);
+    if (!Inv.tryGive(w.state.character, itemId, w.content.carrySlots, qty)) {
+        const name = w.content.items[itemId]?.name.toLowerCase() ?? itemId;
+        if (w.enc) {
+            (w.enc.report.left ??= []).push(itemId);
+            w.enc.log.push({ kind: 'result', text: `Your pack is full. The ${name} stays where it is.` });
+        }
+        return false;
+    }
     if (w.enc && !w.enc.report.items.includes(itemId))
         w.enc.report.items.push(itemId);
+    return true;
 }
 function takeItem(w, itemId, qty = 1) {
     Inv.take(w.state.character, itemId, qty);
@@ -3521,7 +3588,7 @@ __defs["ui/app"] = function (__exports, __req) {
 // The app shell. It owns the interface state, loads and saves, and decides which screen is shown.
 // It never decides whether anything succeeds: every rule lives in the systems.
 const { loadContent } = __req("content/index");
-const { newGame } = __req("state/game");
+const { newGame, syncRefuge } = __req("state/game");
 const { loadGame, normalizeCodex, serializeGame } = __req("state/persistence");
 const { currentHex } = __req("state/game");
 const { button, h } = __req("ui/dom");
@@ -3686,8 +3753,26 @@ function start(root) {
                 window.scrollTo({ top: 0 });
         }
     }
+    // The Refuge runs on real time: catch up on load, when the page comes back, and now and then.
+    const catchUp = () => {
+        if (!state)
+            return;
+        const r = syncRefuge(state, Date.now(), content);
+        if (r.ok && r.state !== state) {
+            state = r.state;
+            persist();
+            if (!state.encounter)
+                render();
+        }
+    };
     state = loadSave();
+    catchUp();
     render();
+    setInterval(catchUp, 30_000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden)
+            catchUp();
+    });
 }
 
 Object.assign(__exports, { start });
@@ -3861,7 +3946,7 @@ function renderCharacter(ctx) {
         const inst = c.equipment[slot];
         const def = inst ? content.items[inst.itemId] : undefined;
         const fitted = inst?.mods?.length ? `Fitted: ${inst.mods.map((m) => content.items[m]?.name ?? m).join(', ')}` : null;
-        gear.append(row(SLOT_NAMES[slot], def ? `${def.name}. ${def.description}${fitted ? ' ' + fitted + '.' : ''}` : 'Nothing.', def ? small('Put away', () => ctx.apply(unequipSlot(s, slot))) : null));
+        gear.append(row(SLOT_NAMES[slot], def ? `${def.name}. ${def.description}${fitted ? ' ' + fitted + '.' : ''}` : 'Nothing.', def ? small('Put away', () => ctx.apply(unequipSlot(s, slot, ctx.content))) : null));
     }
     return page(h('h2', {}, c.name), heading('What you are'), traits, conditions.children.length ? heading('What is wrong') : null, conditions.children.length ? conditions : null, heading('What you have on you'), gear);
 }
@@ -3870,8 +3955,8 @@ Object.assign(__exports, { renderCharacter });
 };
 __defs["ui/screens/inventory"] = function (__exports, __req) {
 const { count, h } = __req("ui/dom");
-const { equipItem, fitRelic } = __req("state/game");
-const { equipped } = __req("systems/inventory/inventory");
+const { discardItem, equipItem, fitRelic } = __req("state/game");
+const { equipped, slotsUsed } = __req("systems/inventory/inventory");
 const { faint, heading, list, page, row, small } = __req("ui/components/ui");
 const CATEGORY_TITLES = {
     weapon: 'Weapons',
@@ -3887,6 +3972,7 @@ function renderInventory(ctx) {
     const { state: s, content } = ctx;
     const pack = s.character.inventory;
     const out = page(h('h2', {}, 'What you carry'));
+    out.append(faint(`${slotsUsed(s.character)} of ${content.carrySlots} places in your pack are taken. What you wear or hold takes none.`));
     if (pack.length === 0)
         out.append(faint('Your pack is empty.'));
     // Things that can still take a relic.
@@ -3899,7 +3985,7 @@ function renderInventory(ctx) {
         const ul = list();
         for (const inst of rows) {
             const def = content.items[inst.itemId];
-            const actions = [];
+            const actions = [small('Leave behind', () => ctx.apply(discardItem(s, inst.itemId)))];
             if (def.slot)
                 actions.push(small(def.slot === 'hand' ? 'Hold' : 'Wear', () => ctx.apply(equipItem(s, inst.itemId, content))));
             if (def.relic) {
@@ -4010,7 +4096,7 @@ function renderRefuge(ctx) {
         const what = j.kind === 'construction' ? `Building a ${facilityName(j.ref).toLowerCase()}` : j.kind === 'repair' ? 'Clearing a room' : j.kind === 'research' ? `Studying: ${content.research[j.ref]?.name ?? j.ref}` : `Making: ${content.recipes[j.ref]?.name ?? j.ref}`;
         work.append(h('p', { class: 'faint' }, `${what}. ${left <= 1 ? 'Nearly done.' : 'Some way to go.'}`));
     }
-    work.append(small('Let time pass', () => ctx.apply(advanceRefuge(s, 1, content))));
+    work.append(faint('The Refuge keeps its own time, whether or not you are here.'), small('Skip ahead (testing)', () => ctx.apply(advanceRefuge(s, 1, content))));
     wrap.append(work);
     // Study and making.
     const study = page(heading('Study'));
@@ -4084,7 +4170,7 @@ function renderScene(ctx) {
     if (enc.ended) {
         const r = enc.report;
         const itemName = (id) => content.items[id]?.name ?? id;
-        wrap.append(h('section', { class: 'page close' }, r.codex.length ? h('p', { class: 'gain' }, 'Written in your journal: ' + r.codex.map((id) => content.codex[id]?.title ?? id).join(', ') + '.') : null, r.items.length ? h('p', { class: 'gain' }, 'You now carry: ' + r.items.map(itemName).join(', ') + '.') : null, r.traits.length ? h('p', { class: 'gain' }, 'Something has changed in you: ' + r.traits.map((id) => content.traits[id]?.name ?? id).join(', ') + '.') : null, r.conditions.length ? h('p', { class: 'gain' }, 'You came away hurt: ' + r.conditions.map((id) => content.conditions[id]?.name ?? id).join(', ') + '.') : null, button('primary', () => ctx.commit(leaveEncounter(s)), 'Close the journal and move on')));
+        wrap.append(h('section', { class: 'page close' }, r.codex.length ? h('p', { class: 'gain' }, 'Written in your journal: ' + r.codex.map((id) => content.codex[id]?.title ?? id).join(', ') + '.') : null, r.items.length ? h('p', { class: 'gain' }, 'You now carry: ' + r.items.map(itemName).join(', ') + '.') : null, r.traits.length ? h('p', { class: 'gain' }, 'Something has changed in you: ' + r.traits.map((id) => content.traits[id]?.name ?? id).join(', ') + '.') : null, r.left?.length ? h('p', { class: 'gain' }, 'No room to carry: ' + r.left.map(itemName).join(', ') + '.') : null, r.conditions.length ? h('p', { class: 'gain' }, 'You came away hurt: ' + r.conditions.map((id) => content.conditions[id]?.name ?? id).join(', ') + '.') : null, button('primary', () => ctx.commit(leaveEncounter(s)), 'Close the journal and move on')));
     }
     else {
         const list = h('div', { class: 'options' });

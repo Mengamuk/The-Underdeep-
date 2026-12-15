@@ -1,7 +1,7 @@
 // The app shell. It owns the interface state, loads and saves, and decides which screen is shown.
 // It never decides whether anything succeeds: every rule lives in the systems.
 import { loadContent } from '../content/index.js';
-import { newGame } from '../state/game.js';
+import { newGame, syncRefuge } from '../state/game.js';
 import { loadGame, normalizeCodex, serializeGame } from '../state/persistence.js';
 import type { GameState, StepResult } from '../state/types.js';
 import { currentHex } from '../state/game.js';
@@ -163,6 +163,22 @@ export function start(root: HTMLElement): void {
     }
   }
 
+  // The Refuge runs on real time: catch up on load, when the page comes back, and now and then.
+  const catchUp = (): void => {
+    if (!state) return;
+    const r = syncRefuge(state, Date.now(), content);
+    if (r.ok && r.state !== state) {
+      state = r.state;
+      persist();
+      if (!state.encounter) render();
+    }
+  };
+
   state = loadSave();
+  catchUp();
   render();
+  setInterval(catchUp, 30_000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) catchUp();
+  });
 }

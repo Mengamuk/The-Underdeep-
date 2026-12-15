@@ -92,6 +92,12 @@ export function atRefuge(state: GameState, content: Content): boolean {
 
 function useResource(next: GameState, poi: PoiDef, content: Content): void {
   const w: Work = { state: next, content, enc: null };
+  const need = (poi.yields ?? []).filter((y) => !Inv.canCarry(next.character, y.item, content.carrySlots)).length;
+  const free = content.carrySlots - Inv.slotsUsed(next.character);
+  if (poi.kind === 'resource' && need > free) {
+    next.note = 'Your pack is full. Leave something behind, or at the Refuge, and come back for this.';
+    return; // nothing is taken, and the find stays available
+  }
   for (const y of poi.yields ?? []) giveItem(w, y.item, y.qty);
   if (poi.codex) addEntry(next.codex, content.codex, poi.codex);
   next.note = poi.text ?? '';
@@ -174,11 +180,18 @@ export function equipItem(state: GameState, itemId: string, content: Content): S
   return err ? fail(state, err) : { ok: true, state: next };
 }
 
-export function unequipSlot(state: GameState, slot: EquipSlot): StepResult {
+export function unequipSlot(state: GameState, slot: EquipSlot, content: Content): StepResult {
   if (state.encounter || state.combat) return fail(state, 'Not now.');
   const next = structuredClone(state);
-  const err = Inv.unequip(next.character, slot);
+  const err = Inv.unequip(next.character, slot, content.carrySlots);
   return err ? fail(state, err) : { ok: true, state: next };
+}
+
+/** Leave something behind for good. */
+export function discardItem(state: GameState, itemId: string): StepResult {
+  if (state.encounter || state.combat) return fail(state, 'Not now.');
+  const next = structuredClone(state);
+  return Inv.removeFrom(next.character.inventory, itemId, 1) === 1 ? { ok: true, state: next } : fail(state, 'You are not carrying that.');
 }
 
 export function fitRelic(state: GameState, targetItemId: string, relicItemId: string, content: Content): StepResult {
@@ -201,12 +214,31 @@ function refugeStep(state: GameState, content: Content, needsPresence: boolean, 
 }
 
 export const refugeDeposit = (s: GameState, itemId: string, qty: number, c: Content) => refugeStep(s, c, true, (n) => Refuge.deposit(n.refuge, n.character, itemId, qty));
-export const refugeWithdraw = (s: GameState, itemId: string, qty: number, c: Content) => refugeStep(s, c, true, (n) => Refuge.withdraw(n.refuge, n.character, itemId, qty));
+export const refugeWithdraw = (s: GameState, itemId: string, qty: number, c: Content) => refugeStep(s, c, true, (n) => Refuge.withdraw(n.refuge, n.character, itemId, qty, c.carrySlots));
 export const refugeRepair = (s: GameState, roomId: string, c: Content) => refugeStep(s, c, false, (n) => Refuge.startRepair(n.refuge, c, roomId));
 export const refugeBuild = (s: GameState, roomId: string, facilityId: string, c: Content) => refugeStep(s, c, false, (n) => Refuge.startConstruction(n.refuge, c, roomId, facilityId));
 export const refugeStudy = (s: GameState, researchId: string, c: Content) => refugeStep(s, c, false, (n) => Research.startResearch(n.refuge, c, researchId));
 export const refugeMake = (s: GameState, recipeId: string, c: Content) => refugeStep(s, c, false, (n) => Research.startProduction(n.refuge, c, recipeId));
 export const refugeAssign = (s: GameState, who: string, a: Parameters<typeof Refuge.assign>[2], c: Content) => refugeStep(s, c, false, (n) => Refuge.assign(n.refuge, who, a));
+
+/**
+ * The Refuge runs on real time. `nowMs` is injected (never read from a clock here), so this stays pure.
+ * The first call only starts the clock; later calls advance it by the whole ticks that have passed.
+ */
+export function syncRefuge(state: GameState, nowMs: number, content: Content): StepResult {
+  const last = state.refuge.lastSyncAt;
+  if (last === null || last === undefined) {
+    const next = structuredClone(state);
+    next.refuge.lastSyncAt = nowMs;
+    return { ok: true, state: next };
+  }
+  const ticks = Math.floor((nowMs - last) / content.refuge.tickMs);
+  if (ticks <= 0) return { ok: true, state };
+  const next = structuredClone(state);
+  Refuge.advance(next.refuge, content, ticks);
+  next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
+  return { ok: true, state: next };
+}
 
 /** The Refuge keeps working while the character is away. Whatever drives the clock calls this. */
 export function advanceRefuge(state: GameState, ticks: number, content: Content): StepResult {

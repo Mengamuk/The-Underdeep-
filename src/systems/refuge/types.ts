@@ -41,6 +41,8 @@ export interface RefugeDef {
   inhabitants: InhabitantDef[];
   facilities: Record<string, FacilityDef>;
   startingStorage: ItemCost[];
+  /** Real time per clock tick, in milliseconds. A placeholder pace until the design sets one. */
+  tickMs: number;
   /** Ticks needed to clear a ruined room. */
   repairTime: number;
 }
@@ -89,6 +91,8 @@ export interface RefugeState {
   jobs: Job[];
   research: { done: string[] };
   nextId: number;
+  /** Wall-clock time (ms) the clock was last brought up to date; null until first synced. */
+  lastSyncAt?: number | null;
 }
 
 /** The definitions the Refuge needs to complete work. */

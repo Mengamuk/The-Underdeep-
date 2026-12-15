@@ -30,7 +30,7 @@ export function renderCharacter(ctx: Ctx): HTMLElement {
     const inst = c.equipment[slot];
     const def = inst ? content.items[inst.itemId] : undefined;
     const fitted = inst?.mods?.length ? `Fitted: ${inst.mods.map((m) => content.items[m]?.name ?? m).join(', ')}` : null;
-    gear.append(row(SLOT_NAMES[slot], def ? `${def.name}. ${def.description}${fitted ? ' ' + fitted + '.' : ''}` : 'Nothing.', def ? small('Put away', () => ctx.apply(unequipSlot(s, slot))) : null));
+    gear.append(row(SLOT_NAMES[slot], def ? `${def.name}. ${def.description}${fitted ? ' ' + fitted + '.' : ''}` : 'Nothing.', def ? small('Put away', () => ctx.apply(unequipSlot(s, slot, ctx.content))) : null));
   }
 
   return page(

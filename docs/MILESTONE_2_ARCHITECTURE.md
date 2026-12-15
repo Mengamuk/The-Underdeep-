@@ -166,10 +166,25 @@ asynchronous server activity, any multiplayer.
 - **UI.** `app.ts` (state, storage, routing), `screens/*` (one module per section plus start and scene),
   `components/*` (tab bar, hex map, room grid, rows). No screen contains a rule.
 
-## 8. Open questions
+## 8. Decisions made after the proposal
 
-1. Is the Refuge clock real time, expedition count, or both? The model uses an abstract clock that either can drive.
-2. Can several players share one Refuge character-wise, or does each player own a share of inhabitants?
-3. Do relics need identification (unknown properties revealed by use)? The model allows it; rules are undecided.
-4. Do injuries heal only at the Refuge (Infirmary) or also with time spent exploring?
-5. Maximum carried items: a number, slots, or none? Currently none.
+| # | Question | Decision | Status |
+|---|---|---|---|
+| 1 | Refuge clock | **Real time.** `syncRefuge(state, nowMs, content)` advances the clock by whole ticks since the last sync; the time is injected, never read inside a system. `RefugeDef.tickMs` is a placeholder pace (10 minutes). | Implemented, tested |
+| 5 | Carry limit | **A fixed number of pack places, starting at 6.** One place per kind of item however many are held; equipped gear takes none. Items with no room are left behind (scenes say so); resources and storage withdrawals refuse rather than lose anything. `Content.carrySlots`. | Implemented, tested |
+| 2 | Housing | Newcomers begin in a shared dorm; later a player can buy their own house. | Designed, not built (below) |
+| 3 | Relic identification | A relic must be identified the first time it is met. Time spent studying archives in town removes the need for later identifications. | Designed, not built (below) |
+| 4 | Injuries | Heal slowly inside the Refuge, depending on the wound. In the field, complications arise, and the party may send someone back to carry the wounded home or abandon the expedition. | Designed, not built (below) |
+
+### What 2, 3 and 4 will need (no code yet)
+
+- **Housing.** `Room.facility = 'dorm'` with a bed count, and `Inhabitant`/player `homeId: 'dorm' | houseId`. A `HouseDef` (cost, location in the settlement grid) and `ownedHouses` on the player. Population capacity (20) stays the dorm-plus-houses total.
+- **Identification.** `ItemInstance.identified?: boolean` (or knowledge keyed by relic id); unidentified relics show a generic name and contribute no tags. A `knowledge.archives: string[]` list of studied relic families, filled by a research or study job in the Refuge, makes later relics of that family identified on pickup. Fits the existing job queue.
+- **Injuries.** `ConditionDef` gains `healing: { inRefuge: ticks; elsewhere?: 'never' | ticks }` and `complications: Cond-gated events`; the scene engine or a future expedition layer applies complications as time passes in the field. "Send someone back" and "cancel the expedition" need the expedition/party concept, which does not exist yet: that is the main prerequisite.
+
+## 9. Still open
+
+1. Real-time pace: how long is one tick, and should offline catch-up be capped?
+2. How is the dorm priced and shared between players, and what does a house cost?
+3. Do stacks have a size limit (for example, six bells to a place)?
+4. What is the unit of an "expedition", and who can be in a party?

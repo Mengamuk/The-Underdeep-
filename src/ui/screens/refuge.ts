@@ -63,7 +63,7 @@ export function renderRefuge(ctx: Ctx): HTMLElement {
     const what = j.kind === 'construction' ? `Building a ${facilityName(j.ref).toLowerCase()}` : j.kind === 'repair' ? 'Clearing a room' : j.kind === 'research' ? `Studying: ${content.research[j.ref]?.name ?? j.ref}` : `Making: ${content.recipes[j.ref]?.name ?? j.ref}`;
     work.append(h('p', { class: 'faint' }, `${what}. ${left <= 1 ? 'Nearly done.' : 'Some way to go.'}`));
   }
-  work.append(small('Let time pass', () => ctx.apply(advanceRefuge(s, 1, content))));
+  work.append(faint('The Refuge keeps its own time, whether or not you are here.'), small('Skip ahead (testing)', () => ctx.apply(advanceRefuge(s, 1, content))));
   wrap.append(work);
 
   // Study and making.

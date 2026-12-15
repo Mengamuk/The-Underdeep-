@@ -1,7 +1,7 @@
 import { count, h } from '../dom.js';
 import type { Ctx } from '../context.js';
-import { equipItem, fitRelic } from '../../state/game.js';
-import { equipped } from '../../systems/inventory/inventory.js';
+import { discardItem, equipItem, fitRelic } from '../../state/game.js';
+import { equipped, slotsUsed } from '../../systems/inventory/inventory.js';
 import type { ItemCategory } from '../../systems/inventory/types.js';
 import { faint, heading, list, page, row, small } from '../components/ui.js';
 
@@ -20,6 +20,7 @@ export function renderInventory(ctx: Ctx): HTMLElement {
   const { state: s, content } = ctx;
   const pack = s.character.inventory;
   const out = page(h('h2', {}, 'What you carry'));
+  out.append(faint(`${slotsUsed(s.character)} of ${content.carrySlots} places in your pack are taken. What you wear or hold takes none.`));
   if (pack.length === 0) out.append(faint('Your pack is empty.'));
   // Things that can still take a relic.
   const sockets = [...equipped(s.character), ...pack].filter((i) => (content.items[i.itemId]?.sockets ?? 0) > (i.mods?.length ?? 0));
@@ -31,7 +32,7 @@ export function renderInventory(ctx: Ctx): HTMLElement {
     const ul = list();
     for (const inst of rows) {
       const def = content.items[inst.itemId]!;
-      const actions = [];
+      const actions = [small('Leave behind', () => ctx.apply(discardItem(s, inst.itemId)))];
       if (def.slot) actions.push(small(def.slot === 'hand' ? 'Hold' : 'Wear', () => ctx.apply(equipItem(s, inst.itemId, content))));
       if (def.relic) {
         for (const t of sockets) {

@@ -21,6 +21,8 @@ export interface Content extends CharacterDefs {
   recipes: Record<string, RecipeDef>;
   enemies: Record<string, EnemyDef>;
   combats: Record<string, CombatDef>;
+  /** How many places the pack has. Each kind of item takes one place, however many you hold. */
+  carrySlots: number;
   startingTraits: string[];
   startingItems: { item: string; qty: number; equip?: boolean }[];
 }

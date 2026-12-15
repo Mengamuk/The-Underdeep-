@@ -41,6 +41,7 @@ export function buildContent(): Content {
     recipes: Object.fromEntries(RECIPES.map((r) => [r.id, r])),
     enemies: {},
     combats: {},
+    carrySlots: 6,
     startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
     startingItems: [
       { item: 'hatchet', qty: 1, equip: true },
