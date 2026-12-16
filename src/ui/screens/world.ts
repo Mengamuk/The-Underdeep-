@@ -18,10 +18,18 @@ const POI_ICON: Record<PoiKind, IconName> = { encounter: 'compass', resource: 'b
 export function renderWorld(ctx: Ctx): HTMLElement {
   const s = ctx.state;
   if (s.dead) return renderDeath(ctx);
-  if (s.encounter) return renderScene(ctx);
-  if (s.engagement) return renderFight(ctx);
-  if (s.pendingReport) return renderAftermath(ctx);
+  // While something is happening the map stays in view (not tappable) and the action sits underneath it.
+  if (s.encounter) return withMap(ctx, renderScene(ctx));
+  if (s.engagement) return withMap(ctx, renderFight(ctx));
+  if (s.pendingReport) return withMap(ctx, renderAftermath(ctx));
   return ctx.view.worldView === 'world' ? renderWorldMap(ctx) : renderRegion(ctx);
+}
+
+function withMap(ctx: Ctx, action: HTMLElement): HTMLElement {
+  const { state: s, content } = ctx;
+  const region = currentRegion(s, content)!;
+  const hex = currentHex(s, content)!;
+  return h('div', { class: 'wv busy' }, h('div', { class: 'wv-map' }, regionMap(ctx, false)), h('div', { class: 'wv-title', title: hex.description }, h('strong', {}, hex.name), h('span', { class: 'wv-sub' }, region.name)), h('div', { class: 'wv-opts wv-action' }, action));
 }
 
 /** The map sits at the top and the things you can do sit under it, so both fit on one phone screen. */
@@ -51,19 +59,18 @@ function renderWorldMap(ctx: Ctx): HTMLElement {
   ]);
 }
 
-function renderRegion(ctx: Ctx): HTMLElement {
+
+/** The regional hex map. When `interactive` is false (during a scene or fight) it is drawn but cannot be tapped. */
+function regionMap(ctx: Ctx, interactive: boolean): SVGSVGElement {
   const { state: s, content } = ctx;
   const now = ctx.now();
   const region = currentRegion(s, content)!;
-  const hex = currentHex(s, content)!;
-
-  // Regional map: tap a lit neighbouring hex to travel there.
   const here = hexKey(s.world.position.hex);
   const adjacent = new Set(neighbours(s.world.position.hex).map(hexKey));
   const cells: MapCell[] = region.hexes.map((hx) => {
     const k = hexKey(hx.coord);
     const st = hexState(s, content, region.id, hx.coord, now);
-    const go = adjacent.has(k);
+    const go = interactive && adjacent.has(k);
     const known = st !== 'unknown';
     const style: MapCell['style'] = k === here ? 'here' : go ? (known ? 'go' : 'unknown') : st;
     const marks: CellMark[] = [];
@@ -74,7 +81,17 @@ function renderRegion(ctx: Ctx): HTMLElement {
     const tip = k === here ? `${hx.name}: you are here` : go ? (known ? `Go ${dir}: ${hx.name}` : `Explore ${dir}: an unexplored passage`) : known ? hx.name : 'Unexplored';
     return { coord: hx.coord, label: known ? hx.name.replace(/^The /, '').split(' ')[0]! : '?', tip, style, marks, ...(go ? { onClick: () => ctx.apply(moveTo(s, hx.coord, content), true) } : {}) };
   });
-  const map = renderHexMap(cells, `Map of ${region.name}. Tap a glowing hex to travel. A figure marks where you stand; red marks danger; brass marks home.`);
+  return renderHexMap(cells, `Map of ${region.name}. Tap a glowing hex to travel. A figure marks where you stand; red marks danger; brass marks home.`);
+
+}
+
+function renderRegion(ctx: Ctx): HTMLElement {
+  const { state: s, content } = ctx;
+  const now = ctx.now();
+  const region = currentRegion(s, content)!;
+  const hex = currentHex(s, content)!;
+
+  const map = regionMap(ctx, true);
 
   // What is here to do.
   const opts: HTMLElement[] = [];

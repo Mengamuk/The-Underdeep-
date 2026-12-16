@@ -2,7 +2,7 @@
 // It never decides whether anything succeeds: every rule lives in the systems.
 import { clockOf } from '../core/time.js';
 import { loadContent } from '../content/index.js';
-import { newGame, settleEncounters, syncRefuge } from '../state/game.js';
+import { atRefuge, newGame, settleEncounters, syncRefuge } from '../state/game.js';
 import { loadGame, normalizeCodex, serializeGame } from '../state/persistence.js';
 import type { GameState, StepResult } from '../state/types.js';
 import { slotsUsed } from '../systems/inventory/inventory.js';
@@ -173,6 +173,8 @@ export function start(root: HTMLElement): void {
   }
 
   function render(scrollToNew = false): void {
+    // The Refuge can only be reached from inside it; out on the map its section is shut.
+    if (state && view.tab === 'refuge' && !atRefuge(state, content)) view.tab = 'world';
     const section = state ? view.tab : 'world';
     document.body.setAttribute('data-section', section);
     root.className = 'shell';
@@ -183,12 +185,17 @@ export function start(root: HTMLElement): void {
     const parts: Child[] = [topbar(), h('main', { class: 'stage' }, ...stage)];
     if (state) {
       const attention = !!state.engagement || !!state.pendingReport || !!state.dead;
-      parts.push(renderDock(view.tab, (t) => ctxFor(state!).show(t), { world: attention && view.tab !== 'world' }));
+      parts.push(renderDock(view.tab, (t) => ctxFor(state!).show(t), { world: attention && view.tab !== 'world' }, atRefuge(state, content) ? {} : { refuge: 'Only reachable from inside the Refuge' }));
     }
     root.replaceChildren(...parts.filter((p): p is Node | string => Boolean(p)));
     if (scrollToNew) {
-      const first = root.querySelector('[data-new]');
-      if (first) first.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      const first = root.querySelector<HTMLElement>('[data-new]');
+      const pane = root.querySelector<HTMLElement>('.wv-opts');
+      if (pane) {
+        // On the World screen the map stays in view, so only the action panel scrolls.
+        window.scrollTo({ top: 0 });
+        pane.scrollTop = first ? Math.max(0, first.offsetTop - pane.offsetTop - 4) : 0;
+      } else if (first) first.scrollIntoView({ block: 'start', behavior: 'smooth' });
       else window.scrollTo({ top: 0 });
     }
   }
