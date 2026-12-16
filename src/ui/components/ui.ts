@@ -40,6 +40,27 @@ export function choice(label: string, detail: string | null, onClick: () => void
   return b;
 }
 
+/**
+ * A compact action row for dense screens: the label is the action, and a small "i" shows the detail as a
+ * tooltip (hover title on a computer, tap on a phone).
+ */
+export function option(label: string, tip: string | null, onClick: () => void, name?: IconName): HTMLElement {
+  const main = button('opt-main', onClick, name ? h('span', { class: 'opt-icon' }, icon(name)) : null, h('span', { class: 'opt-label' }, label));
+  const row = h('div', { class: 'opt' }, main);
+  if (!tip) return row;
+  const bubble = h('div', { class: 'opt-tip', role: 'note', hidden: '' }, tip);
+  const info = button('opt-info', () => {
+    const open = bubble.hasAttribute('hidden');
+    if (open) bubble.removeAttribute('hidden');
+    else bubble.setAttribute('hidden', '');
+    info.setAttribute('aria-expanded', String(open));
+  }, 'i');
+  info.setAttribute('aria-label', `About: ${label}`);
+  row.setAttribute('title', tip);
+  row.append(info, bubble);
+  return row;
+}
+
 export const small = (label: string, onClick: () => void, tone = ''): HTMLButtonElement => button(`small ${tone}`.trim(), onClick, label);
 
 export function primary(label: string, onClick: () => void, name?: IconName): HTMLButtonElement {

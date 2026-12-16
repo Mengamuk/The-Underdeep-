@@ -10,6 +10,7 @@ export interface MapCell {
   label: string;
   style: CellStyle;
   marks?: CellMark[];
+  tip?: string;
   onClick?: () => void;
 }
 
@@ -36,6 +37,11 @@ export function renderHexMap(cells: MapCell[], label: string, size = 40): SVGSVG
   cells.forEach((cell, i) => {
     const [cx, cy] = centers[i]!;
     const g = svg('g', { class: `cell ${cell.style}${cell.onClick ? ' tappable' : ''}` });
+    if (cell.tip) {
+      const t = svg('title', {});
+      t.textContent = cell.tip;
+      g.append(t);
+    }
     g.append(svg('polygon', { class: 'hex-shadow', points: hexPoints(cx, cy + 3, size - 2) }), svg('polygon', { class: 'hex', points: hexPoints(cx, cy, size - 2) }));
     const text = svg('text', { x: String(cx), y: String(cy + (cell.style === 'here' ? 16 : 4)) });
     text.textContent = cell.label;

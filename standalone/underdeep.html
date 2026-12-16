@@ -363,6 +363,28 @@ h3 { font: 700 12px var(--ui); text-transform: uppercase; letter-spacing: .14em;
 @media (min-width: 560px) { .dock { border-radius: 16px 16px 0 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
+/* ---- World: map on top, options underneath, everything on one phone screen ------------------------ */
+.wv { display: flex; flex-direction: column; gap: 6px; height: calc(100dvh - 142px); min-height: 360px; }
+.wv-map { flex: 0 1 auto; min-height: 0; display: grid; place-items: center; padding: 6px; border-radius: 12px; border: 2px solid var(--brass-dim); background: linear-gradient(180deg, #241a10, #1a130c); }
+.wv-map .map { width: 100%; height: auto; max-height: 42dvh; }
+.wv-title { display: flex; align-items: baseline; gap: 6px; padding: 0 4px; font: 11px/1.2 var(--ui); color: var(--cream); cursor: help; }
+.wv-title strong { font: 700 12px var(--display); color: var(--brass-hi); }
+.wv-sub { color: var(--muted); font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.wv-note { margin: 0; padding: 3px 8px; font: 9px/1.3 var(--ui); color: var(--amber); background: rgba(0, 0, 0, .3); border-radius: 6px; }
+.wv-opts { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding-bottom: 2px; }
+.opt { position: relative; display: flex; flex-wrap: wrap; align-items: stretch; gap: 3px; }
+.opt-main { flex: 1; display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 8px; text-align: left; cursor: pointer; touch-action: manipulation;
+  color: var(--cream); background: linear-gradient(180deg, var(--stone-3), var(--stone-2)); border: 1px solid var(--brass-dim); border-radius: 8px; font: 600 9px/1.2 var(--ui); }
+.opt-main:active { transform: translateY(1px); }
+.opt-icon { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--sec); }
+.opt-icon .icon { width: 14px; height: 14px; }
+.opt-label { min-width: 0; }
+.opt-info { flex: none; width: 30px; min-height: 30px; cursor: pointer; touch-action: manipulation; color: var(--brass-hi); background: rgba(0, 0, 0, .3); border: 1px solid var(--brass-dim); border-radius: 8px; font: italic 700 11px var(--display); }
+.opt-tip { flex-basis: 100%; padding: 4px 8px; font: 9px/1.35 var(--ui); color: var(--paper); background: rgba(0, 0, 0, .45); border-left: 2px solid var(--brass); border-radius: 4px; }
+.opt-tip[hidden] { display: none; }
+.opt.done { display: block; padding: 3px 8px; font: 9px var(--ui); color: var(--muted); }
+@media (max-height: 640px) { .wv-map .map { max-height: 36dvh; } }
+
 </style>
 <div id="app"></div>
 <script>
@@ -4852,6 +4874,11 @@ function renderHexMap(cells, label, size = 40) {
     cells.forEach((cell, i) => {
         const [cx, cy] = centers[i];
         const g = svg('g', { class: `cell ${cell.style}${cell.onClick ? ' tappable' : ''}` });
+        if (cell.tip) {
+            const t = svg('title', {});
+            t.textContent = cell.tip;
+            g.append(t);
+        }
         g.append(svg('polygon', { class: 'hex-shadow', points: hexPoints(cx, cy + 3, size - 2) }), svg('polygon', { class: 'hex', points: hexPoints(cx, cy, size - 2) }));
         const text = svg('text', { x: String(cx), y: String(cy + (cell.style === 'here' ? 16 : 4)) });
         text.textContent = cell.label;
@@ -4982,6 +5009,29 @@ function choice(label, detail, onClick, opts = {}) {
         b.setAttribute('aria-disabled', 'true');
     return b;
 }
+/**
+ * A compact action row for dense screens: the label is the action, and a small "i" shows the detail as a
+ * tooltip (hover title on a computer, tap on a phone).
+ */
+function option(label, tip, onClick, name) {
+    const main = button('opt-main', onClick, name ? h('span', { class: 'opt-icon' }, icon(name)) : null, h('span', { class: 'opt-label' }, label));
+    const row = h('div', { class: 'opt' }, main);
+    if (!tip)
+        return row;
+    const bubble = h('div', { class: 'opt-tip', role: 'note', hidden: '' }, tip);
+    const info = button('opt-info', () => {
+        const open = bubble.hasAttribute('hidden');
+        if (open)
+            bubble.removeAttribute('hidden');
+        else
+            bubble.setAttribute('hidden', '');
+        info.setAttribute('aria-expanded', String(open));
+    }, 'i');
+    info.setAttribute('aria-label', `About: ${label}`);
+    row.setAttribute('title', tip);
+    row.append(info, bubble);
+    return row;
+}
 const small = (label, onClick, tone = '') => button(`small ${tone}`.trim(), onClick, label);
 function primary(label, onClick, name) {
     return button('btn', onClick, name ? icon(name) : null, h('span', {}, label));
@@ -5040,7 +5090,7 @@ function ago(ms) {
     return ms < 60000 ? 'just now' : `${duration(ms)} ago`;
 }
 
-Object.assign(__exports, { page, paper, eyebrow, prose, faint, heading, hero, chip, badge, banner, choice, small, primary, segmented, tile, slot, row, list, duration, ago });
+Object.assign(__exports, { page, paper, eyebrow, prose, faint, heading, hero, chip, badge, banner, choice, option, small, primary, segmented, tile, slot, row, list, duration, ago });
 };
 __defs["ui/context"] = function (__exports, __req) {
 // The world sits in the middle of the dock, where the thumb rests.
@@ -5657,7 +5707,7 @@ const { availableLinks, cachesHere, currentHex, currentRegion, hexState, hostile
 const { hexAt, regionOf } = __req("systems/world/world");
 const { h } = __req("ui/dom");
 const { renderHexMap } = __req("ui/components/hexmap");
-const { choice, eyebrow, faint, heading, hero, page, prose } = __req("ui/components/ui");
+const { option } = __req("ui/components/ui");
 const { renderAftermath, renderDeath } = __req("ui/screens/aftermath");
 const { renderFight } = __req("ui/screens/fight");
 const { renderScene } = __req("ui/screens/scene");
@@ -5674,6 +5724,11 @@ function renderWorld(ctx) {
         return renderAftermath(ctx);
     return ctx.view.worldView === 'world' ? renderWorldMap(ctx) : renderRegion(ctx);
 }
+/** The map sits at the top and the things you can do sit under it, so both fit on one phone screen. */
+function layout(title, titleTip, note, map, options) {
+    const bar = h('div', { class: 'wv-title', title: titleTip }, h('strong', {}, title), h('span', { class: 'wv-sub' }, titleTip.split('\n')[0] ?? ''));
+    return h('div', { class: 'wv' }, h('div', { class: 'wv-map' }, map), bar, note ? h('p', { class: 'wv-note', role: 'status' }, note) : null, h('div', { class: 'wv-opts' }, ...options));
+}
 function renderWorldMap(ctx) {
     const { state: s, content } = ctx;
     const cells = [];
@@ -5681,41 +5736,19 @@ function renderWorldMap(ctx) {
         const known = s.world.regions[r.id];
         if (!known)
             continue;
-        cells.push({ coord: r.worldCoord, label: r.name.replace(/^The /, '').split(' ')[0], style: r.id === s.world.position.region ? 'here' : known === 'glimpsed' ? 'glimpsed' : 'plain' });
+        cells.push({ coord: r.worldCoord, label: r.name.replace(/^The /, '').split(' ')[0], tip: known === 'glimpsed' ? `${r.name} (heard of)` : r.name, style: r.id === s.world.position.region ? 'here' : known === 'glimpsed' ? 'glimpsed' : 'plain' });
     }
     const here = currentRegion(s, content);
-    return h('div', {}, hero('map', 'The world', 'Only the places you have reached, or heard of, are drawn.'), page(renderHexMap(cells, 'Known regions of the world', 48), here ? prose(`You are in ${here.name}.`, 'note') : null), choice('Back to the regional map', here?.name ?? null, () => ctx.setView({ worldView: 'region' }), { icon: 'compass' }));
+    return layout('The world', 'Only the places you have reached, or heard of, are drawn.', null, renderHexMap(cells, 'Known regions of the world', 48), [
+        option('Back to the regional map', here ? `You are in ${here.name}.` : null, () => ctx.setView({ worldView: 'region' }), 'compass'),
+    ]);
 }
 function renderRegion(ctx) {
     const { state: s, content } = ctx;
     const now = ctx.now();
     const region = currentRegion(s, content);
     const hex = currentHex(s, content);
-    const wrap = h('div', {});
-    wrap.append(hero('compass', hex.name, region.name), page(prose(hex.description), s.note ? prose(s.note, 'note') : null));
-    // What is here to do.
-    const pois = poiList(s, content, now);
-    const links = availableLinks(s, content);
-    const caches = cachesHere(s);
-    if (pois.length || links.length || caches.length) {
-        const box = page(heading('Here'));
-        for (const { poi, open } of pois) {
-            if (poi.kind === 'refuge')
-                box.append(choice(poi.name, poi.description, () => ctx.show('refuge'), { icon: POI_ICON.refuge }));
-            else if (open && poi.kind === 'hostile')
-                box.append(choice(poi.name, `${poi.description} Approach with care.`, () => ctx.apply(startEncounter(s, poi.id, now, content), true), { icon: POI_ICON.hostile }));
-            else if (open)
-                box.append(choice(poi.name, poi.description, () => ctx.apply(visitPoi(s, poi.id, content), true), { icon: POI_ICON[poi.kind] }));
-            else
-                box.append(h('p', { class: 'faint done' }, poi.kind === 'hostile' ? `${poi.name}: quiet for now.` : `${poi.name}: nothing more to do.`));
-        }
-        for (const k of caches)
-            box.append(choice('Belongings left behind', `Whatever ${k.from} was carrying. Take what you can.`, () => ctx.apply(lootCache(s, k.id, content)), { icon: 'bag' }));
-        for (const l of links)
-            box.append(choice(l.label, null, () => ctx.apply(useLink(s, l.id, content), true), { icon: 'door' }));
-        wrap.append(box);
-    }
-    // Regional map and ways onward.
+    // Regional map: tap a lit neighbouring hex to travel there.
     const here = hexKey(s.world.position.hex);
     const adjacent = new Set(neighbours(s.world.position.hex).map(hexKey));
     const cells = region.hexes.map((hx) => {
@@ -5730,22 +5763,30 @@ function renderRegion(ctx) {
             marks.push('refuge');
         if (known && pl.some((p) => p.kind === 'hostile' && !hostileCleared(s, p, now)))
             marks.push('hostile');
-        return { coord: hx.coord, label: known ? hx.name.replace(/^The /, '').split(' ')[0] : '?', style, marks, ...(go ? { onClick: () => ctx.apply(moveTo(s, hx.coord, content), true) } : {}) };
+        const dir = go ? directionName(s.world.position.hex, hx.coord) : '';
+        const tip = k === here ? `${hx.name}: you are here` : go ? (known ? `Go ${dir}: ${hx.name}` : `Explore ${dir}: an unexplored passage`) : known ? hx.name : 'Unexplored';
+        return { coord: hx.coord, label: known ? hx.name.replace(/^The /, '').split(' ')[0] : '?', tip, style, marks, ...(go ? { onClick: () => ctx.apply(moveTo(s, hx.coord, content), true) } : {}) };
     });
-    const travel = h('div', { class: 'travel' });
-    for (const n of neighbours(s.world.position.hex)) {
-        const hx = region.hexes.find((x) => x.coord.q === n.q && x.coord.r === n.r);
-        if (!hx)
-            continue;
-        const dir = directionName(s.world.position.hex, n);
-        const known = hexState(s, content, region.id, n, now) !== 'unknown';
-        travel.append(choice(known ? `Go ${dir}: ${hx.name}` : `Explore ${dir}`, known ? 'A place you know of.' : 'An unexplored passage.', () => ctx.apply(moveTo(s, n, content), true), { icon: 'compass' }));
+    const map = renderHexMap(cells, `Map of ${region.name}. Tap a glowing hex to travel. A figure marks where you stand; red marks danger; brass marks home.`);
+    // What is here to do.
+    const opts = [];
+    for (const { poi, open } of poiList(s, content, now)) {
+        if (poi.kind === 'refuge')
+            opts.push(option(poi.name, poi.description, () => ctx.show('refuge'), POI_ICON.refuge));
+        else if (open && poi.kind === 'hostile')
+            opts.push(option(poi.name, `${poi.description} Approach with care.`, () => ctx.apply(startEncounter(s, poi.id, now, content), true), POI_ICON.hostile));
+        else if (open)
+            opts.push(option(poi.name, poi.description, () => ctx.apply(visitPoi(s, poi.id, content), true), POI_ICON[poi.kind]));
+        else
+            opts.push(h('div', { class: 'opt done', title: poi.kind === 'hostile' ? 'Quiet for now.' : 'Nothing more to do.' }, `${poi.name}: done`));
     }
-    wrap.append(page(eyebrow('Sketch map'), h('h3', {}, region.name), renderHexMap(cells, 'Sketch map of this region'), faint('A figure marks where you stand. Red marks danger; brass marks home.'), travel));
-    const regionsKnown = Object.keys(s.world.regions).length;
-    if (regionsKnown > 1 || regionOf(content.world, region.id))
-        wrap.append(choice('The world map', 'Regions you have reached or heard of.', () => ctx.setView({ worldView: 'world' }), { icon: 'map' }));
-    return wrap;
+    for (const k of cachesHere(s))
+        opts.push(option('Belongings left behind', `Whatever ${k.from} was carrying. Take what you can.`, () => ctx.apply(lootCache(s, k.id, content)), 'bag'));
+    for (const l of availableLinks(s, content))
+        opts.push(option(l.label, null, () => ctx.apply(useLink(s, l.id, content), true), 'door'));
+    if (Object.keys(s.world.regions).length > 1 || regionOf(content.world, region.id))
+        opts.push(option('The world map', 'Regions you have reached or heard of.', () => ctx.setView({ worldView: 'world' }), 'map'));
+    return layout(hex.name, `${region.name}\n${hex.description}`, s.note || null, map, opts);
 }
 
 Object.assign(__exports, { renderWorld });
