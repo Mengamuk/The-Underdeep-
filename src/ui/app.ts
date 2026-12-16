@@ -221,9 +221,31 @@ export function start(root: HTMLElement): void {
     });
   };
 
-  state = loadSave();
-  catchUp();
-  render();
+  // A save that cannot be read or drawn must never leave a dead page: offer a clean start instead.
+  const recovery = (problem: unknown): void => {
+    const detail = problem instanceof Error ? problem.message : String(problem);
+    root.className = 'shell';
+    root.replaceChildren(
+      h('main', { class: 'stage' },
+        h('section', { class: 'panel' },
+          h('h2', {}, 'This journal would not open'),
+          h('p', {}, 'Something in the saved journal could not be read. You can begin a new one; your field notes are kept.'),
+          h('p', { class: 'muted' }, detail.slice(0, 160)),
+          button('primary', () => {
+            state = null;
+            restart();
+          }, 'Begin a new journal'),
+        ),
+      ),
+    );
+  };
+  try {
+    state = loadSave();
+    catchUp();
+    render();
+  } catch (problem) {
+    recovery(problem);
+  }
   setInterval(() => {
     catchUp();
     tick();

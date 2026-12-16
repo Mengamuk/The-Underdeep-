@@ -19,6 +19,7 @@ import * as World from '../systems/world/world.js';
 import type { PoiDef, RegionHexDef, RegionLink } from '../systems/world/types.js';
 import { CURRENT_VERSION } from './migrations.js';
 import type { Content, GameState, StepResult } from './types.js';
+import { clone } from '../core/clone.js';
 
 export const SAVE_VERSION = CURRENT_VERSION;
 
@@ -134,7 +135,7 @@ export function visitPoi(state: GameState, poiId: string, content: Content): Ste
   if (view.poi.kind === 'refuge') return { ok: true, state };
   if (view.poi.kind === 'hostile') return fail(state, 'That is not something to walk into. Prepare for it.');
   if (!view.open) return fail(state, 'There is nothing more to do there.');
-  const next = structuredClone(state);
+  const next = clone(state);
   next.note = '';
   return { ok: true, state: enterPoi(next, view.poi, content) };
 }
@@ -148,7 +149,7 @@ export function moveTo(state: GameState, target: HexCoord, content: Content): St
   if (state.dead) return fail(state, DEAD);
   if (state.encounter) return fail(state, 'You cannot leave while the situation is unresolved.');
   if (state.engagement) return fail(state, 'You cannot leave while a fight is waiting on you.');
-  const next = structuredClone(state);
+  const next = clone(state);
   next.note = '';
   const r = World.travelTo(next.world, content.world, target);
   if (!r.ok) return fail(state, r.error);
@@ -171,7 +172,7 @@ export function useLink(state: GameState, linkId: string, content: Content): Ste
   if (busy(state)) return fail(state, 'Not now.');
   const link = availableLinks(state, content).find((l) => l.id === linkId);
   if (!link) return fail(state, 'There is no way through.');
-  const next = structuredClone(state);
+  const next = clone(state);
   const r = World.travelLink(next.world, content.world, link);
   if (!r.ok) return fail(state, r.error);
   next.note = link.text;
@@ -191,14 +192,14 @@ export function hexState(state: GameState, content: Content, region: string, coo
 
 export function equipItem(state: GameState, itemId: string, content: Content): StepResult {
   if (busy(state)) return fail(state, 'Not now.');
-  const next = structuredClone(state);
+  const next = clone(state);
   const err = Inv.equip(next.character, itemId, content.items);
   return err ? fail(state, err) : { ok: true, state: next };
 }
 
 export function unequipSlot(state: GameState, slot: EquipSlot, content: Content): StepResult {
   if (busy(state)) return fail(state, 'Not now.');
-  const next = structuredClone(state);
+  const next = clone(state);
   const err = Inv.unequip(next.character, slot, content.carrySlots);
   return err ? fail(state, err) : { ok: true, state: next };
 }
@@ -206,13 +207,13 @@ export function unequipSlot(state: GameState, slot: EquipSlot, content: Content)
 /** Leave something behind for good. */
 export function discardItem(state: GameState, itemId: string): StepResult {
   if (busy(state)) return fail(state, 'Not now.');
-  const next = structuredClone(state);
+  const next = clone(state);
   return Inv.removeFrom(next.character.inventory, itemId, 1) === 1 ? { ok: true, state: next } : fail(state, 'You are not carrying that.');
 }
 
 export function fitRelic(state: GameState, targetItemId: string, relicItemId: string, content: Content): StepResult {
   if (busy(state)) return fail(state, 'Not now.');
-  const next = structuredClone(state);
+  const next = clone(state);
   const err = Inv.attachRelic(next.character, targetItemId, relicItemId, content.items);
   return err ? fail(state, err) : { ok: true, state: next };
 }
@@ -224,7 +225,7 @@ type RefugeOp = (s: GameState) => { ok: true } | { ok: false; error: string };
 function refugeStep(state: GameState, content: Content, needsPresence: boolean, op: RefugeOp): StepResult {
   if (needsPresence && !atRefuge(state, content)) return fail(state, 'You have to be at the Refuge for that.');
   if (busy(state)) return fail(state, 'Not now.');
-  const next = structuredClone(state);
+  const next = clone(state);
   const r = op(next);
   return r.ok ? { ok: true, state: next } : fail(state, r.error);
 }
@@ -244,13 +245,13 @@ export const refugeAssign = (s: GameState, who: string, a: Parameters<typeof Ref
 export function syncRefuge(state: GameState, nowMs: number, content: Content): StepResult {
   const last = state.refuge.lastSyncAt;
   if (last === null || last === undefined) {
-    const next = structuredClone(state);
+    const next = clone(state);
     next.refuge.lastSyncAt = nowMs;
     return { ok: true, state: next };
   }
   const ticks = Math.floor((nowMs - last) / content.refuge.tickMs);
   if (ticks <= 0) return { ok: true, state };
-  const next = structuredClone(state);
+  const next = clone(state);
   Refuge.advance(next.refuge, content, ticks);
   next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
   return { ok: true, state: next };
@@ -258,7 +259,7 @@ export function syncRefuge(state: GameState, nowMs: number, content: Content): S
 
 /** The Refuge keeps working while the character is away. Whatever drives the clock calls this. */
 export function advanceRefuge(state: GameState, ticks: number, content: Content): StepResult {
-  const next = structuredClone(state);
+  const next = clone(state);
   Refuge.advance(next.refuge, content, ticks);
   return { ok: true, state: next };
 }
@@ -295,7 +296,7 @@ export function startEncounter(state: GameState, poiId: string, nowMs: number, c
   const h = hostileHere(base, poiId, content, nowMs);
   if (typeof h === 'string') return fail(state, h);
   const def = content.combats[h.poi.combatId!]!;
-  const next = structuredClone(base);
+  const next = clone(base);
   next.note = '';
   const id = fightId(poiId);
   const existing = next.encounters[id];
@@ -320,7 +321,7 @@ type FightOp = (rec: EncounterRecord, me: string) => Fight.Result;
 
 function fightStep(state: GameState, nowMs: number, content: Content, op: FightOp): StepResult {
   const settled = settleEncounters(state, nowMs, content);
-  const next = structuredClone(settled.state);
+  const next = clone(settled.state);
   const rec = mine(next);
   if (!rec) return { ok: false, state: settled.state, error: 'You are not in a fight.' };
   const r = op(rec, next.character.id);
@@ -370,7 +371,7 @@ export function settleEncounters(state: GameState, nowMs: number, content: Conte
   })();
   const released = !!state.engagement && mine(state)?.status === 'withdrawn';
   if (!due && !pending && !released) return { ok: true, state };
-  const next = structuredClone(state);
+  const next = clone(state);
   for (const rec of Object.values(next.encounters)) Fight.resolveIfDue(rec, nowMs, content);
   const rec = mine(next);
   if (rec && rec.status === 'withdrawn') next.engagement = null;
@@ -388,7 +389,7 @@ function applyOutcome(next: GameState, rec: EncounterRecord, content: Content): 
   if (res) {
     for (const c of res.consumed) Inv.take(next.character, c.item, c.qty);
     if (res.fate === 'dead') {
-      const items = [...next.character.inventory, ...Inv.equipped(next.character)].map((i) => structuredClone(i));
+      const items = [...next.character.inventory, ...Inv.equipped(next.character)].map((i) => clone(i));
       next.character.inventory = [];
       next.character.equipment = {};
       next.world.caches.push({ id: `cache:${out.resolvedAt}:${me}`, region: rec.site.region, hex: { ...rec.site.hex }, from: next.character.name, items });
@@ -411,7 +412,7 @@ function applyOutcome(next: GameState, rec: EncounterRecord, content: Content): 
 /** The player has read the aftermath. */
 export function dismissReport(state: GameState): StepResult {
   if (!state.pendingReport) return { ok: true, state };
-  const next = structuredClone(state);
+  const next = clone(state);
   next.pendingReport = null;
   next.note = '';
   return { ok: true, state: next };
@@ -426,7 +427,7 @@ export function lootCache(state: GameState, cacheId: string, content: Content): 
   if (busy(state)) return fail(state, state.dead ? DEAD : 'Not now.');
   const here = cachesHere(state).find((c) => c.id === cacheId);
   if (!here) return fail(state, 'There is nothing like that here.');
-  const next = structuredClone(state);
+  const next = clone(state);
   const cache = next.world.caches.find((c) => c.id === cacheId)!;
   const left: typeof cache.items = [];
   for (const inst of cache.items) {

@@ -1644,7 +1644,6 @@ const { WORLD } = __req("content/world");
 const { TRAITS } = __req("content/traits");
 const { validateContent } = __req("content/validate");
 class ContentError extends Error {
-    problems;
     constructor(problems) {
         super(`Invalid game content:\n- ${problems.join('\n- ')}`);
         this.problems = problems;
@@ -2436,6 +2435,16 @@ const WORLD = {
 
 Object.assign(__exports, { REGION_HOME, REGION_WARM, WORLD });
 };
+__defs["core/clone"] = function (__exports, __req) {
+// A deep copy that also works in older phone browsers, which lack structuredClone.
+// Game state is plain data (it is saved as JSON), so the fallback is exact for it.
+function clone(value) {
+    const native = globalThis.structuredClone;
+    return typeof native === 'function' ? native(value) : JSON.parse(JSON.stringify(value));
+}
+
+Object.assign(__exports, { clone });
+};
 __defs["core/cond"] = function (__exports, __req) {
 
 Object.assign(__exports, {  });
@@ -2549,6 +2558,7 @@ const Fight = __req("systems/combat/encounter");
 const { assess } = __req("systems/combat/resolve");
 const World = __req("systems/world/world");
 const { CURRENT_VERSION } = __req("state/migrations");
+const { clone } = __req("core/clone");
 const SAVE_VERSION = CURRENT_VERSION;
 const fail = (state, error) => ({ ok: false, state, error });
 const DEAD = 'Your story ends here.';
@@ -2662,7 +2672,7 @@ function visitPoi(state, poiId, content) {
         return fail(state, 'That is not something to walk into. Prepare for it.');
     if (!view.open)
         return fail(state, 'There is nothing more to do there.');
-    const next = structuredClone(state);
+    const next = clone(state);
     next.note = '';
     return { ok: true, state: enterPoi(next, view.poi, content) };
 }
@@ -2676,7 +2686,7 @@ function moveTo(state, target, content) {
         return fail(state, 'You cannot leave while the situation is unresolved.');
     if (state.engagement)
         return fail(state, 'You cannot leave while a fight is waiting on you.');
-    const next = structuredClone(state);
+    const next = clone(state);
     next.note = '';
     const r = World.travelTo(next.world, content.world, target);
     if (!r.ok)
@@ -2700,7 +2710,7 @@ function useLink(state, linkId, content) {
     const link = availableLinks(state, content).find((l) => l.id === linkId);
     if (!link)
         return fail(state, 'There is no way through.');
-    const next = structuredClone(state);
+    const next = clone(state);
     const r = World.travelLink(next.world, content.world, link);
     if (!r.ok)
         return fail(state, r.error);
@@ -2721,14 +2731,14 @@ function hexState(state, content, region, coord, nowMs) {
 function equipItem(state, itemId, content) {
     if (busy(state))
         return fail(state, 'Not now.');
-    const next = structuredClone(state);
+    const next = clone(state);
     const err = Inv.equip(next.character, itemId, content.items);
     return err ? fail(state, err) : { ok: true, state: next };
 }
 function unequipSlot(state, slot, content) {
     if (busy(state))
         return fail(state, 'Not now.');
-    const next = structuredClone(state);
+    const next = clone(state);
     const err = Inv.unequip(next.character, slot, content.carrySlots);
     return err ? fail(state, err) : { ok: true, state: next };
 }
@@ -2736,13 +2746,13 @@ function unequipSlot(state, slot, content) {
 function discardItem(state, itemId) {
     if (busy(state))
         return fail(state, 'Not now.');
-    const next = structuredClone(state);
+    const next = clone(state);
     return Inv.removeFrom(next.character.inventory, itemId, 1) === 1 ? { ok: true, state: next } : fail(state, 'You are not carrying that.');
 }
 function fitRelic(state, targetItemId, relicItemId, content) {
     if (busy(state))
         return fail(state, 'Not now.');
-    const next = structuredClone(state);
+    const next = clone(state);
     const err = Inv.attachRelic(next.character, targetItemId, relicItemId, content.items);
     return err ? fail(state, err) : { ok: true, state: next };
 }
@@ -2751,7 +2761,7 @@ function refugeStep(state, content, needsPresence, op) {
         return fail(state, 'You have to be at the Refuge for that.');
     if (busy(state))
         return fail(state, 'Not now.');
-    const next = structuredClone(state);
+    const next = clone(state);
     const r = op(next);
     return r.ok ? { ok: true, state: next } : fail(state, r.error);
 }
@@ -2769,21 +2779,21 @@ const refugeAssign = (s, who, a, c) => refugeStep(s, c, false, (n) => Refuge.ass
 function syncRefuge(state, nowMs, content) {
     const last = state.refuge.lastSyncAt;
     if (last === null || last === undefined) {
-        const next = structuredClone(state);
+        const next = clone(state);
         next.refuge.lastSyncAt = nowMs;
         return { ok: true, state: next };
     }
     const ticks = Math.floor((nowMs - last) / content.refuge.tickMs);
     if (ticks <= 0)
         return { ok: true, state };
-    const next = structuredClone(state);
+    const next = clone(state);
     Refuge.advance(next.refuge, content, ticks);
     next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
     return { ok: true, state: next };
 }
 /** The Refuge keeps working while the character is away. Whatever drives the clock calls this. */
 function advanceRefuge(state, ticks, content) {
-    const next = structuredClone(state);
+    const next = clone(state);
     Refuge.advance(next.refuge, content, ticks);
     return { ok: true, state: next };
 }
@@ -2819,7 +2829,7 @@ function startEncounter(state, poiId, nowMs, content, stance) {
     if (typeof h === 'string')
         return fail(state, h);
     const def = content.combats[h.poi.combatId];
-    const next = structuredClone(base);
+    const next = clone(base);
     next.note = '';
     const id = fightId(poiId);
     const existing = next.encounters[id];
@@ -2842,7 +2852,7 @@ function mine(state) {
 }
 function fightStep(state, nowMs, content, op) {
     const settled = settleEncounters(state, nowMs, content);
-    const next = structuredClone(settled.state);
+    const next = clone(settled.state);
     const rec = mine(next);
     if (!rec)
         return { ok: false, state: settled.state, error: 'You are not in a fight.' };
@@ -2888,7 +2898,7 @@ function settleEncounters(state, nowMs, content) {
     const released = !!state.engagement && mine(state)?.status === 'withdrawn';
     if (!due && !pending && !released)
         return { ok: true, state };
-    const next = structuredClone(state);
+    const next = clone(state);
     for (const rec of Object.values(next.encounters))
         Fight.resolveIfDue(rec, nowMs, content);
     const rec = mine(next);
@@ -2909,7 +2919,7 @@ function applyOutcome(next, rec, content) {
         for (const c of res.consumed)
             Inv.take(next.character, c.item, c.qty);
         if (res.fate === 'dead') {
-            const items = [...next.character.inventory, ...Inv.equipped(next.character)].map((i) => structuredClone(i));
+            const items = [...next.character.inventory, ...Inv.equipped(next.character)].map((i) => clone(i));
             next.character.inventory = [];
             next.character.equipment = {};
             next.world.caches.push({ id: `cache:${out.resolvedAt}:${me}`, region: rec.site.region, hex: { ...rec.site.hex }, from: next.character.name, items });
@@ -2936,7 +2946,7 @@ function applyOutcome(next, rec, content) {
 function dismissReport(state) {
     if (!state.pendingReport)
         return { ok: true, state };
-    const next = structuredClone(state);
+    const next = clone(state);
     next.pendingReport = null;
     next.note = '';
     return { ok: true, state: next };
@@ -2950,7 +2960,7 @@ function lootCache(state, cacheId, content) {
     const here = cachesHere(state).find((c) => c.id === cacheId);
     if (!here)
         return fail(state, 'There is nothing like that here.');
-    const next = structuredClone(state);
+    const next = clone(state);
     const cache = next.world.caches.find((c) => c.id === cacheId);
     const left = [];
     for (const inst of cache.items) {
@@ -3090,6 +3100,7 @@ function normalizeCodex(ids, content) {
     return out;
 }
 function loadGame(json, content) {
+    var _a, _b, _c, _d, _e, _f;
     let parsed;
     try {
         parsed = JSON.parse(json);
@@ -3121,18 +3132,18 @@ function loadGame(json, content) {
         throw new SaveError('Save data is malformed.');
     const state = s;
     state.version = CURRENT_VERSION;
-    state.engagement ??= null;
-    state.encounters ??= {};
-    state.dead ??= null;
-    state.pendingReport ??= null;
-    state.world.caches ??= [];
-    state.encounter ??= null;
-    state.note ??= '';
+    state.engagement ?? (state.engagement = null);
+    state.encounters ?? (state.encounters = {});
+    state.dead ?? (state.dead = null);
+    state.pendingReport ?? (state.pendingReport = null);
+    (_a = state.world).caches ?? (_a.caches = []);
+    state.encounter ?? (state.encounter = null);
+    state.note ?? (state.note = '');
     // Content that no longer exists is dropped, not fatal.
     const c = state.character;
-    c.conditions ??= [];
-    c.inventory ??= [];
-    c.equipment ??= {};
+    c.conditions ?? (c.conditions = []);
+    c.inventory ?? (c.inventory = []);
+    c.equipment ?? (c.equipment = {});
     c.traits = c.traits.filter((t) => content.traits[t.id] || (report.dropped.push(`trait ${t.id}`), false));
     c.conditions = c.conditions.filter((k) => content.conditions[k.id] || (report.dropped.push(`condition ${k.id}`), false));
     c.inventory = c.inventory.filter((i) => (content.items[i.itemId] && i.quantity > 0) || (report.dropped.push(`item ${i.itemId}`), false));
@@ -3151,10 +3162,10 @@ function loadGame(json, content) {
             report.dropped.push(`codex ${id}`);
     state.codex = codex;
     // World: put the character somewhere real.
-    state.world.regions ??= {};
-    state.world.hexes ??= {};
-    state.world.pois ??= {};
-    state.world.changes ??= {};
+    (_b = state.world).regions ?? (_b.regions = {});
+    (_c = state.world).hexes ?? (_c.hexes = {});
+    (_d = state.world).pois ?? (_d.pois = {});
+    (_e = state.world).changes ?? (_e.changes = {});
     const pos = state.world.position;
     if (!pos || !hexAt(content.world, pos.region, pos.hex)) {
         const fresh = createWorldState(content.world);
@@ -3162,7 +3173,7 @@ function loadGame(json, content) {
         report.repaired.push('position');
     }
     if (isObj(state.refuge))
-        state.refuge.lastSyncAt ??= null; // added after v3 shipped: older v3 saves lack it
+        (_f = state.refuge).lastSyncAt ?? (_f.lastSyncAt = null); // added after v3 shipped: older v3 saves lack it
     if (!isObj(state.refuge)) {
         state.refuge = createRefuge(content.refuge);
         report.repaired.push('refuge');
@@ -3504,8 +3515,8 @@ function foe(rec, defs) {
             if (!f.behaviours.includes(b))
                 f.behaviours.push(b);
         f.loot.push(...d.loot);
-        f.codex ??= d.codex;
-        f.escapable &&= d.escapable ?? d.tier < 2;
+        f.codex ?? (f.codex = d.codex);
+        f.escapable && (f.escapable = d.escapable ?? d.tier < 2);
         names.push(e.count > 1 ? `${d.name} (${e.count})` : d.name);
     }
     f.names = names.join(' and ');
@@ -4156,10 +4167,11 @@ function evalCtx(w) {
 const clamp0 = (n) => Math.max(0, n);
 /** Returns false, and leaves the item behind, when the pack has no room. */
 function giveItem(w, itemId, qty = 1) {
+    var _a;
     if (!Inv.tryGive(w.state.character, itemId, w.content.carrySlots, qty)) {
         const name = w.content.items[itemId]?.name.toLowerCase() ?? itemId;
         if (w.enc) {
-            (w.enc.report.left ??= []).push(itemId);
+            ((_a = w.enc.report).left ?? (_a.left = [])).push(itemId);
             w.enc.log.push({ kind: 'result', text: `Your pack is full. The ${name} stays where it is.` });
         }
         return false;
@@ -4305,6 +4317,7 @@ const { ageCharacter } = __req("systems/character/character");
 const { returnToStart } = __req("systems/world/world");
 const { allHold, probability } = __req("systems/scene/conditions");
 const { applyEffects, checkReveals, evalCtx } = __req("systems/scene/effects");
+const { clone } = __req("core/clone");
 class SceneError extends Error {
 }
 function def(content, enc) {
@@ -4325,7 +4338,7 @@ function createEncounter(state, defId, content) {
     const d = content.encounters[defId];
     if (!d)
         throw new SceneError(`Unknown encounter "${defId}"`);
-    const next = structuredClone(state);
+    const next = clone(state);
     const enc = {
         defId,
         nodeId: '',
@@ -4407,7 +4420,7 @@ function choose(state, optionId, content, rngOverride) {
     const option = availableOptions(state, content).find((o) => o.id === optionId);
     if (!state.encounter || !option)
         return { ok: false, state, error: 'That is not something you can try right now.' };
-    const next = structuredClone(state);
+    const next = clone(state);
     const enc = next.encounter;
     const d = def(content, enc);
     const rng = rngOverride ?? createRng(next.rngState);
@@ -4438,7 +4451,7 @@ function choose(state, optionId, content, rngOverride) {
 function leaveEncounter(state) {
     if (!state.encounter?.ended)
         return state;
-    return { ...structuredClone(state), encounter: null };
+    return { ...clone(state), encounter: null };
 }
 
 Object.assign(__exports, { SceneError, createEncounter, availableOptions, situation, choose, leaveEncounter });
@@ -4768,13 +4781,27 @@ function start(root) {
             el.textContent = `${String(c.hours).padStart(2, '0')}:${String(c.minutes).padStart(2, '0')}`;
         });
     };
-    state = loadSave();
-    catchUp();
-    render();
+    // A save that cannot be read or drawn must never leave a dead page: offer a clean start instead.
+    const recovery = (problem) => {
+        const detail = problem instanceof Error ? problem.message : String(problem);
+        root.className = 'shell';
+        root.replaceChildren(h('main', { class: 'stage' }, h('section', { class: 'panel' }, h('h2', {}, 'This journal would not open'), h('p', {}, 'Something in the saved journal could not be read. You can begin a new one; your field notes are kept.'), h('p', { class: 'muted' }, detail.slice(0, 160)), button('primary', () => {
+            state = null;
+            restart();
+        }, 'Begin a new journal'))));
+    };
+    try {
+        state = loadSave();
+        catchUp();
+        render();
+    }
+    catch (problem) {
+        recovery(problem);
+    }
     setInterval(() => {
         catchUp();
         tick();
-    }, 15_000);
+    }, 15000);
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
             catchUp();
@@ -5000,9 +5027,9 @@ const list = (...rows) => h('ul', { class: 'list' }, ...rows);
 // ---- time -------------------------------------------------------------------------------------------
 /** "7h 12m", "45m", "less than a minute". Words for a person, not a stopwatch. */
 function duration(ms) {
-    if (ms < 60_000)
+    if (ms < 60000)
         return 'less than a minute';
-    const m = Math.floor(ms / 60_000);
+    const m = Math.floor(ms / 60000);
     const hrs = Math.floor(m / 60);
     const d = Math.floor(hrs / 24);
     if (d >= 1)
@@ -5010,7 +5037,7 @@ function duration(ms) {
     return hrs >= 1 ? `${hrs}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`;
 }
 function ago(ms) {
-    return ms < 60_000 ? 'just now' : `${duration(ms)} ago`;
+    return ms < 60000 ? 'just now' : `${duration(ms)} ago`;
 }
 
 Object.assign(__exports, { page, paper, eyebrow, prose, faint, heading, hero, chip, badge, banner, choice, small, primary, segmented, tile, slot, row, list, duration, ago });
@@ -5085,7 +5112,7 @@ function renderAftermath(ctx) {
     const def = content.combats[rec.defId];
     const t = TITLES[out.band];
     const name = (id) => content.items[id]?.name.toLowerCase() ?? id;
-    const away = ctx.now() - out.resolvedAt > 2 * 60_000;
+    const away = ctx.now() - out.resolvedAt > 2 * 60000;
     const results = h('ul', { class: 'result-list' });
     for (const l of mine?.loot ?? [])
         results.append(line('bag', `You took ${l.qty > 1 ? `${l.qty} ` : 'a '}${name(l.item)}.`));

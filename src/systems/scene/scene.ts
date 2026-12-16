@@ -7,6 +7,7 @@ import { returnToStart } from '../world/world.js';
 import { allHold, probability } from './conditions.js';
 import { applyEffects, checkReveals, evalCtx, type Work } from './effects.js';
 import type { EncounterDef, EncounterState, Option, Outcome, Reaction } from './types.js';
+import { clone } from '../../core/clone.js';
 
 export class SceneError extends Error {}
 
@@ -27,7 +28,7 @@ function enterNode(w: Work, nodeId: string): void {
 export function createEncounter(state: GameState, defId: string, content: Content): GameState {
   const d = content.encounters[defId];
   if (!d) throw new SceneError(`Unknown encounter "${defId}"`);
-  const next = structuredClone(state);
+  const next = clone(state);
   const enc: EncounterState = {
     defId,
     nodeId: '',
@@ -107,7 +108,7 @@ export function choose(state: GameState, optionId: string, content: Content, rng
   const option = availableOptions(state, content).find((o) => o.id === optionId);
   if (!state.encounter || !option) return { ok: false, state, error: 'That is not something you can try right now.' };
 
-  const next = structuredClone(state);
+  const next = clone(state);
   const enc = next.encounter!;
   const d = def(content, enc);
   const rng = rngOverride ?? createRng(next.rngState);
@@ -135,6 +136,6 @@ export function choose(state: GameState, optionId: string, content: Content, rng
 /** Close a finished encounter and return to exploration. */
 export function leaveEncounter(state: GameState): GameState {
   if (!state.encounter?.ended) return state;
-  return { ...structuredClone(state), encounter: null };
+  return { ...clone(state), encounter: null };
 }
 
