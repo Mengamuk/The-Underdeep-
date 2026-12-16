@@ -42,7 +42,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; background: var(--night); }
 body {
-  margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--cream); font-family: var(--body); line-height: 1.55;
+  margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--cream); font-family: var(--body); font-size: 10px; line-height: 1.55;
   background: linear-gradient(180deg, #2a2016, var(--night) 70%);
   background:
     radial-gradient(70% 38% at 100% 0%, color-mix(in srgb, var(--sec) 24%, transparent), transparent 70%),
@@ -63,17 +63,6 @@ button:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 2px; 
 [data-section="journal"] { --sec: var(--moss); }
 
 .shell { max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
-
-/* The Refuge is drawn over its own picture: the town around the great shaft. */
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-body[data-section="refuge"]::before {
-  background: linear-gradient(180deg, rgba(23, 17, 12, .1) 0%, rgba(23, 17, 12, .5) 40%, rgba(23, 17, 12, .85) 100%), var(--refuge-art) center top / cover no-repeat;
-}
-.hero.scene { min-height: 168px; align-items: flex-end; border-color: var(--brass);
-  background: linear-gradient(180deg, rgba(20, 14, 9, 0) 20%, rgba(20, 14, 9, .88) 100%), var(--refuge-art) center 42% / cover no-repeat; }
-.hero.scene::after { display: none; }
-.hero.scene h2 { text-shadow: 0 2px 6px #000; }
-.hero.scene p { color: var(--cream); text-shadow: 0 1px 4px #000; }
 
 /* ---- top bar ---- */
 .topbar {
@@ -147,7 +136,7 @@ h3 { font: 700 9px var(--ui); text-transform: uppercase; letter-spacing: .14em; 
 .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 38px; margin-top: 8px; padding: 8px 12px; cursor: pointer; touch-action: manipulation;
   font: 700 9px var(--ui); letter-spacing: .04em; color: #251808; background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, #a57a2c); border: 2px solid #6c5120; border-radius: 12px; box-shadow: 0 4px 0 #5a4219, 0 8px 14px rgba(0, 0, 0, .35); }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #5a4219; }
-.small { font: 600 9px var(--ui); color: var(--cream); background: rgba(0, 0, 0, .3); border: 1px solid var(--brass); border-radius: 99px; padding: 6px 12px; min-height: 36px; cursor: pointer; touch-action: manipulation; }
+.small { font: 600 9px var(--ui); color: var(--cream); background: rgba(0, 0, 0, .3); border: 1px solid var(--brass); border-radius: 99px; padding: 4px 10px; min-height: 30px; cursor: pointer; touch-action: manipulation; }
 .small.warn { border-color: var(--rust); color: #ffb9a3; }
 .small:active { background: rgba(255, 255, 255, .08); }
 .paper .small { color: var(--ink); background: rgba(255, 255, 255, .35); border-color: var(--brass-dim); }
@@ -318,17 +307,6 @@ h3 { font: 700 9px var(--ui); text-transform: uppercase; letter-spacing: .14em; 
 .detail .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
 /* ---- refuge ---- */
-.roomgrid { display: grid; gap: 8px; margin-top: 8px; }
-.room { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; min-height: 88px; padding: 8px 4px; text-align: center; cursor: pointer; touch-action: manipulation; font: 600 9px var(--ui); color: var(--cream);
-  background: var(--brick-tile), linear-gradient(180deg, #5b4a35, #3d3022); border: 2px solid var(--brass-dim); border-radius: 10px; box-shadow: inset 0 0 14px rgba(0, 0, 0, .4); }
-.room .rname { font: 700 9px/1.15 var(--display); }
-.room .rsub { color: var(--muted); font-size: 9px; }
-.room .icon { width: 20px; height: 20px; color: var(--sec); }
-.room.empty { visibility: hidden; }
-.room.ruined { border-style: dashed; color: var(--muted); background: linear-gradient(180deg, #2a2118, #1f1811); }
-.room.cleared { border-color: var(--moss); }
-.room.built { border-color: var(--brass); background: var(--brick-tile), linear-gradient(180deg, #6a5538, #463724); box-shadow: inset 0 0 14px rgba(0, 0, 0, .4), 0 0 12px rgba(255, 178, 62, .22); }
-.room.on { outline: 3px solid var(--brass-hi); outline-offset: 2px; }
 .call { display: flex; gap: 10px; align-items: flex-start; padding: 10px; margin: 0 0 8px; background: rgba(0, 0, 0, .3); border: 1px solid var(--brass-dim); border-radius: 12px; }
 .call .avatar { width: 38px; height: 38px; }
 .call .grow { flex: 1; min-width: 0; }
@@ -389,6 +367,90 @@ h3 { font: 700 9px var(--ui); text-transform: uppercase; letter-spacing: .14em; 
 .wv.busy .wv-map .map { max-height: 30dvh; }
 .wv-action { gap: 0; }
 .wv-action .hero { display: none; }
+
+/* ---- Settlement (the Refuge section): header, scene, building sheet, navigation ------------------- */
+body[data-section="refuge"] .stage { padding: 0 0 calc(62px + env(safe-area-inset-bottom)); }
+.st { position: relative; display: flex; flex-direction: column; height: calc(100dvh - 62px - env(safe-area-inset-bottom)); min-height: 380px; }
+.st-header { display: flex; align-items: center; gap: 6px; padding: 5px 8px; padding-top: max(5px, env(safe-area-inset-top)); background: linear-gradient(180deg, #1d150d, #15100a); border-bottom: 2px solid var(--brass-dim); }
+.st-name { display: flex; flex-direction: column; gap: 1px; flex: none; }
+.st-name strong { font: 700 11px var(--display); color: var(--brass-hi); letter-spacing: .02em; }
+.st-clock { display: inline-flex; align-items: center; gap: 3px; font: 600 9px var(--ui); color: var(--muted); }
+.st-clock .icon { width: 11px; height: 11px; color: var(--amber); }
+.st-stores { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.st-res { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; font: 600 9px var(--ui); color: var(--cream); background: rgba(0, 0, 0, .4); border: 1px solid var(--brass-dim); border-radius: 999px; cursor: help; }
+.st-res .icon { width: 12px; height: 12px; color: var(--teal); }
+.st-res.work .icon { color: var(--amber); }
+.st-empty { font: 9px var(--ui); color: var(--muted); }
+.st-pop { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 4px 7px; color: var(--cream); background: rgba(0, 0, 0, .4); border: 1px solid var(--brass-dim); border-radius: 8px; cursor: help; font: 700 10px var(--ui); }
+.st-pop .icon { width: 13px; height: 13px; color: var(--moss); }
+.st-pop small { font: 9px var(--ui); color: var(--muted); }
+.st-gear { flex: none; width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; color: var(--brass-hi); background: linear-gradient(180deg, var(--stone-3), var(--stone-2)); border: 1px solid var(--brass-dim); border-radius: 9px; }
+.st-gear .icon { width: 17px; height: 17px; }
+.st-toasts { position: absolute; z-index: 6; top: 46px; left: 8px; right: 8px; display: flex; flex-direction: column; gap: 3px; align-items: center; pointer-events: none; }
+.st-toast { pointer-events: auto; max-width: 100%; padding: 5px 10px; font: 600 9px/1.3 var(--ui); color: #1b1209; cursor: pointer; background: linear-gradient(180deg, var(--brass-hi), var(--brass)); border: 1px solid #5a4320; border-radius: 8px; box-shadow: 0 3px 8px rgba(0, 0, 0, .5); }
+.st-body { position: relative; flex: 1; min-height: 0; display: flex; }
+
+.st-scene { position: relative; flex: 1; overflow: hidden; background: linear-gradient(180deg, rgba(23, 17, 12, 0) 0%, rgba(23, 17, 12, .35) 100%), var(--refuge-art) center 30% / cover no-repeat; }
+.st-warns { position: absolute; z-index: 3; top: 6px; left: 6px; display: flex; flex-direction: column; gap: 3px; max-width: 58%; }
+.st-warn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; font: 600 9px/1.2 var(--ui); color: var(--cream); background: rgba(20, 14, 9, .78); border: 1px solid var(--brass-dim); border-radius: 8px; cursor: help; }
+.st-warn .icon { flex: none; width: 12px; height: 12px; }
+.st-warn.good .icon { color: var(--moss); } .st-warn.warn .icon { color: var(--amber); } .st-warn.info .icon { color: var(--teal); }
+.st-ground { position: absolute; inset: 0; transform-origin: 50% 0; transition: transform .25s ease; }
+.st-ground.has-sheet { transform: translateY(-6%) scale(.82); }
+
+/* Placeholder building art: a roof, walls and a window, tinted by what the room is. Final art replaces these. */
+.bld { --roof: #8a6a3a; --wall: #5c4730; position: absolute; width: 27%; max-width: 130px; aspect-ratio: 1 / .92; transform: translate(-50%, -50%); display: flex; flex-direction: column; padding: 0; cursor: pointer; touch-action: manipulation; background: none; border: 0; color: var(--cream); filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .55)); }
+.bld-roof { flex: 0 0 34%; background: linear-gradient(180deg, color-mix(in srgb, var(--roof) 80%, #fff), var(--roof)); clip-path: polygon(6% 100%, 50% 0, 94% 100%); }
+.bld-walls { position: relative; flex: 1; display: grid; place-items: center; margin: 0 7%; background: var(--brick-tile), linear-gradient(180deg, var(--wall), color-mix(in srgb, var(--wall) 60%, #000)); border: 2px solid color-mix(in srgb, var(--roof) 70%, #000); border-radius: 2px 2px 4px 4px; }
+.bld-walls .icon { width: 18px; height: 18px; color: var(--paper); }
+.bld-window { position: absolute; right: 8%; bottom: 14%; width: 14%; aspect-ratio: 1; background: #5a4a30; border-radius: 1px; }
+.bld-tag { align-self: center; max-width: 118%; margin-top: 3px; padding: 1px 6px; font: 700 9px/1.25 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(20, 14, 9, .82); border: 1px solid var(--brass-dim); border-radius: 6px; }
+.bld.built .bld-window { background: var(--amber); box-shadow: 0 0 8px 2px rgba(255, 178, 62, .8); }
+.bld.built { filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .55)) drop-shadow(0 0 8px rgba(255, 178, 62, .35)); }
+.bld.cleared .bld-walls { border-style: dashed; border-color: var(--moss); opacity: .9; }
+.bld.cleared .bld-roof { opacity: .5; }
+.bld.ruined { --roof: #5b5346; --wall: #3b362d; filter: saturate(.4) drop-shadow(0 6px 5px rgba(0, 0, 0, .55)); }
+.bld.ruined .bld-roof { clip-path: polygon(6% 100%, 30% 40%, 42% 62%, 58% 10%, 94% 100%); }
+.bld.ruined .bld-walls { border-style: dotted; }
+.bld.ruined .bld-walls .icon { color: var(--rust); }
+.bld.sel { filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 10px var(--brass-hi)); z-index: 2; }
+.bld.sel .bld-tag { background: var(--brass); color: #1b1209; border-color: var(--brass-hi); }
+.bld.cat-hearth { --roof: #b5532f; --wall: #6b4328; } .bld.cat-storage { --roof: #8a6a3a; --wall: #5c4730; } .bld.cat-workshop { --roof: #5d7f8f; --wall: #3f5560; }
+.bld.cat-laboratory { --roof: #4c8f86; --wall: #2f5a58; } .bld.cat-dwelling { --roof: #7a9a55; --wall: #4d6238; } .bld.cat-infirmary { --roof: #a8564f; --wall: #6a3a38; } .bld.cat-kitchen { --roof: #c79a45; --wall: #75592b; }
+.bld-job { position: absolute; top: -4px; right: -2px; width: 18px; height: 18px; display: grid; place-items: center; color: #1b1209; background: var(--amber); border: 1px solid #5a4320; border-radius: 50%; }
+.bld-job .icon { width: 12px; height: 12px; animation: turn 6s linear infinite; }
+
+/* The contextual bottom sheet */
+.sheet { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; max-height: 52%; overflow-y: auto; padding: 4px 10px 10px; background: linear-gradient(180deg, #2c2217, #1c150d); border-top: 2px solid var(--brass); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 20px rgba(0, 0, 0, .55); font: 9px/1.35 var(--ui); color: var(--paper); }
+.sheet-grip { width: 34px; height: 3px; margin: 0 auto 5px; background: var(--brass-dim); border-radius: 2px; }
+.sheet-head { display: flex; align-items: flex-start; gap: 8px; }
+.sheet-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--sec); background: rgba(0, 0, 0, .35); border: 1px solid var(--brass-dim); border-radius: 8px; }
+.sheet-icon .icon { width: 16px; height: 16px; }
+.sheet h3 { margin: 0; font: 700 12px var(--display); color: var(--brass-hi); }
+.sheet-desc { margin: 1px 0 0; color: var(--muted); }
+.st-close { flex: none; width: 32px; height: 32px; margin: -2px -4px 0 0; font: 400 18px/1 var(--ui); color: var(--cream); cursor: pointer; background: none; border: 0; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0; padding: 5px 8px; background: rgba(0, 0, 0, .28); border-radius: 8px; }
+.facts dt { color: var(--muted); } .facts dd { margin: 0; color: var(--cream); }
+.st-pips { display: inline-flex; gap: 2px; vertical-align: middle; } .st-pips i { width: 8px; height: 8px; border-radius: 50%; background: #3a2e20; border: 1px solid var(--brass-dim); } .st-pips i.on { background: var(--amber); border-color: var(--brass-hi); }
+.sheet-acts { display: flex; flex-direction: column; gap: 3px; }
+.opt.off .opt-main { opacity: .55; }
+.st-faint { margin: 2px 0; font: 9px/1.35 var(--ui); color: var(--muted); }
+
+/* Navigation strip: seven destinations */
+.st-nav { display: flex; gap: 2px; padding: 3px 4px; background: linear-gradient(180deg, #241b11, #17110a); border-top: 2px solid var(--brass-dim); }
+.st-nav-btn { position: relative; flex: 1 1 0; min-width: 0; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 0; cursor: pointer; touch-action: manipulation; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 8px; }
+.st-nav-icon { display: grid; place-items: center; width: 22px; height: 18px; } .st-nav-icon .icon { width: 15px; height: 15px; }
+.st-nav-label { font: 600 9px var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.st-nav-btn.on { color: var(--brass-hi); background: linear-gradient(180deg, rgba(199, 154, 69, .28), rgba(199, 154, 69, .08)); border-color: var(--brass); box-shadow: 0 0 10px rgba(242, 213, 143, .25); }
+.st-nav-btn .pip { position: absolute; top: 2px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--rust); border: 1.5px solid #150f0a; }
+
+/* Other destinations */
+.st-panel { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.st-group { padding: 8px 10px; background: rgba(20, 14, 9, .86); border: 1px solid var(--brass-dim); border-radius: 12px; display: flex; flex-direction: column; gap: 3px; }
+.st-group h3, .st-group h2 { margin: 0 0 2px; }
+.st-group.placeholder { border-style: dashed; opacity: .85; }
+.st-group.placeholder .st-faint { display: flex; align-items: center; gap: 5px; } .st-group.placeholder .icon { width: 14px; height: 14px; flex: none; }
+.st-res span { font-weight: 500; color: var(--muted); max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 </style>
 <div id="app"></div>
@@ -4588,6 +4650,7 @@ __defs["ui/app"] = function (__exports, __req) {
 // It never decides whether anything succeeds: every rule lives in the systems.
 const { clockOf } = __req("core/time");
 const { loadContent } = __req("content/index");
+const { diffNotices } = __req("ui/settlement/model");
 const { atRefuge, newGame, settleEncounters, syncRefuge } = __req("state/game");
 const { loadGame, normalizeCodex, serializeGame } = __req("state/persistence");
 const { slotsUsed } = __req("systems/inventory/inventory");
@@ -4609,7 +4672,7 @@ function start(root) {
     let state = null;
     let message = '';
     let confirmNew = false;
-    const view = { tab: 'world', worldView: 'region', refugeRoom: null, refugeTab: 'rooms', fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
+    const view = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
     const now = () => Date.now();
     // ---- storage (every call guarded; storage can be blocked) ------------------------------------
     const read = (key) => {
@@ -4660,6 +4723,18 @@ function start(root) {
         }
         return null;
     };
+    // ---- notices ----------------------------------------------------------------------------------
+    let noticeId = 0;
+    const pushNotices = (texts) => {
+        for (const text of texts)
+            view.notices.push({ id: ++noticeId, text, at: now() });
+        view.notices = view.notices.slice(-3);
+    };
+    /** Remember what changed in the Refuge between two states, so it can be told briefly. */
+    const noteChanges = (before, after) => {
+        if (before)
+            pushNotices(diffNotices(before, after, content));
+    };
     // ---- actions ----------------------------------------------------------------------------------
     const ctxFor = (s) => ({
         state: s,
@@ -4668,6 +4743,7 @@ function start(root) {
         now,
         commit: (next, scroll = false) => {
             const startedScene = !s.encounter && !!next.encounter;
+            noteChanges(s, next);
             state = next;
             message = '';
             confirmNew = false;
@@ -4680,12 +4756,18 @@ function start(root) {
             if (r.ok)
                 ctxFor(s).commit(r.state, scroll);
             else {
-                message = r.error;
+                if (view.tab === 'refuge')
+                    pushNotices([r.error]);
+                else
+                    message = r.error;
                 render();
             }
         },
         say: (text) => {
-            message = text;
+            if (view.tab === 'refuge')
+                pushNotices([text]);
+            else
+                message = text;
             render();
         },
         show: (tab) => {
@@ -4698,10 +4780,11 @@ function start(root) {
             Object.assign(view, patch);
             render();
         },
+        settings: () => pressNew(),
         startAnew: () => restart(),
     });
     const resetView = () => {
-        Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, refugeTab: 'rooms', fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' });
+        Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' });
     };
     const begin = (traitId) => {
         resetView();
@@ -4726,7 +4809,11 @@ function start(root) {
         // confirm() is unavailable in some hosts, so confirmation is built into the page.
         if (!confirmNew) {
             confirmNew = true;
-            message = 'Tap the book again to close this journal and begin another. Your field notes are kept.';
+            const text = view.tab === 'refuge' ? 'Tap the gear again to close this journal and begin another. Your field notes are kept.' : 'Tap the book again to close this journal and begin another. Your field notes are kept.';
+            if (view.tab === 'refuge')
+                pushNotices([text]);
+            else
+                message = text;
             render();
             return;
         }
@@ -4768,7 +4855,8 @@ function start(root) {
             stage.push(renderStart(content, savedCodex().length, begin));
         else
             stage.push(SCREENS[view.tab](ctxFor(state)));
-        const parts = [topbar(), h('main', { class: 'stage' }, ...stage)];
+        // The Refuge has its own header (resources, population, settings), so the general bar steps aside there.
+        const parts = [state && view.tab === 'refuge' ? null : topbar(), h('main', { class: 'stage' }, ...stage)];
         if (state) {
             const attention = !!state.engagement || !!state.pendingReport || !!state.dead;
             parts.push(renderDock(view.tab, (t) => ctxFor(state).show(t), { world: attention && view.tab !== 'world' }, atRefuge(state, content) ? {} : { refuge: 'Only reachable from inside the Refuge' }));
@@ -4801,10 +4889,11 @@ function start(root) {
         const next = settled.ok ? settled.state : refuge.ok ? refuge.state : before;
         if (next === before)
             return;
+        noteChanges(before, next);
         state = next;
         persist();
         const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead;
-        if (fightChanged || !state.encounter)
+        if (fightChanged || !state.encounter || view.tab === 'refuge')
             render();
     };
     const tick = () => {
@@ -4812,6 +4901,11 @@ function start(root) {
         root.querySelectorAll('[data-until]').forEach((el) => {
             el.textContent = duration(Number(el.getAttribute('data-until')) - t);
         });
+        if (view.notices.some((n) => t - n.at > 9000)) {
+            view.notices = view.notices.filter((n) => t - n.at <= 9000);
+            if (view.tab === 'refuge')
+                render();
+        }
         const c = clockOf(t, content.combat.dayCycle);
         root.querySelectorAll('[data-clock] span').forEach((el) => {
             el.textContent = `${String(c.hours).padStart(2, '0')}:${String(c.minutes).padStart(2, '0')}`;
@@ -4970,31 +5064,6 @@ const BY_CATEGORY = { weapon: 'sword', tool: 'wrench', garment: 'cloak', light: 
 const itemIcon = (def) => BY_ID[def.id] ?? BY_CATEGORY[def.category];
 
 Object.assign(__exports, { icon, itemIcon });
-};
-__defs["ui/components/roomgrid"] = function (__exports, __req) {
-// The Refuge's own spatial layout: a grid of rooms, not a hex map.
-const { button, h } = __req("ui/dom");
-const { icon } = __req("ui/components/icons");
-const ROOM_ICON = { ruined: 'wrench', cleared: 'door', built: 'gear' };
-function renderRoomGrid(rooms, grid, facilityName, selected, onPick) {
-    const el = h('div', { class: 'roomgrid', style: `grid-template-columns: repeat(${grid.w}, 1fr)`, role: 'group', 'aria-label': 'Rooms of the Refuge' });
-    for (let y = 0; y < grid.h; y++) {
-        for (let x = 0; x < grid.w; x++) {
-            const room = rooms.find((r) => r.cell.x === x && r.cell.y === y);
-            if (!room) {
-                el.append(h('div', { class: 'room empty' }));
-                continue;
-            }
-            const label = room.name.replace(/^The /, '');
-            const fac = room.state === 'built' && room.facility ? facilityName(room.facility) : '';
-            const sub = fac ? (fac.toLowerCase() === label.toLowerCase() ? 'in use' : fac) : room.state === 'ruined' ? 'ruined' : 'empty';
-            el.append(button(`room ${room.state}${room.id === selected ? ' on' : ''}`, () => onPick(room.id), icon(ROOM_ICON[room.state]), h('span', { class: 'rname' }, label), h('span', { class: 'rsub' }, sub)));
-        }
-    }
-    return el;
-}
-
-Object.assign(__exports, { renderRoomGrid });
 };
 __defs["ui/components/ui"] = function (__exports, __req) {
 // The shared design language as reusable pieces. Each returns plain DOM and knows nothing about game rules.
@@ -5507,152 +5576,39 @@ function renderJournal(ctx) {
 Object.assign(__exports, { renderJournal });
 };
 __defs["ui/screens/refuge"] = function (__exports, __req) {
-// The Refuge has its own spatial interface: rooms on a grid, the people who live there, shared storage,
-// the work in progress, and the radio. Most actions need the character to be at the Refuge itself.
-const { atRefuge, advanceRefuge, refugeBuild, refugeDeposit, refugeMake, refugeRepair, refugeStudy, refugeWithdraw } = __req("state/game");
-const { canAfford, countIn } = __req("systems/inventory/inventory");
-const { spaceLeft } = __req("systems/refuge/refuge");
-const { recipeBlocker, researchBlocker } = __req("systems/research/research");
+// The Refuge section is a settlement: an illustrated scene of its buildings, a resource header, a bottom
+// sheet for the building you pick, and seven destinations. Everything shown comes from the real game state;
+// this file only arranges the pieces and forwards taps.
 const { h } = __req("ui/dom");
-const { renderRoomGrid } = __req("ui/components/roomgrid");
-const { icon } = __req("ui/components/icons");
-const { ago, badge, choice, faint, heading, hero, list, page, prose, row, segmented, small } = __req("ui/components/ui");
-const costText = (ctx, cost) => (cost.length ? cost.map((c) => `${c.qty} ${ctx.content.items[c.item]?.name.toLowerCase() ?? c.item}`).join(', ') : 'nothing');
-/** The testing control is only offered when the page is opened with #debug. */
-const debugOn = () => typeof location !== 'undefined' && location.hash === '#debug';
+const { renderHeader } = __req("ui/settlement/header");
+const { renderNav } = __req("ui/settlement/nav");
+const { renderBuildings, renderDefense, renderProduction, renderResearch, renderResidents } = __req("ui/settlement/panels");
+const { renderScene } = __req("ui/settlement/scene");
+const PANELS = {
+    buildings: renderBuildings,
+    production: renderProduction,
+    research: renderResearch,
+    residents: renderResidents,
+    defense: renderDefense,
+};
 function renderRefuge(ctx) {
-    const { state: s, content, view } = ctx;
-    const r = s.refuge;
-    const here = atRefuge(s, content);
-    const calls = Object.values(s.encounters).filter((e) => e.call);
-    const wrap = h('div', {});
-    const banner = hero('home', 'The Refuge', `${r.inhabitants.length} of ${r.capacity} places taken. ${spaceLeft(r) > 0 ? 'Room for more.' : 'Full.'}`);
-    banner.classList.add('scene');
-    wrap.append(banner, segmented([
-        { id: 'rooms', label: 'Rooms', icon: 'door' },
-        { id: 'people', label: 'People', icon: 'people', count: r.inhabitants.length },
-        { id: 'work', label: 'Work', icon: 'wrench', count: r.jobs.length },
-        { id: 'store', label: 'Store', icon: 'box' },
-        { id: 'radio', label: 'Radio', icon: 'radio', count: calls.length },
-    ], view.refugeTab, (id) => ctx.setView({ refugeTab: id })));
-    if (!here && view.refugeTab !== 'radio')
-        wrap.append(page(faint('You are away from the Refuge. You can see how it is, but not move things in or out.')));
-    const body = { rooms: rooms, people, work, store, radio }[view.refugeTab];
-    wrap.append(body(ctx, here));
-    return wrap;
-}
-const facilityNameOf = (ctx) => (id) => ctx.content.refuge.facilities[id]?.name ?? id;
-function rooms(ctx) {
-    const { state: s, content, view } = ctx;
-    const r = s.refuge;
-    const selected = view.refugeRoom ? r.rooms.find((x) => x.id === view.refugeRoom) : undefined;
-    const box = page(heading('Rooms'), renderRoomGrid(r.rooms, content.refuge.grid, facilityNameOf(ctx), selected?.id ?? null, (id) => ctx.setView({ refugeRoom: id })));
-    if (!selected) {
-        box.append(faint('Tap a room to see what can be done with it.'));
-        return box;
+    const { state: s, view } = ctx;
+    const current = view.settlementView;
+    const body = current === 'overview' ? renderScene(ctx) : PANELS[current](ctx);
+    const toasts = h('div', { class: 'st-toasts', 'aria-live': 'polite' });
+    for (const n of view.notices) {
+        const t = h('button', { type: 'button', class: 'st-toast' }, n.text);
+        t.addEventListener('click', () => ctx.setView({ notices: view.notices.filter((x) => x.id !== n.id) }));
+        toasts.append(t);
     }
-    const busy = r.jobs.some((j) => j.roomId === selected.id);
-    box.append(h('h3', {}, selected.name), prose(selected.description));
-    if (selected.state === 'built' && selected.facility)
-        box.append(faint(content.refuge.facilities[selected.facility]?.description ?? ''));
-    if (busy)
-        box.append(faint('Work is under way here.'));
-    else if (selected.state === 'ruined')
-        box.append(choice('Clear and shore it up', 'Takes time, and a few hands.', () => ctx.apply(refugeRepair(s, selected.id, content)), { icon: 'wrench' }));
-    else if (selected.state === 'cleared') {
-        for (const f of Object.values(content.refuge.facilities)) {
-            if (f.buildTime === 0)
-                continue;
-            const known = !f.requiresResearch || r.research.done.includes(f.requiresResearch);
-            box.append(choice(`Make it a ${f.name.toLowerCase()}`, known ? `${f.description} Needs ${costText(ctx, f.cost)}.` : 'Nobody here knows how to build that yet.', () => ctx.apply(refugeBuild(s, selected.id, f.id, content)), { disabled: !known || !canAfford(r.storage, f.cost), icon: 'gear' }));
-        }
-    }
-    return box;
-}
-function people(ctx) {
-    const { state: s, content } = ctx;
-    const r = s.refuge;
-    const ul = list();
-    for (const p of r.inhabitants) {
-        const traits = p.traits.map((t) => content.traits[t]?.name).filter(Boolean).join(', ');
-        const job = p.assignment?.kind === 'job' ? r.jobs.find((j) => j.id === p.assignment.jobId) : undefined;
-        const state = job ? 'working' : p.assignment?.kind === 'rest' ? 'resting' : 'free';
-        ul.append(row(p.name, traits || null, badge(state, job ? 'wait' : state === 'resting' ? 'cool' : 'good')));
-    }
-    return page(heading('Who lives here'), ul, faint('For now everyone shares the dorm. Houses of their own come later.'));
-}
-function work(ctx) {
-    const { state: s, content } = ctx;
-    const r = s.refuge;
-    const out = h('div', {});
-    const jobs = page(heading('Work under way'));
-    if (r.jobs.length === 0)
-        jobs.append(faint('Nothing is being made, studied or built.'));
-    for (const j of r.jobs) {
-        const left = Math.max(0, j.completesAt - r.clock);
-        const what = j.kind === 'construction' ? `Building a ${facilityNameOf(ctx)(j.ref).toLowerCase()}` : j.kind === 'repair' ? 'Clearing a room' : j.kind === 'research' ? `Studying: ${content.research[j.ref]?.name ?? j.ref}` : `Making: ${content.recipes[j.ref]?.name ?? j.ref}`;
-        jobs.append(h('p', { class: 'faint' }, `${what}. ${left <= 1 ? 'Nearly done.' : 'Some way to go.'}`));
-    }
-    jobs.append(faint('The Refuge keeps its own time, whether or not you are here.'));
-    if (debugOn())
-        jobs.append(small('Skip ahead (testing)', () => ctx.apply(advanceRefuge(s, 1, content))));
-    out.append(jobs);
-    const study = page(heading('Study'));
-    for (const d of Object.values(content.research)) {
-        if (r.research.done.includes(d.id)) {
-            study.append(h('p', { class: 'faint' }, `${d.name}: understood.`));
-            continue;
-        }
-        const why = researchBlocker(r, content, d.id);
-        study.append(choice(d.name, why ? why : `${d.description} Needs ${costText(ctx, d.cost)}.`, () => ctx.apply(refugeStudy(s, d.id, content)), { disabled: !!why, icon: 'book' }));
-    }
-    out.append(study);
-    const make = page(heading('Making'));
-    for (const d of Object.values(content.recipes)) {
-        const why = recipeBlocker(r, content, d.id);
-        make.append(choice(d.name, why ? why : `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), { disabled: !!why, icon: 'gear' }));
-    }
-    out.append(make);
-    return out;
-}
-function store(ctx, here) {
-    const { state: s, content } = ctx;
-    const r = s.refuge;
-    const out = h('div', {});
-    const ul = list();
-    for (const inst of r.storage) {
-        const def = content.items[inst.itemId];
-        if (def)
-            ul.append(row(`${def.name}${inst.quantity > 1 ? `, ${inst.quantity}` : ''}`, null, here ? small('Take one', () => ctx.apply(refugeWithdraw(s, inst.itemId, 1, content))) : null));
-    }
-    out.append(page(heading('Shared storage'), r.storage.length ? ul : faint('The shelves are empty.')));
-    if (here) {
-        const mine = list();
-        for (const inst of s.character.inventory) {
-            const def = content.items[inst.itemId];
-            if (def && countIn(s.character.inventory, inst.itemId) > 0 && def.category !== 'consumable')
-                mine.append(row(def.name, null, small('Leave one', () => ctx.apply(refugeDeposit(s, inst.itemId, 1, content)))));
-        }
-        if (mine.children.length)
-            out.append(page(heading('From your pack'), mine));
-    }
-    return out;
-}
-/** Flavour for now: calls for help go out here. Anyone can read one; a radio room is not required. */
-function radio(ctx) {
-    const { state: s, content } = ctx;
-    const calls = Object.values(s.encounters).filter((e) => e.call).sort((a, b) => (b.call.raisedAt - a.call.raisedAt));
-    const box = page(h('div', { class: 'sheetrow' }, icon('radio'), h('div', {}, heading('The radio'), h('span', { class: 'signal' + (calls.length ? '' : ' off') }, h('i'), h('i'), h('i')))));
-    if (calls.length === 0)
-        box.append(faint('Only static. Nobody is calling, and nobody has heard you yet.'));
-    for (const e of calls) {
-        const def = content.combats[e.defId];
-        const caller = e.participants.find((p) => p.id === e.initiatorId);
-        const open = e.status === 'preparing';
-        box.append(h('div', { class: 'call' }, h('div', { class: 'avatar' }, (caller?.name ?? '?').slice(0, 1)), h('div', { class: 'grow' }, h('strong', {}, caller?.id === s.character.id ? 'You' : (caller?.name ?? 'Someone')), h('small', {}, ago(Date.now() - e.call.raisedAt)), h('p', {}, e.call.text), h('span', { class: 'desc' }, `${def?.title ?? 'A fight'}. ${open ? 'Still open.' : 'It has been settled.'}`)), badge(open ? 'Open' : 'Closed', open ? 'wait' : 'cool')));
-    }
-    box.append(faint('When there are others in the Underdeep, their calls will come in here. Helping means making the journey to where the call came from.'));
-    return box;
+    const openCalls = Object.values(s.encounters).some((e) => e.call && e.status === 'preparing');
+    const nav = renderNav(current, { defense: openCalls }, (id) => {
+        if (id === 'map')
+            ctx.show('world');
+        else
+            ctx.setView({ settlementView: id, refugeRoom: id === 'overview' ? view.refugeRoom : null });
+    });
+    return h('div', { class: 'st' }, renderHeader(ctx, ctx.settings), toasts, h('div', { class: 'st-body' }, body), nav);
 }
 
 Object.assign(__exports, { renderRefuge });
@@ -5824,6 +5780,386 @@ function renderRegion(ctx) {
 }
 
 Object.assign(__exports, { renderWorld });
+};
+__defs["ui/settlement/header"] = function (__exports, __req) {
+// The resource header: the settlement's name and clock, the shared stores, how much work is going on,
+// who lives here, and a way to the settings. Compact, one row.
+const { clockOf } = __req("core/time");
+const { button, h } = __req("ui/dom");
+const { icon } = __req("ui/components/icons");
+const { resourceChips, summary } = __req("ui/settlement/model");
+function renderHeader(ctx, onSettings) {
+    const { state, content } = ctx;
+    const c = clockOf(ctx.now(), content.combat.dayCycle);
+    const sum = summary(state);
+    const clock = h('div', { class: 'st-clock', 'data-clock': '', title: c.night ? 'Night in the Underdeep' : 'Daylight above, lamplight below' }, icon(c.night ? 'moon' : 'sun'), h('span', {}, `${String(c.hours).padStart(2, '0')}:${String(c.minutes).padStart(2, '0')}`));
+    const title = h('div', { class: 'st-name' }, h('strong', {}, 'The Refuge'), clock);
+    const stores = h('div', { class: 'st-stores', 'aria-label': 'Shared stores' });
+    const chips = resourceChips(state, content);
+    if (chips.length === 0)
+        stores.append(h('span', { class: 'st-empty', title: 'Nothing is in the shared storage.' }, 'Stores empty'));
+    for (const r of chips)
+        stores.append(h('span', { class: 'st-res', title: `${r.name}: ${r.qty} in the shared stores` }, icon(r.icon), h('b', {}, String(r.qty)), h('span', {}, r.name.split(' ').pop().toLowerCase())));
+    if (sum.jobs)
+        stores.append(h('span', { class: 'st-res work', title: `${sum.jobs} job${sum.jobs === 1 ? '' : 's'} under way` }, icon('gear'), h('b', {}, String(sum.jobs))));
+    const pop = h('div', { class: 'st-pop', title: `${sum.population} of ${sum.capacity} places taken` }, icon('people'), h('b', {}, String(sum.population)), h('small', {}, `/${sum.capacity}`));
+    const settings = button('st-gear', onSettings, icon('gear'));
+    settings.setAttribute('aria-label', 'Settings: begin a new journal');
+    settings.setAttribute('title', 'Settings (begin a new journal)');
+    return h('header', { class: 'st-header' }, title, stores, pop, settings);
+}
+
+Object.assign(__exports, { renderHeader });
+};
+__defs["ui/settlement/model"] = function (__exports, __req) {
+// What the settlement screen shows, worked out from the real game state. Nothing here draws anything and
+// nothing here invents data: if the game does not track something (production rates, defences), it is not shown.
+const { itemIcon } = __req("ui/components/icons");
+const { spaceLeft } = __req("systems/refuge/refuge");
+/** The seven destinations. "map" leaves the settlement for the outside map; the rest stay inside. */
+const NAV = [
+    { id: 'overview', label: 'Overview', title: 'Overview of the settlement', icon: 'home' },
+    { id: 'buildings', label: 'Buildings', title: 'Buildings', icon: 'wrench' },
+    { id: 'production', label: 'Production', title: 'Production and shared storage', icon: 'gear' },
+    { id: 'research', label: 'Research', title: 'Research', icon: 'flask' },
+    { id: 'residents', label: 'Residents', title: 'Residents', icon: 'people' },
+    { id: 'defense', label: 'Defense', title: 'Defense', icon: 'shield' },
+    { id: 'map', label: 'Map', title: 'Outside map', icon: 'map' },
+];
+/** The shared stores, most plentiful first. These are the real stored items; the game has no other resource types. */
+function resourceChips(state, content, max = 4) {
+    return state.refuge.storage
+        .filter((i) => content.items[i.itemId] && i.quantity > 0)
+        .map((i) => ({ itemId: i.itemId, name: content.items[i.itemId].name, qty: i.quantity, icon: itemIcon(content.items[i.itemId]) }))
+        .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name))
+        .slice(0, max);
+}
+function summary(state) {
+    const r = state.refuge;
+    return { population: r.inhabitants.length, capacity: r.capacity, jobs: r.jobs.length, free: r.inhabitants.filter((p) => !p.assignment || p.assignment.kind === 'rest').length };
+}
+const CATEGORY_ICON = { hearth: 'flame', dwelling: 'home', storage: 'box', workshop: 'wrench', laboratory: 'flask', infirmary: 'leaf', kitchen: 'lamp' };
+const STEP = { ruined: 0, cleared: 1, built: 2 };
+const CONDITION = { ruined: 'Ruined', cleared: 'Cleared, bare walls', built: 'Built and in use' };
+function jobText(content, job) {
+    switch (job.kind) {
+        case 'construction':
+            return `Building a ${content.refuge.facilities[job.ref]?.name.toLowerCase() ?? 'room'}`;
+        case 'repair':
+            return 'Clearing and shoring up';
+        case 'research':
+            return `Studying ${content.research[job.ref]?.name ?? 'something'}`;
+        default:
+            return `Making ${content.recipes[job.ref]?.name.toLowerCase() ?? 'something'}`;
+    }
+}
+function buildingInfo(state, content, room) {
+    const r = state.refuge;
+    const facility = room.facility ? content.refuge.facilities[room.facility] : undefined;
+    const job = r.jobs.find((j) => j.roomId === room.id) ?? null;
+    const residents = r.inhabitants.filter((p) => {
+        const a = p.assignment;
+        if (!a)
+            return false;
+        if (a.kind === 'post')
+            return a.roomId === room.id;
+        if (a.kind === 'job')
+            return r.jobs.find((j) => j.id === a.jobId)?.roomId === room.id;
+        return false;
+    });
+    const category = facility?.category ?? null;
+    const icon = room.state === 'ruined' ? 'alert' : room.state === 'cleared' ? 'door' : category ? CATEGORY_ICON[category] : 'home';
+    const left = job ? Math.max(0, job.completesAt - r.clock) : 0;
+    const status = job ? `${jobText(content, job)}. ${left <= 1 ? 'Nearly done.' : 'Some way to go.'}` : room.state === 'ruined' ? 'Unusable until cleared.' : room.state === 'cleared' ? 'Empty, waiting for a use.' : 'Idle.';
+    return { room, title: room.name, description: room.state === 'built' && facility ? facility.description : room.description, category, icon, step: STEP[room.state], condition: CONDITION[room.state], status, job, residents };
+}
+/** Short standing reminders drawn from the state, for the corner of the scene. */
+function warnings(state, content) {
+    const out = [];
+    const s = summary(state);
+    const calls = Object.values(state.encounters).filter((e) => e.call && e.status === 'preparing').length;
+    if (calls)
+        out.push({ icon: 'radio', text: calls === 1 ? 'A call on the radio' : `${calls} calls on the radio`, tip: 'Someone has asked for help. See Defense.', tone: 'warn' });
+    if (state.refuge.jobs.length)
+        out.push({ icon: 'gear', text: `${s.jobs} job${s.jobs === 1 ? '' : 's'} under way`, tip: 'The Refuge keeps working while you are away.', tone: 'good' });
+    else if (s.free > 0)
+        out.push({ icon: 'people', text: `${s.free} resident${s.free === 1 ? '' : 's'} with nothing to do`, tip: 'Start some work in Buildings, Production or Research.', tone: 'info' });
+    if (spaceLeft(state.refuge) <= 0)
+        out.push({ icon: 'alert', text: 'No room for more people', tip: 'The Refuge is full.', tone: 'warn' });
+    if (state.refuge.storage.length === 0)
+        out.push({ icon: 'box', text: 'The shelves are empty', tip: 'Bring something back from the Underdeep.', tone: 'info' });
+    void content;
+    return out.slice(0, 3);
+}
+/** Events worth a short notice, found by comparing two states. */
+function diffNotices(before, after, content) {
+    const out = [];
+    const still = new Set(after.refuge.jobs.map((j) => j.id));
+    for (const j of before.refuge.jobs) {
+        if (still.has(j.id))
+            continue;
+        if (j.kind === 'construction')
+            out.push(`The ${content.refuge.facilities[j.ref]?.name.toLowerCase() ?? 'room'} is finished.`);
+        else if (j.kind === 'repair')
+            out.push('A room has been cleared.');
+        else if (j.kind === 'research')
+            out.push(`Understood: ${content.research[j.ref]?.name ?? 'something new'}.`);
+        else
+            out.push(`Finished making ${content.recipes[j.ref]?.name.toLowerCase() ?? 'something'}.`);
+    }
+    if (after.refuge.inhabitants.length > before.refuge.inhabitants.length)
+        out.push('Someone new has joined the Refuge.');
+    if (!before.pendingReport && after.pendingReport)
+        out.push('A fight has been settled. See the World.');
+    return out;
+}
+
+Object.assign(__exports, { NAV, resourceChips, summary, CATEGORY_ICON, jobText, buildingInfo, warnings, diffNotices });
+};
+__defs["ui/settlement/nav"] = function (__exports, __req) {
+// The settlement's own navigation: seven destinations in one compact strip. "Map" leaves for the outside world.
+const { button, h } = __req("ui/dom");
+const { icon } = __req("ui/components/icons");
+const { NAV } = __req("ui/settlement/model");
+function renderNav(current, alerts, onPick) {
+    return h('nav', { class: 'st-nav', 'aria-label': 'Settlement' }, ...NAV.map((n) => {
+        const b = button(`st-nav-btn${n.id === current ? ' on' : ''}`, () => onPick(n.id), h('span', { class: 'st-nav-icon' }, icon(n.icon)), h('span', { class: 'st-nav-label' }, n.label), n.id !== 'map' && alerts[n.id] ? h('span', { class: 'pip', 'aria-label': 'needs attention' }) : null);
+        b.setAttribute('title', n.title);
+        if (n.id === current)
+            b.setAttribute('aria-current', 'page');
+        return b;
+    }));
+}
+
+Object.assign(__exports, { renderNav });
+};
+__defs["ui/settlement/panels"] = function (__exports, __req) {
+// The settlement's other destinations. Each is a plain scrolling panel built from the same game calls the
+// old Refuge screen used; none of them decides whether anything succeeds.
+const { advanceRefuge, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw } = __req("state/game");
+const { countIn } = __req("systems/inventory/inventory");
+const { recipeBlocker, researchBlocker } = __req("systems/research/research");
+const { h } = __req("ui/dom");
+const { icon } = __req("ui/components/icons");
+const { ago, badge, faint, heading, list, option, row, small } = __req("ui/components/ui");
+const { buildingInfo, jobText } = __req("ui/settlement/model");
+const { costText, debugOn } = __req("ui/settlement/shared");
+const panel = (...kids) => h('div', { class: 'st-panel' }, ...kids.filter((k) => !!k));
+const group = (title, ...kids) => h('section', { class: 'st-group' }, heading(title), ...kids.filter((k) => !!k));
+function renderBuildings(ctx) {
+    const { state: s, content } = ctx;
+    const g = group('Buildings');
+    for (const room of s.refuge.rooms) {
+        const info = buildingInfo(s, content, room);
+        g.append(option(`${room.name}: ${info.condition.toLowerCase()}`, `${info.description} ${info.status}`, () => ctx.setView({ settlementView: 'overview', refugeRoom: room.id }), info.icon));
+    }
+    g.append(faint('Tap a building to see it in the settlement.'));
+    return panel(g);
+}
+function renderProduction(ctx) {
+    const { state: s, content } = ctx;
+    const r = s.refuge;
+    const jobs = group('Work under way');
+    if (r.jobs.length === 0)
+        jobs.append(faint('Nothing is being made, studied or built.'));
+    for (const j of r.jobs) {
+        const left = Math.max(0, j.completesAt - r.clock);
+        const where = r.rooms.find((x) => x.id === j.roomId)?.name;
+        jobs.append(option(jobText(content, j), `${where ? `${where}. ` : ''}${left <= 1 ? 'Nearly done.' : 'Some way to go.'} The Refuge keeps its own time, whether or not you are here.`, () => ctx.setView({ settlementView: 'overview', refugeRoom: j.roomId ?? null }), 'gear'));
+    }
+    if (debugOn())
+        jobs.append(small('Skip ahead (testing)', () => ctx.apply(advanceRefuge(s, 1, content))));
+    const make = group('Making');
+    for (const d of Object.values(content.recipes)) {
+        const why = recipeBlocker(r, content, d.id);
+        const o = option(d.name, why ?? `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), 'gear');
+        if (why)
+            o.classList.add('off');
+        make.append(o);
+    }
+    const store = group('Shared storage');
+    const ul = list();
+    for (const inst of r.storage) {
+        const def = content.items[inst.itemId];
+        if (def)
+            ul.append(row(`${def.name}${inst.quantity > 1 ? `, ${inst.quantity}` : ''}`, null, small('Take one', () => ctx.apply(refugeWithdraw(s, inst.itemId, 1, content)))));
+    }
+    store.append(r.storage.length ? ul : faint('The shelves are empty.'));
+    const mine = list();
+    for (const inst of s.character.inventory) {
+        const def = content.items[inst.itemId];
+        if (def && countIn(s.character.inventory, inst.itemId) > 0 && def.category !== 'consumable')
+            mine.append(row(def.name, null, small('Leave one', () => ctx.apply(refugeDeposit(s, inst.itemId, 1, content)))));
+    }
+    if (mine.children.length)
+        store.append(h('p', { class: 'st-faint' }, 'From your pack:'), mine);
+    return panel(jobs, make, store);
+}
+function renderResearch(ctx) {
+    const { state: s, content } = ctx;
+    const r = s.refuge;
+    const g = group('Research');
+    for (const d of Object.values(content.research)) {
+        if (r.research.done.includes(d.id)) {
+            g.append(h('p', { class: 'st-faint' }, `${d.name}: understood.`));
+            continue;
+        }
+        const why = researchBlocker(r, content, d.id);
+        const o = option(d.name, why ?? `${d.description} Needs ${costText(ctx, d.cost)}.`, () => ctx.apply(refugeStudy(s, d.id, content)), 'flask');
+        if (why)
+            o.classList.add('off');
+        g.append(o);
+    }
+    return panel(g);
+}
+function renderResidents(ctx) {
+    const { state: s, content } = ctx;
+    const r = s.refuge;
+    const ul = list();
+    for (const p of r.inhabitants) {
+        const traits = p.traits.map((t) => content.traits[t]?.name).filter(Boolean).join(', ');
+        const job = p.assignment?.kind === 'job' ? r.jobs.find((j) => j.id === p.assignment.jobId) : undefined;
+        const state = job ? 'working' : p.assignment?.kind === 'rest' ? 'resting' : 'free';
+        ul.append(row(p.name, [traits, job ? jobText(content, job) : ''].filter(Boolean).join('. ') || null, badge(state, job ? 'wait' : state === 'resting' ? 'cool' : 'good')));
+    }
+    return panel(group(`Who lives here (${r.inhabitants.length} of ${r.capacity})`, ul, faint('For now everyone shares the dorm. Houses of their own come later.')));
+}
+/** There is no defence system yet. This shows what is real, the radio, and says plainly what is not. */
+function renderDefense(ctx) {
+    const { state: s, content } = ctx;
+    const calls = Object.values(s.encounters).filter((e) => e.call).sort((a, b) => b.call.raisedAt - a.call.raisedAt);
+    const radio = group('The radio');
+    if (calls.length === 0)
+        radio.append(faint('Only static. Nobody is calling, and nobody has heard you yet.'));
+    for (const e of calls) {
+        const def = content.combats[e.defId];
+        const caller = e.participants.find((p) => p.id === e.initiatorId);
+        const open = e.status === 'preparing';
+        radio.append(h('div', { class: 'call' }, h('div', { class: 'avatar' }, (caller?.name ?? '?').slice(0, 1)), h('div', { class: 'grow' }, h('strong', {}, caller?.id === s.character.id ? 'You' : (caller?.name ?? 'Someone')), h('small', {}, ago(ctx.now() - e.call.raisedAt)), h('p', {}, e.call.text), h('span', { class: 'desc' }, `${def?.title ?? 'A fight'}. ${open ? 'Still open.' : 'It has been settled.'}`)), badge(open ? 'Open' : 'Closed', open ? 'wait' : 'cool')));
+    }
+    radio.append(faint('When there are others in the Underdeep, their calls come in here. Helping means making the journey to where the call came from.'));
+    const placeholder = h('section', { class: 'st-group placeholder' }, heading('Defences'), h('p', { class: 'st-faint' }, icon('shield'), ' Not built yet. The game has no walls, watches or raids to defend against, so nothing is shown here.'));
+    return panel(radio, placeholder);
+}
+
+Object.assign(__exports, { renderBuildings, renderProduction, renderResearch, renderResidents, renderDefense });
+};
+__defs["ui/settlement/scene"] = function (__exports, __req) {
+// The settlement scene: the main picture, with each room a separate object you can tap. The building art
+// is a placeholder (CSS shapes in the Underdeep palette); positions come from each room's cell in the real layout.
+const { button, h } = __req("ui/dom");
+const { icon } = __req("ui/components/icons");
+const { buildingInfo, warnings } = __req("ui/settlement/model");
+const { renderSheet } = __req("ui/settlement/sheet");
+function renderScene(ctx) {
+    const { state, content, view } = ctx;
+    const grid = content.refuge.grid;
+    const scene = h('div', { class: 'st-scene' });
+    const pills = h('div', { class: 'st-warns' });
+    for (const w of warnings(state, content))
+        pills.append(h('div', { class: `st-warn ${w.tone}`, title: w.tip }, icon(w.icon), h('span', {}, w.text)));
+    scene.append(pills);
+    const ground = h('div', { class: `st-ground${view.refugeRoom ? ' has-sheet' : ''}` });
+    for (const room of state.refuge.rooms) {
+        const info = buildingInfo(state, content, room);
+        const left = grid.w <= 1 ? 50 : 19 + (room.cell.x * 62) / (grid.w - 1);
+        const top = grid.h <= 1 ? 52 : 30 + (room.cell.y * 38) / (grid.h - 1) + (room.cell.x % 2) * 3;
+        const b = button(`bld ${room.state}${info.category ? ` cat-${info.category}` : ''}${view.refugeRoom === room.id ? ' sel' : ''}${info.job ? ' busy' : ''}`, () => ctx.setView({ refugeRoom: view.refugeRoom === room.id ? null : room.id }), h('span', { class: 'bld-roof' }), h('span', { class: 'bld-walls' }, icon(info.icon), h('i', { class: 'bld-window' })), h('span', { class: 'bld-tag' }, room.name.replace(/^The (old |collapsed |flooded )?/, '')));
+        b.setAttribute('style', `left:${left.toFixed(1)}%;top:${top.toFixed(1)}%`);
+        b.setAttribute('title', `${room.name}: ${info.condition}`);
+        b.setAttribute('aria-label', `${room.name}, ${info.condition}`);
+        b.setAttribute('aria-pressed', String(view.refugeRoom === room.id));
+        if (info.job)
+            b.append(h('span', { class: 'bld-job', title: info.status }, icon('gear')));
+        ground.append(b);
+    }
+    scene.append(ground);
+    const selected = view.refugeRoom ? state.refuge.rooms.find((r) => r.id === view.refugeRoom) : undefined;
+    if (selected)
+        scene.append(renderSheet(ctx, buildingInfo(state, content, selected)));
+    return scene;
+}
+
+Object.assign(__exports, { renderScene });
+};
+__defs["ui/settlement/shared"] = function (__exports, __req) {
+const costText = (ctx, cost) => (cost.length ? cost.map((c) => `${c.qty} ${ctx.content.items[c.item]?.name.toLowerCase() ?? c.item}`).join(', ') : 'nothing');
+/** The testing control is only offered when the page is opened with #debug. */
+const debugOn = () => typeof location !== 'undefined' && location.hash === '#debug';
+
+Object.assign(__exports, { costText, debugOn });
+};
+__defs["ui/settlement/sheet"] = function (__exports, __req) {
+// The contextual bottom sheet for a selected building. What it shows and offers depends on the building:
+// ruined rooms can be cleared, cleared rooms can be given a use, and built ones offer what their facility does.
+const { refugeBuild, refugeMake, refugeRepair } = __req("state/game");
+const { canAfford } = __req("systems/inventory/inventory");
+const { recipeBlocker } = __req("systems/research/research");
+const { button, h } = __req("ui/dom");
+const { icon } = __req("ui/components/icons");
+const { option } = __req("ui/components/ui");
+const { costText } = __req("ui/settlement/shared");
+function renderSheet(ctx, info) {
+    const { state: s, content } = ctx;
+    const r = s.refuge;
+    const room = info.room;
+    const pips = h('span', { class: 'st-pips', title: info.condition }, ...[0, 1, 2].map((i) => h('i', { class: i <= info.step ? 'on' : '' })));
+    const close = button('st-close', () => ctx.setView({ refugeRoom: null }), '×');
+    close.setAttribute('aria-label', 'Close');
+    const sheet = h('section', { class: 'sheet', role: 'dialog', 'aria-label': info.title }, h('div', { class: 'sheet-grip' }), h('div', { class: 'sheet-head' }, h('span', { class: 'sheet-icon' }, icon(info.icon)), h('div', { class: 'grow' }, h('h3', {}, info.title), h('p', { class: 'sheet-desc' }, info.description)), close));
+    const facts = h('dl', { class: 'facts' });
+    const fact = (k, ...v) => {
+        facts.append(h('dt', {}, k), h('dd', {}, ...v));
+    };
+    fact('Condition', pips, ` ${info.condition}`);
+    fact('Status', info.status);
+    const people = info.residents.length ? info.residents.map((p) => p.name).join(', ') : room.state === 'built' ? 'Nobody assigned' : 'None';
+    fact('Residents', people);
+    if (info.job)
+        fact('Production', `${info.job.workers.length} worker${info.job.workers.length === 1 ? '' : 's'} on it`);
+    sheet.append(facts);
+    const acts = h('div', { class: 'sheet-acts' });
+    if (!info.job) {
+        if (room.state === 'ruined')
+            acts.append(option('Clear and shore it up', 'Takes time, and a few hands.', () => ctx.apply(refugeRepair(s, room.id, content)), 'wrench'));
+        else if (room.state === 'cleared') {
+            for (const f of Object.values(content.refuge.facilities)) {
+                if (f.buildTime === 0)
+                    continue;
+                const known = !f.requiresResearch || r.research.done.includes(f.requiresResearch);
+                const afford = canAfford(r.storage, f.cost);
+                const tip = known ? `${f.description} Needs ${costText(ctx, f.cost)}.${afford ? '' : ' The stores cannot cover it yet.'}` : 'Nobody here knows how to build that yet.';
+                const o = option(/s$/i.test(f.name) ? `Make it ${f.name.toLowerCase()}` : `Make it a ${f.name.toLowerCase()}`, tip, () => ctx.apply(refugeBuild(s, room.id, f.id, content)), 'gear');
+                if (!known || !afford)
+                    o.classList.add('off');
+                acts.append(o);
+            }
+        }
+        else {
+            if (info.category === 'storage')
+                acts.append(option('Open the stores', 'See and move what is on the shared shelves.', () => ctx.setView({ settlementView: 'production', refugeRoom: null }), 'box'));
+            if (info.category === 'laboratory')
+                acts.append(option('Study something', 'Research that needs this room.', () => ctx.setView({ settlementView: 'research', refugeRoom: null }), 'flask'));
+            if (info.category === 'hearth' || info.category === 'dwelling')
+                acts.append(option('See who lives here', null, () => ctx.setView({ settlementView: 'residents', refugeRoom: null }), 'people'));
+            for (const d of Object.values(content.recipes)) {
+                if (!d.facility || (d.facility !== room.facility && d.facility !== info.category))
+                    continue;
+                const why = recipeBlocker(r, content, d.id);
+                const o = option(`Make ${d.name.toLowerCase()}`, why ?? `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), 'gear');
+                if (why)
+                    o.classList.add('off');
+                acts.append(o);
+            }
+        }
+    }
+    if (!acts.children.length)
+        acts.append(h('p', { class: 'st-faint' }, info.job ? 'Work is under way here.' : 'Nothing to do here right now.'));
+    sheet.append(acts);
+    return sheet;
+}
+
+Object.assign(__exports, { renderSheet });
 };
 
 __req('ui/main');

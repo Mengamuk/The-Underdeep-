@@ -3,6 +3,7 @@
 import type { Content, GameState, StepResult } from '../state/types.js';
 import type { CodexCategory } from '../systems/codex/types.js';
 import type { IconName } from './components/icons.js';
+import type { Notice, SettlementView } from './settlement/model.js';
 
 export type Tab = 'refuge' | 'world' | 'character' | 'inventory' | 'journal';
 // The world sits in the middle of the dock, where the thumb rests.
@@ -14,7 +15,6 @@ export const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'journal', label: 'Journal', icon: 'book' },
 ];
 
-export type RefugeTab = 'rooms' | 'people' | 'work' | 'store' | 'radio';
 export type FightPanel = 'ability' | 'item' | 'help' | null;
 
 /** Interface state that is not part of the game: which tab, which sub-view. Never saved. */
@@ -22,7 +22,9 @@ export interface ViewState {
   tab: Tab;
   worldView: 'region' | 'world';
   refugeRoom: string | null;
-  refugeTab: RefugeTab;
+  settlementView: SettlementView;
+  /** Short notices of things that happened in the Refuge, shown briefly and then dropped. */
+  notices: Notice[];
   fightPanel: FightPanel;
   /** Set after the first tap on a fight that looks deadly, so it takes a second tap. */
   fightArmed: boolean;
@@ -46,6 +48,8 @@ export interface Ctx {
   show(tab: Tab): void;
   /** Change a piece of view state and redraw. */
   setView(patch: Partial<ViewState>): void;
+  /** Settings: for now, beginning a new journal (two taps). */
+  settings(): void;
   /** Close a finished journal and begin another, keeping the field notes. */
   startAnew(): void;
 }

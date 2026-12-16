@@ -65,3 +65,26 @@ Real time is settled in one place, `catchUp` in `ui/app.ts`: on load, when the p
 is shown as an aftermath ("While you were away") the next time the World screen opens, and the dock marks it.
 
 The Refuge's "skip ahead" control is for testing only and appears only when the page is opened with `#debug`.
+
+## The settlement screen (Refuge section)
+
+The Refuge section is a settlement, built from modules in `src/ui/settlement/`:
+
+- `model.ts`: pure view-models drawn from real state (resource chips, building info, warnings, notices from comparing
+  two states, the seven navigation destinations). No DOM, no invented data, covered by `tests/settlement.test.ts`.
+- `header.ts`: the resource header (shared stores, work under way, population, settings).
+- `scene.ts`: the illustrated scene. Each room is a separate tappable building, placed from its cell in the real layout.
+- `sheet.ts`: the contextual bottom sheet. Ruined, cleared and built rooms offer different actions; facilities offer their own.
+- `nav.ts` and `panels.ts`: the navigation strip and the Buildings, Production, Research, Residents and Defense panels.
+- `screens/refuge.ts` only arranges these and forwards taps. Every action calls the same game functions as before.
+
+Placeholders: building art (CSS shapes in the Underdeep palette) and the backdrop picture. Not built, because the game has
+no such systems: production rates, upgrades, defences, building assignment of residents. The Defense view says so and shows
+the radio, which is real.
+
+**Architectural conflict, and how it was resolved.** The brief asks for seven navigation destinations; the project has five
+sections (World, Refuge, Character, Inventory, Journal) and a dock for them. Replacing the dock would have removed access to
+Character, Inventory and Journal from the settlement. The settlement's seven destinations therefore sit in their own strip
+above the dock, inside the Refuge section; "Map" leaves for the World section. Alternative if the two bars feel heavy:
+replace the dock while in the Refuge and move Character, Inventory and Journal behind the header's settings button.
+The Refuge section is only reachable from the Refuge itself, so the general top bar steps aside there.

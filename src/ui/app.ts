@@ -2,6 +2,7 @@
 // It never decides whether anything succeeds: every rule lives in the systems.
 import { clockOf } from '../core/time.js';
 import { loadContent } from '../content/index.js';
+import { diffNotices } from './settlement/model.js';
 import { atRefuge, newGame, settleEncounters, syncRefuge } from '../state/game.js';
 import { loadGame, normalizeCodex, serializeGame } from '../state/persistence.js';
 import type { GameState, StepResult } from '../state/types.js';
@@ -27,7 +28,7 @@ export function start(root: HTMLElement): void {
   let state: GameState | null = null;
   let message = '';
   let confirmNew = false;
-  const view: ViewState = { tab: 'world', worldView: 'region', refugeRoom: null, refugeTab: 'rooms', fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
+  const view: ViewState = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
   const now = (): number => Date.now();
 
   // ---- storage (every call guarded; storage can be blocked) ------------------------------------
@@ -72,6 +73,17 @@ export function start(root: HTMLElement): void {
     return null;
   };
 
+  // ---- notices ----------------------------------------------------------------------------------
+  let noticeId = 0;
+  const pushNotices = (texts: string[]): void => {
+    for (const text of texts) view.notices.push({ id: ++noticeId, text, at: now() });
+    view.notices = view.notices.slice(-3);
+  };
+  /** Remember what changed in the Refuge between two states, so it can be told briefly. */
+  const noteChanges = (before: GameState | null, after: GameState): void => {
+    if (before) pushNotices(diffNotices(before, after, content));
+  };
+
   // ---- actions ----------------------------------------------------------------------------------
   const ctxFor = (s: GameState): Ctx => ({
     state: s,
@@ -80,6 +92,7 @@ export function start(root: HTMLElement): void {
     now,
     commit: (next, scroll = false) => {
       const startedScene = !s.encounter && !!next.encounter;
+      noteChanges(s, next);
       state = next;
       message = '';
       confirmNew = false;
@@ -90,12 +103,14 @@ export function start(root: HTMLElement): void {
     apply: (r: StepResult, scroll = false) => {
       if (r.ok) ctxFor(s).commit(r.state, scroll);
       else {
-        message = r.error;
+        if (view.tab === 'refuge') pushNotices([r.error]);
+        else message = r.error;
         render();
       }
     },
     say: (text) => {
-      message = text;
+      if (view.tab === 'refuge') pushNotices([text]);
+      else message = text;
       render();
     },
     show: (tab) => {
@@ -108,11 +123,12 @@ export function start(root: HTMLElement): void {
       Object.assign(view, patch);
       render();
     },
+    settings: () => pressNew(),
     startAnew: () => restart(),
   });
 
   const resetView = (): void => {
-    Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, refugeTab: 'rooms', fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' } satisfies ViewState);
+    Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' } satisfies ViewState);
   };
 
   const begin = (traitId: string): void => {
@@ -139,7 +155,9 @@ export function start(root: HTMLElement): void {
     // confirm() is unavailable in some hosts, so confirmation is built into the page.
     if (!confirmNew) {
       confirmNew = true;
-      message = 'Tap the book again to close this journal and begin another. Your field notes are kept.';
+      const text = view.tab === 'refuge' ? 'Tap the gear again to close this journal and begin another. Your field notes are kept.' : 'Tap the book again to close this journal and begin another. Your field notes are kept.';
+      if (view.tab === 'refuge') pushNotices([text]);
+      else message = text;
       render();
       return;
     }
@@ -182,7 +200,8 @@ export function start(root: HTMLElement): void {
     if (message) stage.push(h('p', { class: 'message', role: 'status' }, message));
     if (!state) stage.push(renderStart(content, savedCodex().length, begin));
     else stage.push(SCREENS[view.tab](ctxFor(state)));
-    const parts: Child[] = [topbar(), h('main', { class: 'stage' }, ...stage)];
+    // The Refuge has its own header (resources, population, settings), so the general bar steps aside there.
+    const parts: Child[] = [state && view.tab === 'refuge' ? null : topbar(), h('main', { class: 'stage' }, ...stage)];
     if (state) {
       const attention = !!state.engagement || !!state.pendingReport || !!state.dead;
       parts.push(renderDock(view.tab, (t) => ctxFor(state!).show(t), { world: attention && view.tab !== 'world' }, atRefuge(state, content) ? {} : { refuge: 'Only reachable from inside the Refuge' }));
@@ -211,10 +230,11 @@ export function start(root: HTMLElement): void {
     const settled = settleEncounters(refuge.ok ? refuge.state : before, t, content);
     const next = settled.ok ? settled.state : refuge.ok ? refuge.state : before;
     if (next === before) return;
+    noteChanges(before, next);
     state = next;
     persist();
     const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead;
-    if (fightChanged || !state.encounter) render();
+    if (fightChanged || !state.encounter || view.tab === 'refuge') render();
   };
 
   const tick = (): void => {
@@ -222,6 +242,10 @@ export function start(root: HTMLElement): void {
     root.querySelectorAll<HTMLElement>('[data-until]').forEach((el) => {
       el.textContent = duration(Number(el.getAttribute('data-until')) - t);
     });
+    if (view.notices.some((n) => t - n.at > 9000)) {
+      view.notices = view.notices.filter((n) => t - n.at <= 9000);
+      if (view.tab === 'refuge') render();
+    }
     const c = clockOf(t, content.combat.dayCycle);
     root.querySelectorAll<HTMLElement>('[data-clock] span').forEach((el) => {
       el.textContent = `${String(c.hours).padStart(2, '0')}:${String(c.minutes).padStart(2, '0')}`;
