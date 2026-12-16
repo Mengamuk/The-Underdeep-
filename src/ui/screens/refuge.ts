@@ -21,8 +21,10 @@ export function renderRefuge(ctx: Ctx): HTMLElement {
   const calls = Object.values(s.encounters).filter((e) => e.call);
   const wrap = h('div', {});
 
+  const banner = hero('home', 'The Refuge', `${r.inhabitants.length} of ${r.capacity} places taken. ${spaceLeft(r) > 0 ? 'Room for more.' : 'Full.'}`);
+  banner.classList.add('scene');
   wrap.append(
-    hero('home', 'The Refuge', `${r.inhabitants.length} of ${r.capacity} places taken. ${spaceLeft(r) > 0 ? 'Room for more.' : 'Full.'}`),
+    banner,
     segmented<RefugeTab>(
       [
         { id: 'rooms', label: 'Rooms', icon: 'door' },

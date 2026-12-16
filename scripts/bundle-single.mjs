@@ -46,7 +46,8 @@ ${modules}
 __req('ui/main');
 })();`;
 
-const css = readFileSync('src/ui/styles.css', 'utf8');
+// Pictures referenced from the stylesheet become data URIs, so the page stays one self-contained file.
+const css = readFileSync('src/ui/styles.css', 'utf8').replace(/url\("assets\/([^"]+)"\)/g, (_m, name) => `url("data:image/jpeg;base64,${readFileSync(`src/ui/assets/${name}`).toString('base64')}")`);
 const safeJs = js.replace(/<\/script>/g, '<\\/script>');
 const title = '<title>Underdeep</title>';
 const search = '<meta name="claude:search" content="A playable underground fantasy exploration and settlement prototype for phones and desktop. Choose a trait, explore two regions of hexes, resolve five encounters, manage equipment and relics, keep a field journal and develop a shared Refuge with rooms, storage, research and crafting.">';
