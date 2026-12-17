@@ -1,9 +1,10 @@
 import type { WorldDef } from '../systems/world/types.js';
+import { HEX_ADDONS, NEW_HEXES } from './sites.js';
 
 export const REGION_HOME = 'lantern_galleries';
 export const REGION_WARM = 'warm_reaches';
 
-export const WORLD: WorldDef = {
+const BASE_WORLD: WorldDef = {
   start: { region: REGION_HOME, hex: { q: 0, r: 0 } },
   regions: [
     {
@@ -175,4 +176,12 @@ export const WORLD: WorldDef = {
       text: 'The cage lowers you, humming, to the shaft landing.',
     },
   ],
+};
+
+/** The hand-written map, with searching and clues merged into its older hexes and the new hexes added to the Galleries. */
+export const WORLD: WorldDef = {
+  ...BASE_WORLD,
+  regions: BASE_WORLD.regions.map((r) =>
+    r.id !== REGION_HOME ? r : { ...r, hexes: [...r.hexes.map((h) => ({ ...h, ...(HEX_ADDONS[`${h.coord.q},${h.coord.r}`] ?? {}) })), ...NEW_HEXES] },
+  ),
 };

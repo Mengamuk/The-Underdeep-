@@ -28,7 +28,7 @@ export const linksFrom = (def: WorldDef, region: string, c: HexCoord): RegionLin
 // ---- state -------------------------------------------------------------------------------------
 
 export function createWorldState(def: WorldDef): WorldState {
-  const w: WorldState = { position: { region: def.start.region, hex: { ...def.start.hex } }, regions: {}, hexes: {}, pois: {}, changes: {}, caches: [] };
+  const w: WorldState = { position: { region: def.start.region, hex: { ...def.start.hex } }, regions: {}, hexes: {}, pois: {}, changes: {}, caches: [], deposits: {}, searched: {}, stages: {} };
   w.regions[def.start.region] = 'entered';
   w.hexes[hexRef(def.start.region, def.start.hex)] = 'visited';
   return w;

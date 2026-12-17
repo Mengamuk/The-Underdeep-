@@ -7,6 +7,9 @@ import { glimmerjaw } from './encounters/glimmerjaw.js';
 import { silentLift } from './encounters/lift.js';
 import { sleepingMachine } from './encounters/machine.js';
 import { emptyNest } from './encounters/nest.js';
+import { SITE_CODEX } from './sites.js';
+import { INJURIES } from './injuries.js';
+import { BATTLE_RULES, LIVE_ENEMIES } from './live.js';
 import { ITEMS } from './items.js';
 import { CONDITIONS } from './conditions.js';
 import { RECIPES, RESEARCH } from './research.js';
@@ -14,6 +17,7 @@ import { REFUGE } from './refuge.js';
 import { WORLD } from './world.js';
 import { TRAITS } from './traits.js';
 import { validateContent } from './validate.js';
+import { validateSurvival } from './validate-survival.js';
 
 export class ContentError extends Error {
   constructor(public readonly problems: string[]) {
@@ -26,6 +30,8 @@ function selfEntries(): CodexDef[] {
   return [
     ...TRAITS.map((t): CodexDef => ({ id: `trait_${t.id}`, category: 'trait', title: t.name, note: t.note })),
     ...CONDITIONS.map((c): CodexDef => ({ id: `condition_${c.id}`, category: 'condition', title: c.name, note: c.note })),
+    ...SITE_CODEX,
+    ...INJURIES.map((i): CodexDef => ({ id: `injury_${i.id}`, category: 'condition', title: i.name, note: i.note })),
   ];
 }
 
@@ -36,6 +42,9 @@ export function buildContent(): Content {
     codex: Object.fromEntries([...CODEX, ...COMBAT_CODEX, ...selfEntries()].map((c) => [c.id, c])),
     encounters: Object.fromEntries([glimmerjaw, silentLift, breathingGarden, sleepingMachine, emptyNest].map((e) => [e.id, e])),
     conditions: Object.fromEntries(CONDITIONS.map((c) => [c.id, c])),
+    injuries: Object.fromEntries(INJURIES.map((i) => [i.id, i])),
+    live: LIVE_ENEMIES,
+    battle: BATTLE_RULES,
     world: WORLD,
     refuge: REFUGE,
     research: Object.fromEntries(RESEARCH.map((r) => [r.id, r])),
@@ -59,7 +68,7 @@ export function buildContent(): Content {
 
 export function loadContent(): Content {
   const content = buildContent();
-  const problems = validateContent(content);
+  const problems = [...validateContent(content), ...validateSurvival(content)];
   if (problems.length) throw new ContentError(problems);
   return content;
 }

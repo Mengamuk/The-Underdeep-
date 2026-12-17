@@ -452,6 +452,61 @@ body[data-section="refuge"] .stage { padding: 0 0 calc(62px + env(safe-area-inse
 .st-group.placeholder .st-faint { display: flex; align-items: center; gap: 5px; } .st-group.placeholder .icon { width: 14px; height: 14px; flex: none; }
 .st-res span { font-weight: 500; color: var(--muted); max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* ---- health ---- */
+.hp { display: flex; align-items: center; gap: 5px; font: 700 9px var(--ui); color: var(--cream); }
+.hp .icon { width: 13px; height: 13px; color: var(--rust); flex: none; }
+.hp-track { flex: 1; min-width: 44px; height: 7px; border-radius: 99px; background: rgba(0, 0, 0, .5); border: 1px solid var(--brass-dim); overflow: hidden; }
+.hp-fill { height: 100%; background: linear-gradient(90deg, #4f9b46, #8fd16b); transition: width .3s; }
+.hp.crit .hp-fill { background: linear-gradient(90deg, #a8321f, var(--rust)); }
+.hp.crit { animation: hp-pulse 1.4s ease-in-out infinite; }
+.hp.compact { width: 92px; }
+.hp-warn { color: var(--rust); text-transform: uppercase; letter-spacing: .08em; font-size: 8px; }
+@keyframes hp-pulse { 50% { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .hp.crit { animation: none; } }
+.injury { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border: 1px solid var(--stone-3); border-radius: 8px; background: rgba(0, 0, 0, .25); margin-top: 5px; }
+.injury .grow { flex: 1; min-width: 0; }
+.injury strong { font: 700 10px var(--ui); }
+.injury .desc { font-size: 9px; color: var(--muted); }
+.injury .badge { flex: none; }
+.topbar .hp { margin-right: 2px; }
+
+/* ---- live fight ---- */
+.battle { display: grid; gap: 6px; }
+.hp.foe .hp-fill { background: linear-gradient(90deg, #8a6a2a, var(--amber)); }
+.hp.foe .hp-track { height: 9px; }
+.status-row { display: flex; gap: 4px; min-height: 4px; margin-top: 3px; }
+.intent { display: flex; gap: 7px; align-items: center; margin-top: 5px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--rust); background: rgba(212, 97, 63, .12); }
+.intent .icon { width: 20px; height: 20px; color: var(--rust); flex: none; }
+.intent b { display: block; font: 700 10px var(--ui); text-transform: uppercase; letter-spacing: .06em; color: var(--brass-hi); }
+.intent span { font-size: 10px; }
+.intent.stalk, .intent.guard, .intent.retreat { border-color: var(--brass-dim); background: rgba(0, 0, 0, .2); }
+.intent.stalk .icon, .intent.guard .icon, .intent.retreat .icon { color: var(--brass-hi); }
+.range { padding-top: 11px; display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; margin-top: 5px; font: 600 9px var(--ui); position: relative; }
+.range i { height: 2px; background: var(--brass-dim); position: relative; }
+.range.far i { background: repeating-linear-gradient(90deg, var(--brass-dim) 0 6px, transparent 6px 12px); height: 2px; margin: 0 14px; }
+.range em { position: absolute; left: 50%; top: 0; transform: translateX(-50%); font-style: normal; color: var(--brass-hi); }
+.tiles.five { grid-template-columns: repeat(5, 1fr); }
+.pick.off { opacity: .55; }
+.log { margin: 0; padding-left: 14px; font-size: 10px; }
+.log li { margin: 2px 0; }
+.opt.clue { font-style: italic; color: var(--brass-hi); border-style: dashed; padding: 4px 8px; }
+.opt.clue .opt-label { white-space: normal; }
+.opt.locked { opacity: .6; }
+.battle .panel { margin: 0; padding: 7px 9px; }
+.foe-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.foe-head .icon { width: 15px; height: 15px; color: var(--rust); }
+.foe-head strong { font: 700 12px var(--display); color: var(--brass-hi); flex: 1; }
+.foe-head span { font: 9px var(--ui); color: var(--muted); }
+.battle .tiles { margin: 0; gap: 5px; }
+.battle .tile { min-height: 50px; padding: 5px 2px; gap: 1px; border-radius: 10px; }
+.battle .tile-icon .icon { width: 20px; height: 20px; }
+.battle .tile-title { font-size: 9px; }
+.battle .tile-sub { display: none; }
+.battle .tile.fight { grid-column: auto; flex-direction: column; min-height: 50px; padding: 5px 2px; }
+.battle .tile.fight .tile-icon .icon { width: 20px; height: 20px; }
+.battle .tile.fight .tile-title { font-size: 9px; }
+.battle .sheet { margin-top: 5px; }
+
 </style>
 <div id="app"></div>
 <script>
@@ -1725,6 +1780,9 @@ const { glimmerjaw } = __req("content/encounters/glimmerjaw");
 const { silentLift } = __req("content/encounters/lift");
 const { sleepingMachine } = __req("content/encounters/machine");
 const { emptyNest } = __req("content/encounters/nest");
+const { SITE_CODEX } = __req("content/sites");
+const { INJURIES } = __req("content/injuries");
+const { BATTLE_RULES, LIVE_ENEMIES } = __req("content/live");
 const { ITEMS } = __req("content/items");
 const { CONDITIONS } = __req("content/conditions");
 const { RECIPES, RESEARCH } = __req("content/research");
@@ -1732,6 +1790,7 @@ const { REFUGE } = __req("content/refuge");
 const { WORLD } = __req("content/world");
 const { TRAITS } = __req("content/traits");
 const { validateContent } = __req("content/validate");
+const { validateSurvival } = __req("content/validate-survival");
 class ContentError extends Error {
     constructor(problems) {
         super(`Invalid game content:\n- ${problems.join('\n- ')}`);
@@ -1743,6 +1802,8 @@ function selfEntries() {
     return [
         ...TRAITS.map((t) => ({ id: `trait_${t.id}`, category: 'trait', title: t.name, note: t.note })),
         ...CONDITIONS.map((c) => ({ id: `condition_${c.id}`, category: 'condition', title: c.name, note: c.note })),
+        ...SITE_CODEX,
+        ...INJURIES.map((i) => ({ id: `injury_${i.id}`, category: 'condition', title: i.name, note: i.note })),
     ];
 }
 function buildContent() {
@@ -1752,6 +1813,9 @@ function buildContent() {
         codex: Object.fromEntries([...CODEX, ...COMBAT_CODEX, ...selfEntries()].map((c) => [c.id, c])),
         encounters: Object.fromEntries([glimmerjaw, silentLift, breathingGarden, sleepingMachine, emptyNest].map((e) => [e.id, e])),
         conditions: Object.fromEntries(CONDITIONS.map((c) => [c.id, c])),
+        injuries: Object.fromEntries(INJURIES.map((i) => [i.id, i])),
+        live: LIVE_ENEMIES,
+        battle: BATTLE_RULES,
         world: WORLD,
         refuge: REFUGE,
         research: Object.fromEntries(RESEARCH.map((r) => [r.id, r])),
@@ -1774,7 +1838,7 @@ function buildContent() {
 }
 function loadContent() {
     const content = buildContent();
-    const problems = validateContent(content);
+    const problems = [...validateContent(content), ...validateSurvival(content)];
     if (problems.length)
         throw new ContentError(problems);
     return content;
@@ -1782,12 +1846,64 @@ function loadContent() {
 
 Object.assign(__exports, { ContentError, buildContent, loadContent });
 };
+__defs["content/injuries"] = function (__exports, __req) {
+const INJURIES = [
+    {
+        id: 'bleeding',
+        name: 'Bleeding',
+        description: 'A cut that will not close. It costs you a little with every step.',
+        note: 'Bleeding makes every step cost something. A bandage stops it; rest does not.',
+        tags: [],
+        bleed: 1,
+        field: { tag: 'bandage', text: 'You bind it tight. The bleeding slows, then stops.' },
+        refuge: { cost: [{ item: 'bandage', qty: 1 }], ticks: 2, text: 'It is cleaned and dressed properly. It needs a little time.' },
+    },
+    {
+        id: 'wound',
+        name: 'Deep wound',
+        description: 'A bad gash. You favour that side, and your swings come slower.',
+        note: 'A deep wound throws off a swing. It closes by itself, at the Refuge, with rest.',
+        tags: ['weakened'],
+        worsensAfter: 12,
+        worsensInto: 'infection',
+        refuge: { cost: [], ticks: 4, text: 'Someone looks it over and tells you to sit still. You mostly manage.' },
+    },
+    {
+        id: 'fracture',
+        name: 'Broken bone',
+        description: 'Something in your leg is wrong. Climbing is out of the question.',
+        note: 'A broken bone rules out climbing and slows you in a fight. A bandage can splint it for the road; it needs setting at home.',
+        tags: ['hobbled', 'no_climb'],
+        field: { tag: 'bandage', text: 'You splint it with what you have. It will hold for the walk home.' },
+        refuge: { cost: [{ item: 'bandage', qty: 1 }, { item: 'salvaged_timber', qty: 1 }], ticks: 8, text: 'It is set and splinted properly. It will be a while.' },
+    },
+    {
+        id: 'infection',
+        name: 'Fever',
+        description: 'The wound has gone hot and angry. It saps you the longer it is left.',
+        note: 'A wound left alone goes bad. It needs real medicine from home.',
+        tags: ['feverish'],
+        bleed: 1,
+        refuge: { cost: [{ item: 'bandage', qty: 2 }], ticks: 6, text: 'It is cleaned out and dressed. The fever will break in time.' },
+    },
+    {
+        id: 'concussion',
+        name: 'Concussion',
+        description: 'The world is a little too bright and slightly out of place. Fine details slip past you.',
+        note: 'A knock to the head dulls the senses. Searching and reading signs suffer until it clears.',
+        tags: ['dazed'],
+        refuge: { cost: [], ticks: 3, text: 'Dark room, quiet, no lamp. It passes.' },
+    },
+];
+
+Object.assign(__exports, { INJURIES });
+};
 __defs["content/items"] = function (__exports, __req) {
 const ITEMS = [
-    { id: 'hatchet', name: 'Hatchet', description: 'Short, heavy, chipped brass at the head.', category: 'weapon', slot: 'hand', tags: ['blade'] },
-    { id: 'crowbar', name: 'Crowbar', description: 'Good for opening things that were meant to stay closed.', category: 'tool', tags: ['force'] },
+    { id: 'hatchet', name: 'Hatchet', description: 'Short, heavy, chipped brass at the head.', category: 'weapon', slot: 'hand', tags: ['blade', 'cut'] },
+    { id: 'crowbar', name: 'Crowbar', description: 'Good for opening things that were meant to stay closed.', category: 'tool', tags: ['force', 'pry'] },
     { id: 'rope', name: 'Rope', description: 'Thirty feet of waxed cord, knotted every arm’s length.', category: 'tool', tags: ['climb'] },
-    { id: 'scarf', name: 'Wool scarf', description: 'Thick, a little damp. It has covered your face in worse places.', category: 'garment', slot: 'head', tags: ['cloth'] },
+    { id: 'scarf', name: 'Wool scarf', description: 'Thick, a little damp. It has covered your face in worse places.', category: 'garment', slot: 'head', tags: ['cloth', 'filter'] },
     { id: 'lamp', name: 'Hand lamp', description: 'A steady, honest light in a brass cage.', category: 'light', slot: 'light', sockets: 1, tags: ['lamp'] },
     { id: 'cracked_lamp', name: 'Cracked lamp', description: 'The glass is splintered and the light comes out sickly and low.', category: 'light', slot: 'light', sockets: 1, tags: ['lamp_dim'] },
     { id: 'bell', name: 'Tin bell', description: 'Throw it far enough and it sounds like a person.', category: 'consumable', tags: ['noisemaker'] },
@@ -1799,8 +1915,21 @@ const ITEMS = [
     { id: 'dormant_core', name: 'Dormant core', description: 'A dull green cylinder. It is warm, and it hums when you are not paying attention.', category: 'curio', tags: ['core'] },
     { id: 'nest_down', name: 'Nest down', description: 'Pale, impossibly soft fibre. It swallows sound.', category: 'material', tags: ['muffle'] },
     { id: 'shed_scale', name: 'Shed scale', description: 'A plate the size of a saucer, dark and tough as horn.', category: 'material', tags: ['tough'] },
-    { id: 'salvaged_timber', name: 'Salvaged timber', description: 'Grey, dry, and still straight. Somebody built with this once.', category: 'material', tags: [] },
-    { id: 'scrap_iron', name: 'Scrap iron', description: 'Bent bars and flat plate, rusted to the colour of old blood.', category: 'material', tags: [] },
+    { id: 'salvaged_timber', name: 'Salvaged timber', description: 'Grey, dry, and still straight. Somebody built with this once.', category: 'material', tags: ['timber'] },
+    { id: 'scrap_iron', name: 'Scrap iron', description: 'Bent bars and flat plate, rusted to the colour of old blood.', category: 'material', tags: ['metal'] },
+    // ---- survival kit ----
+    { id: 'bandage', name: 'Bandage', description: 'Clean linen and a pin. It will not mend anything, but it will hold it together.', category: 'consumable', tags: ['bandage'] },
+    { id: 'shovel', name: 'Shovel', description: 'A narrow spade with a brass-bound edge. Made for digging where it is cramped.', category: 'tool', tags: ['dig'] },
+    { id: 'pickaxe', name: 'Pickaxe', description: 'Heavy, balanced, and tired of soft ground.', category: 'tool', tags: ['pick'] },
+    { id: 'grappling_hook', name: 'Grappling hook', description: 'Four brass claws on a swivel. Throw it high and trust the knot.', category: 'tool', tags: ['grapple', 'climb'] },
+    { id: 'specimen_kit', name: 'Specimen kit', description: 'Padded jars, cork and wax, and tongs for things that should not be handled.', category: 'tool', tags: ['specimen'] },
+    // ---- finds ----
+    { id: 'crystal_ore', name: 'Crystal ore', description: 'A knuckle of rock with a living blue vein through it.', category: 'material', tags: ['glow'] },
+    { id: 'lumen_moss', name: 'Lumen moss', description: 'A jar of soft green light, still growing.', category: 'material', tags: ['specimen_find'] },
+    { id: 'fossil_plate', name: 'Fossil plate', description: 'A slab of old stone with a delicate animal pressed into it.', category: 'curio', tags: [] },
+    { id: 'sweet_leaf', name: 'Sweetleaf', description: 'Pale leaves that smell of honey. Chewed, they numb a hurt.', category: 'material', tags: ['medicinal'] },
+    { id: 'archive_plans', name: 'Archive plans', description: 'A folder of waxed paper, still legible. Somebody wanted this kept.', category: 'curio', tags: ['plans'] },
+    { id: 'star_chart', name: 'Star chart', description: 'Brass leaves etched with a sky nobody has seen from here.', category: 'curio', tags: ['charts'] },
     {
         id: 'glimmer_lens',
         name: 'Glimmer lens',
@@ -1813,6 +1942,96 @@ const ITEMS = [
 
 Object.assign(__exports, { ITEMS });
 };
+__defs["content/live"] = function (__exports, __req) {
+const BATTLE_RULES = {
+    baseDamage: 2,
+    tagDamage: { blade: 2 },
+    tagGuard: { tough: 1 },
+    openingBonus: 2,
+    dazzleRounds: 3,
+    escape: { base: 0.5, far: 0.25, stunned: 0.25, hobbled: 0.25, committed: 0.15, min: 0.1, max: 0.9 },
+    dodgeLunge: 0.7,
+};
+/** Live behaviour, keyed by the enemy ids in `content/combat.ts`. */
+const LIVE_ENEMIES = {
+    gnawling: {
+        hp: 6,
+        damage: 2,
+        intents: [
+            { intent: 'stalk', weight: 2 },
+            { intent: 'lunge', weight: 3 },
+        ],
+        injuries: [{ id: 'bleeding', chance: 0.15 }],
+        fleeAt: 0.25,
+        reacts: { noise: true },
+        strike: 'It darts in and its teeth find your leg.',
+        tell: {
+            stalk: 'It scuttles side to side, chittering.',
+            lunge: 'It crouches, teeth bared, ready to spring.',
+            charge: 'It rears up.',
+            guard: 'It hunches over its hoard.',
+            ambush: 'It is very still.',
+            frenzy: 'It shrieks and bristles.',
+            retreat: 'It looks for a way out.',
+        },
+    },
+    ridge_stalker: {
+        hp: 14,
+        damage: 4,
+        intents: [
+            { intent: 'stalk', weight: 3, when: 'fresh' },
+            { intent: 'lunge', weight: 3 },
+            { intent: 'charge', weight: 2, when: 'fresh' },
+            { intent: 'frenzy', weight: 4, when: 'wounded' },
+        ],
+        injuries: [
+            { id: 'wound', chance: 0.3 },
+            { id: 'bleeding', chance: 0.25 },
+            { id: 'fracture', chance: 0.08 },
+        ],
+        fleeAt: 0.2,
+        reacts: { light: true, noise: true },
+        strike: 'The long claws rake across you.',
+        tell: {
+            stalk: 'It drifts along the ceiling, listening.',
+            lunge: 'Its body coils, claws spread.',
+            charge: 'It drops from the ceiling and builds speed along the floor.',
+            guard: 'It folds in on itself.',
+            ambush: 'It hangs perfectly still.',
+            frenzy: 'It thrashes, wild with pain.',
+            retreat: 'It backs toward the dark, hissing.',
+        },
+    },
+    deep_stalker: {
+        hp: 24,
+        damage: 6,
+        intents: [
+            { intent: 'ambush', weight: 2, when: 'fresh' },
+            { intent: 'charge', weight: 3 },
+            { intent: 'guard', weight: 2, when: 'fresh' },
+            { intent: 'frenzy', weight: 4, when: 'wounded' },
+        ],
+        injuries: [
+            { id: 'fracture', chance: 0.2 },
+            { id: 'bleeding', chance: 0.3 },
+            { id: 'concussion', chance: 0.15 },
+        ],
+        reacts: { light: true, noise: true },
+        strike: 'Something vast and heavy slams into you.',
+        tell: {
+            stalk: 'It paces, vast and patient.',
+            lunge: 'Muscle bunches along its shoulders.',
+            charge: 'The floor shakes as it gathers itself.',
+            guard: 'It plants itself, head low.',
+            ambush: 'The dark ahead has gone very still.',
+            frenzy: 'It roars and comes apart with rage.',
+            retreat: 'It turns away, finally.',
+        },
+    },
+};
+
+Object.assign(__exports, { BATTLE_RULES, LIVE_ENEMIES });
+};
 __defs["content/refuge"] = function (__exports, __req) {
 /** The Refuge's starting layout. Inhabitants here are placeholders until the design names them. */
 const REFUGE = {
@@ -1820,7 +2039,12 @@ const REFUGE = {
     grid: { w: 3, h: 2 },
     tickMs: 10 * 60 * 1000,
     repairTime: 2,
-    startingStorage: [{ item: 'salvaged_timber', qty: 2 }],
+    startingStorage: [
+        { item: 'salvaged_timber', qty: 3 },
+        { item: 'scrap_iron', qty: 3 },
+        { item: 'bandage', qty: 3 },
+        { item: 'pickaxe', qty: 1 },
+    ],
     rooms: [
         { id: 'storeroom', name: 'The Storeroom', description: 'Dry shelves and a door that shuts.', cell: { x: 0, y: 0 }, state: 'built', facility: 'storeroom' },
         { id: 'hearth_room', name: 'The Hearth', description: 'Where everyone ends up, eventually.', cell: { x: 1, y: 0 }, state: 'built', facility: 'hearth' },
@@ -1851,6 +2075,14 @@ const REFUGE = {
             description: 'A table, a lamp, and a rule that nobody talks.',
             category: 'laboratory',
             cost: [{ item: 'salvaged_timber', qty: 2 }],
+            buildTime: 2,
+        },
+        infirmary: {
+            id: 'infirmary',
+            name: 'Infirmary',
+            description: 'A clean cot, a basin and shelves of linen. Care here takes half the time.',
+            category: 'infirmary',
+            cost: [{ item: 'salvaged_timber', qty: 2 }, { item: 'bandage', qty: 1 }],
             buildTime: 2,
         },
         bunks: {
@@ -1909,9 +2141,346 @@ const RECIPES = [
         requiresResearch: 'glimmer_study',
         duration: 2,
     },
+    {
+        id: 'bandage',
+        name: 'Linen bandages',
+        description: 'Strips of nest down, boiled and rolled tight.',
+        inputs: [{ item: 'nest_down', qty: 1 }],
+        outputs: [{ item: 'bandage', qty: 2 }],
+        facility: null,
+        duration: 1,
+    },
+    {
+        id: 'shovel',
+        name: 'A narrow shovel',
+        description: 'Plate hammered flat on a timber haft.',
+        inputs: [{ item: 'scrap_iron', qty: 2 }, { item: 'salvaged_timber', qty: 1 }],
+        outputs: [{ item: 'shovel', qty: 1 }],
+        facility: 'workshop',
+        requiresResearch: 'salvage_craft',
+        duration: 2,
+    },
+    {
+        id: 'grappling_hook',
+        name: 'A grappling hook',
+        description: 'Iron claws, and a cog for the swivel.',
+        inputs: [{ item: 'scrap_iron', qty: 2 }, { item: 'brass_cog', qty: 1 }],
+        outputs: [{ item: 'grappling_hook', qty: 1 }],
+        facility: 'workshop',
+        requiresResearch: 'salvage_craft',
+        duration: 2,
+    },
+    {
+        id: 'specimen_kit',
+        name: 'A specimen kit',
+        description: 'Jars, cork, wax and a pair of long tongs.',
+        inputs: [{ item: 'salvaged_timber', qty: 1 }, { item: 'bandage', qty: 1 }, { item: 'scrap_iron', qty: 1 }],
+        outputs: [{ item: 'specimen_kit', qty: 1 }],
+        facility: 'workshop',
+        requiresResearch: 'salvage_craft',
+        duration: 2,
+    },
+    {
+        id: 'sweetleaf_bandage',
+        name: 'Sweetleaf dressings',
+        description: 'Leaves pressed into linen. Worth three plain bandages.',
+        inputs: [{ item: 'sweet_leaf', qty: 1 }],
+        outputs: [{ item: 'bandage', qty: 3 }],
+        facility: null,
+        duration: 1,
+    },
 ];
 
 Object.assign(__exports, { RESEARCH, RECIPES });
+};
+__defs["content/sites"] = function (__exports, __req) {
+const DARK = [{ tag: 'lamp' }, { tag: 'lamp_dim' }, { tag: 'glow' }];
+const NOT_DAZED = { not: { tag: 'dazed' } };
+const hex = (q, r, name, description, extra = {}) => ({ coord: { q, r }, name, description, ...extra });
+const salv = (...entries) => entries.map(([item, chance, qty]) => ({ item, chance, qty }));
+// ---- the four special locations -------------------------------------------------------------------------------
+const OBSERVATORY = {
+    id: 'rotunda_dome',
+    name: 'A dome under the rubble',
+    description: 'The curve of something built, half buried.',
+    kind: 'site',
+    hidden: true,
+    site: {
+        discovery: 'Under the fallen stone you find a brass-ribbed curve that is far too regular to be rock. A buried dome, with an arch at its foot.',
+        actions: [
+            {
+                id: 'dig_entrance',
+                label: 'Dig out the arch',
+                tip: 'Clear the fallen stone from the entrance. Needs something to dig with.',
+                req: { need: [{ tag: 'dig' }], hint: 'The arch is buried under a slope of fallen stone. You would need something to dig with.' },
+                hazard: { chance: 0.6, damage: 2, text: 'Choking dust rolls out of the cut and you cough yourself raw.', avoid: [{ tag: 'filter' }], safeText: 'You pull the scarf over your face and the dust does not trouble you.' },
+                setsStage: { id: 'observatory', to: 1 },
+                once: true,
+                text: 'An hour of careful digging, and the arch stands clear: a low door of green brass, ajar.',
+            },
+            {
+                id: 'strip_brass',
+                label: 'Prise brass from the housings',
+                tip: 'Bolted brass fittings you could take away. Needs leverage.',
+                needsStage: { id: 'observatory', atLeast: 1 },
+                req: { need: [{ tag: 'pry' }], hint: 'The fittings are bolted tight. You would need something to pry with.' },
+                deposit: { id: 'observatory_brass', total: 2 },
+                yields: [{ item: 'brass_cog', qty: 1 }],
+                text: 'A gear the size of your hand comes free of its housing, bright where it was never touched by air.',
+            },
+            {
+                id: 'read_instruments',
+                label: 'Search the instrument hall',
+                tip: 'Look through the brass cabinets. It is dark inside.',
+                needsStage: { id: 'observatory', atLeast: 1 },
+                req: { any: DARK, hint: 'It is far too dark in there to see anything.' },
+                yields: [{ item: 'star_chart', qty: 1 }],
+                once: true,
+                codex: 'observatory_charts',
+                text: 'In a drawer, leaves of etched brass: a map of a sky, with the tunnels marked on it as if they were stars.',
+            },
+            {
+                id: 'power_orrery',
+                label: 'Power the orrery',
+                tip: 'The machinery at the heart of the dome has a socket for a core.',
+                needsStage: { id: 'observatory', atLeast: 1 },
+                req: { need: [{ tag: 'core' }], hint: 'The orrery has an empty socket and no power. A dormant core might fit.' },
+                setsStage: { id: 'observatory', to: 2 },
+                change: 'orrery_powered',
+                reveals: true,
+                once: true,
+                codex: 'observatory_orrery',
+                text: 'The core clicks home. Brass rings begin to turn, and on the dome above you the whole of the galleries is drawn in light.',
+            },
+        ],
+    },
+};
+const VEINS = {
+    id: 'vein_wall',
+    name: 'The living vein',
+    description: 'A blue seam, thick as an arm, running through the wall.',
+    kind: 'site',
+    site: {
+        discovery: 'The wall here is veined with something blue and faintly warm.',
+        actions: [
+            {
+                id: 'pry_fragment',
+                label: 'Pry out a loose fragment',
+                tip: 'One piece has already worked loose. A bar or a pick would free it.',
+                req: { any: [{ tag: 'force' }, { tag: 'pick' }], hint: 'The fragment is wedged tight. You would need something to pry with.' },
+                deposit: { id: 'crystal_vein', total: 4 },
+                yields: [{ item: 'crystal_ore', qty: 1 }],
+                once: true,
+                text: 'The fragment comes away with a crack and lies glowing in your hand.',
+            },
+            {
+                id: 'mine_vein',
+                label: 'Work the vein',
+                tip: 'Hard mineral. Needs a pick, and a careful hand.',
+                req: { need: [{ tag: 'pick' }], hint: 'The vein is far too hard to work without a pick.' },
+                deposit: { id: 'crystal_vein', total: 4 },
+                yields: [{ item: 'crystal_ore', qty: 1 }],
+                hazard: { chance: 0.35, damage: 3, injury: 'wound', interrupts: true, text: 'The vein splits the wrong way and a slab comes down. You scramble clear with nothing.', avoid: [{ tag: 'tough' }], safeText: 'You hold the shed scale up against the flying splinters and keep working.' },
+                text: 'You find the grain and the crystal comes out in a clean, blue knuckle.',
+            },
+        ],
+    },
+};
+const GARDEN_DROP = {
+    id: 'garden_drop',
+    name: 'The drop',
+    description: 'The floor stops. Far below, green.',
+    kind: 'site',
+    site: {
+        discovery: 'The floor ends in a cliff. Below, terraces of growing things hang in the dark, lit from within.',
+        actions: [
+            {
+                id: 'descend',
+                label: 'Climb down to the terraces',
+                tip: 'A long climb. A rope will do; a hook is safer.',
+                req: { need: [{ tag: 'climb' }, { not: { tag: 'no_climb' } }], hint: 'It is a long way down. You need a rope, and two good legs.' },
+                hazard: { chance: 0.4, damage: 4, injury: 'fracture', text: 'A knot slips and you fall the last stretch.', avoid: [{ tag: 'grapple' }], safeText: 'The hook bites deep and you lower yourself down it, hand over hand.' },
+                setsStage: { id: 'gardens', to: 1 },
+                once: true,
+                text: 'The terraces open around you, warm and fragrant and quietly alive.',
+            },
+            {
+                id: 'gather_by_hand',
+                label: 'Gather the moss by hand',
+                tip: 'It is beautiful, and fragile.',
+                needsStage: { id: 'gardens', atLeast: 1 },
+                fails: true,
+                hazard: { chance: 0.3, damage: 1, text: 'A puff of spores catches you in the face.', avoid: [{ tag: 'filter' }], safeText: 'The scarf keeps the spores out.' },
+                text: 'The moss wilts in your fingers and goes grey. A fragile thing like this needs a proper jar.',
+            },
+            {
+                id: 'collect_moss',
+                label: 'Collect lumen moss',
+                tip: 'Needs a specimen kit.',
+                needsStage: { id: 'gardens', atLeast: 1 },
+                req: { need: [{ tag: 'specimen' }], hint: 'Fragile living things like this need a specimen kit.' },
+                deposit: { id: 'lumen_moss', total: 3 },
+                yields: [{ item: 'lumen_moss', qty: 1 }],
+                codex: 'gardens_moss',
+                text: 'The tongs lift a cushion of moss into the jar. It goes on glowing.',
+            },
+            {
+                id: 'cut_leaves',
+                label: 'Cut sweetleaf from the vines',
+                tip: 'A medicinal plant. The vines are tough.',
+                needsStage: { id: 'gardens', atLeast: 1 },
+                req: { need: [{ tag: 'cut' }], hint: 'The vines are too tough to tear by hand. You need a blade.' },
+                deposit: { id: 'sweetleaf', total: 3 },
+                yields: [{ item: 'sweet_leaf', qty: 2 }],
+                hazard: { chance: 0.25, damage: 2, text: 'The cut vine whips back across your hand.', avoid: [{ tag: 'filter' }] },
+                text: 'A few cuts and a bundle of pale, sweet-smelling leaves is yours.',
+            },
+            {
+                id: 'reach_platforms',
+                label: 'Reach the high platforms',
+                tip: 'Seeds hang above the terraces, well out of reach.',
+                needsStage: { id: 'gardens', atLeast: 1 },
+                req: { need: [{ tag: 'grapple' }], hint: 'The upper platforms are out of reach of a rope alone. A hook might catch them.' },
+                deposit: { id: 'garden_pods', total: 2 },
+                yields: [{ item: 'spore_pod', qty: 1 }],
+                text: 'The hook finds a root, and you swing across to the platform and take a pod.',
+            },
+        ],
+    },
+};
+const ARCHIVE = {
+    id: 'archive_door',
+    name: 'A tall dark doorway in the water',
+    description: 'Black water, and something square standing up out of it.',
+    kind: 'site',
+    hidden: true,
+    site: {
+        discovery: 'Down the drowned steps, a doorway stands in the black water. Beyond it are rows of shelves.',
+        actions: [
+            {
+                id: 'wade_in',
+                label: 'Wade into the flooded stacks',
+                tip: 'Cold, dark and deep. A rope helps you keep your feet.',
+                req: { any: DARK, hint: 'It is pitch dark in there.' },
+                hazard: { chance: 0.5, damage: 2, text: 'The cold takes the strength from your legs.', avoid: [{ tag: 'climb' }], safeText: 'You tie off the rope to the doorframe and keep your footing.' },
+                setsStage: { id: 'archive', to: 1 },
+                once: true,
+                text: 'Waist-deep, you make out aisles of shelving, and at the far end a vault door.',
+            },
+            {
+                id: 'force_vault',
+                label: 'Force the vault door',
+                tip: 'Rusted shut. Needs leverage.',
+                needsStage: { id: 'archive', atLeast: 1 },
+                req: { need: [{ tag: 'force' }], hint: 'The door is rusted into its frame. It would take leverage.' },
+                setsStage: { id: 'archive', to: 2 },
+                once: true,
+                text: 'With a shriek the door gives. Behind it is a pump housing, and a cold, silent machine.',
+            },
+            {
+                id: 'restart_pump',
+                label: 'Restart the pump',
+                tip: 'Wants a missing gear and a source of power.',
+                needsStage: { id: 'archive', atLeast: 2 },
+                req: { need: [{ tag: 'core' }], consume: [{ item: 'brass_cog', qty: 1 }], hint: 'The pump needs power and a missing gear: a dormant core, and a brass cog.' },
+                setsStage: { id: 'archive', to: 3 },
+                change: 'archive_drained',
+                once: true,
+                text: 'The cog meshes, the core hums, and the pump coughs. Slowly, the black water drains away down the aisles.',
+            },
+            {
+                id: 'read_records',
+                label: 'Search the dry shelves',
+                tip: 'Records, plans, and things that were stored here for a reason.',
+                needsStage: { id: 'archive', atLeast: 3 },
+                req: { any: DARK, hint: 'It is too dark to read.' },
+                deposit: { id: 'archive_shelves', total: 3 },
+                yields: [{ item: 'archive_plans', qty: 1 }],
+                codex: 'archive_records',
+                text: 'A folder of plans, still legible, tied with waxed thread.',
+            },
+        ],
+    },
+};
+const BURIED_BONES = {
+    id: 'gut_bones',
+    name: 'Something pale in the floor',
+    description: 'A curve of stone that is not quite stone.',
+    kind: 'site',
+    hidden: true,
+    site: {
+        discovery: 'Between two slabs, the pale curve of something that was once alive, long enough to have been a rib.',
+        actions: [
+            {
+                id: 'dig_fossil',
+                label: 'Dig out the fossil',
+                tip: 'Buried. Needs something to dig with.',
+                req: { need: [{ tag: 'dig' }], hint: 'It is buried under packed grit. You would need something to dig with.' },
+                deposit: { id: 'gut_fossils', total: 2 },
+                yields: [{ item: 'fossil_plate', qty: 1 }],
+                text: 'You work the grit away until a slab of old stone comes free, with a delicate animal pressed into it.',
+            },
+        ],
+    },
+};
+// ---- ordinary hexes ----------------------------------------------------------------------------------------------
+const clue = (id, q, r, text, when) => ({ id, about: { q, r }, text, when });
+const NEW_HEXES = [
+    hex(-1, -1, 'The Collapsed Rotunda', 'A round chamber under a fall of rock. The ceiling was once a perfect dome.', {
+        location: { id: 'collapsed_rotunda', pois: [OBSERVATORY] },
+        salvage: salv(['scrap_iron', 0.4, 1]),
+        searchLimit: 2,
+        reveals: ['rotunda_dome'],
+    }),
+    hex(2, -1, 'The Vein Chamber', 'The walls are ribbed with blue light, like the inside of a lantern.', { location: { id: 'vein_chamber', pois: [VEINS] } }),
+    hex(1, 1, 'The Hanging Gardens', 'A ledge on the lip of a great shaft, and in the shaft, a garden.', { location: { id: 'hanging_gardens', pois: [GARDEN_DROP] } }),
+    hex(-2, 1, 'The Drowned Steps', 'Stairs leading down into black, still water.', {
+        location: { id: 'drowned_steps', pois: [ARCHIVE] },
+        salvage: salv(['bandage', 0.25, 1], ['scrap_iron', 0.3, 1]),
+        searchLimit: 2,
+        reveals: ['archive_door'],
+    }),
+    hex(-2, 0, 'The Dripping Landing', 'A wet ledge under a ceiling that never stops weeping.', { salvage: salv(['scrap_iron', 0.5, 1], ['salvaged_timber', 0.3, 1]) }),
+    hex(0, -2, 'The Fungus Ledge', 'Pale shelves of fungus climb the wall in tiers.', { salvage: salv(['spore_pod', 0.35, 1]) }),
+    hex(1, -2, 'The Broken Stair', 'A staircase that stops in the middle of the air.', { salvage: salv(['salvaged_timber', 0.5, 1], ['scrap_iron', 0.3, 1]) }),
+    hex(2, 0, 'The Narrow Gut', 'A tunnel so tight your pack scrapes both walls.', {
+        salvage: salv(['scrap_iron', 0.3, 1]),
+        reveals: ['gut_bones'],
+        searchLimit: 2,
+        location: { id: 'narrow_gut', pois: [BURIED_BONES] },
+        clues: [clue('gut_gardens', 1, 1, 'Cool, damp air drifts up from the south-west, and it smells sweet. A great hollow, with growing things.', [NOT_DAZED])],
+    }),
+    hex(0, 2, 'The Low Tunnel', 'You walk it bent double.', { salvage: salv(['salvaged_timber', 0.4, 1], ['bandage', 0.15, 1]) }),
+    hex(-1, 2, 'The Soot Alcove', 'An old hearth, long cold, and the black of a thousand fires on the roof.', { salvage: salv(['scrap_iron', 0.4, 1], ['brass_cog', 0.12, 1]) }),
+    hex(-2, 2, 'The Slick Passage', 'Smooth, wet stone and the sound of water somewhere below.', {
+        salvage: salv(['bandage', 0.2, 1], ['scrap_iron', 0.3, 1]),
+        clues: [clue('passage_archive', -2, 1, 'Water drips steadily just to the north, into something deep and echoing. Something tall and square stands in it.', [{ any: DARK }])],
+    }),
+];
+/** Searching and clues for the hexes that already existed. Merged in by `content/world.ts`. */
+const HEX_ADDONS = {
+    '-1,0': {
+        clues: [clue('shaft_rotunda', -1, -1, 'Chips of white plaster and brass filings lie in the dust, fallen from somewhere to the north.', [{ any: [{ trait: 'keen_eyed' }, { trait: 'tinkerer' }] }, NOT_DAZED])],
+    },
+    '-1,1': { salvage: salv(['scrap_iron', 0.3, 1], ['brass_cog', 0.1, 1]), searchLimit: 2 },
+    '0,1': { salvage: salv(['salvaged_timber', 0.4, 1]), searchLimit: 1 },
+    '1,-1': {
+        salvage: salv(['glimmer_shard', 0.2, 1]),
+        searchLimit: 1,
+        clues: [clue('run_veins', 2, -1, 'The hum in the east wall is louder, and not entirely the note of crystal. Something dense lies that way.', [{ any: [{ trait: 'keen_eyed' }, { tag: 'glow' }] }, NOT_DAZED])],
+    },
+};
+const SITE_CODEX = [
+    { id: 'site_rotunda_dome', category: 'place', title: 'The buried dome', note: 'Under the rubble in the north-west: a dome with a door. I will need a spade, and a light.' },
+    { id: 'site_archive_door', category: 'place', title: 'The drowned archive', note: 'A doorway under black water, and shelves beyond. I could not see how far they went.' },
+    { id: 'site_gut_bones', category: 'place', title: 'Bones in the floor', note: 'Something enormous was buried here. The edges show, nothing more.' },
+    { id: 'observatory_charts', category: 'technology', title: 'The star chart', note: 'Brass leaves etched with a sky nobody has seen from here, and the tunnels marked as if they were stars.' },
+    { id: 'observatory_orrery', category: 'technology', title: 'The orrery', note: 'It woke for a dormant core. It remembers more of this place than I ever will.' },
+    { id: 'gardens_moss', category: 'phenomenon', title: 'Lumen moss', note: 'It keeps glowing in a jar. It does not like being touched; it likes tongs.' },
+    { id: 'archive_records', category: 'technology', title: 'The archive plans', note: 'Plans for things I have never seen built. Somebody wanted this remembered.' },
+];
+
+Object.assign(__exports, { NEW_HEXES, HEX_ADDONS, SITE_CODEX });
 };
 __defs["content/traits"] = function (__exports, __req) {
 // Descriptions say how a trait feels. What it actually does is expressed only through `tags`,
@@ -1984,6 +2553,145 @@ const TRAITS = [
 ];
 
 Object.assign(__exports, { TRAITS });
+};
+__defs["content/validate-survival"] = function (__exports, __req) {
+// Validation for the exploration and survival content: injuries, live enemies, searching and sites.
+const { isAdjacent } = __req("core/hex");
+function validateSurvival(c) {
+    const p = [];
+    const item = (id, where) => {
+        if (!c.items[id])
+            p.push(`${where}: unknown item "${id}"`);
+    };
+    const cond = (x, where) => {
+        if ('trait' in x && !c.traits[x.trait])
+            p.push(`${where}: unknown trait "${x.trait}"`);
+        else if ('condition' in x && !c.conditions[x.condition])
+            p.push(`${where}: unknown condition "${x.condition}"`);
+        else if ('item' in x)
+            item(x.item, where);
+        else if ('not' in x)
+            cond(x.not, where);
+        else if ('any' in x)
+            x.any.forEach((y) => cond(y, where));
+    };
+    for (const [k, d] of Object.entries(c.injuries)) {
+        if (d.id !== k)
+            p.push(`injury "${k}" has mismatched id`);
+        for (const cost of d.refuge.cost)
+            item(cost.item, `injury "${k}"`);
+        if (d.worsensInto && !c.injuries[d.worsensInto])
+            p.push(`injury "${k}" worsens into unknown "${d.worsensInto}"`);
+        if (d.worsensInto && !(d.worsensAfter && d.worsensAfter > 0))
+            p.push(`injury "${k}" worsens without a time`);
+        if (!(d.refuge.ticks > 0))
+            p.push(`injury "${k}" needs a recovery time`);
+        if (d.field && !Object.values(c.items).some((i) => i.tags.includes(d.field.tag)))
+            p.push(`injury "${k}" can be treated in the field but no item has the tag "${d.field.tag}"`);
+    }
+    for (const [k, e] of Object.entries(c.live)) {
+        if (!c.enemies[k])
+            p.push(`live enemy "${k}" has no enemy definition`);
+        if (!(e.hp > 0 && e.damage > 0))
+            p.push(`live enemy "${k}" needs health and damage`);
+        if (e.intents.length === 0)
+            p.push(`live enemy "${k}" has no intents`);
+        for (const i of e.injuries)
+            if (!c.injuries[i.id])
+                p.push(`live enemy "${k}" inflicts unknown injury "${i.id}"`);
+        for (const i of e.intents)
+            if (!e.tell[i.intent])
+                p.push(`live enemy "${k}" has no tell for "${i.intent}"`);
+    }
+    for (const d of Object.values(c.combats))
+        for (const e of d.enemies)
+            if (!c.live[e.enemy])
+                p.push(`combat "${d.id}" has an enemy with no live behaviour: "${e.enemy}"`);
+    const deposits = new Map();
+    const stagesSet = new Set();
+    const stagesNeeded = [];
+    const action = (a, where) => {
+        for (const y of a.yields ?? [])
+            item(y.item, where);
+        for (const x of a.req?.need ?? [])
+            cond(x, where);
+        for (const x of a.req?.any ?? [])
+            cond(x, where);
+        for (const x of a.req?.consume ?? [])
+            item(x.item, where);
+        if (a.req && !a.req.hint)
+            p.push(`${where}: requirement has no hint`);
+        if (a.hazard) {
+            if (a.hazard.injury && !c.injuries[a.hazard.injury])
+                p.push(`${where}: hazard causes unknown injury`);
+            a.hazard.avoid?.forEach((x) => cond(x, where));
+            if (!(a.hazard.chance >= 0 && a.hazard.chance <= 1))
+                p.push(`${where}: hazard chance out of range`);
+        }
+        if (a.codex && !c.codex[a.codex])
+            p.push(`${where}: unknown codex entry "${a.codex}"`);
+        if (a.deposit) {
+            if (!(a.deposit.total > 0))
+                p.push(`${where}: deposit needs a size`);
+            const known = deposits.get(a.deposit.id);
+            if (known !== undefined && known !== a.deposit.total)
+                p.push(`${where}: deposit "${a.deposit.id}" is given two sizes`);
+            deposits.set(a.deposit.id, a.deposit.total);
+        }
+        if (a.setsStage)
+            stagesSet.add(`${a.setsStage.id}:${a.setsStage.to}`);
+        if (a.needsStage)
+            stagesNeeded.push({ id: `${a.needsStage.id}:${a.needsStage.atLeast}`, where });
+        if (!a.text)
+            p.push(`${where}: no text`);
+    };
+    for (const region of c.world.regions) {
+        for (const hex of region.hexes) {
+            const where = `hex "${hex.name}"`;
+            for (const s of hex.salvage ?? []) {
+                item(s.item, where);
+                if (!(s.chance >= 0 && s.chance <= 1) || !(s.qty > 0))
+                    p.push(`${where}: invalid salvage entry for "${s.item}"`);
+            }
+            for (const id of hex.reveals ?? []) {
+                const poi = hex.location?.pois.find((x) => x.id === id);
+                if (!poi)
+                    p.push(`${where}: reveals unknown point of interest "${id}"`);
+                else if (!poi.hidden)
+                    p.push(`${where}: reveals "${id}", which is not hidden`);
+            }
+            for (const cl of hex.clues ?? []) {
+                if (!region.hexes.some((h) => h.coord.q === cl.about.q && h.coord.r === cl.about.r))
+                    p.push(`${where}: clue "${cl.id}" is about a hex that does not exist`);
+                else if (!isAdjacent(hex.coord, cl.about))
+                    p.push(`${where}: clue "${cl.id}" is not about a neighbouring hex`);
+                cl.when?.forEach((x) => cond(x, `${where} clue "${cl.id}"`));
+            }
+            for (const poi of hex.location?.pois ?? []) {
+                if (poi.kind === 'site') {
+                    if (!poi.site || poi.site.actions.length === 0)
+                        p.push(`site "${poi.id}" has no actions`);
+                    const ids = new Set();
+                    for (const a of poi.site?.actions ?? []) {
+                        if (ids.has(a.id))
+                            p.push(`site "${poi.id}" repeats action "${a.id}"`);
+                        ids.add(a.id);
+                        action(a, `site "${poi.id}" action "${a.id}"`);
+                    }
+                }
+            }
+        }
+    }
+    for (const n of stagesNeeded) {
+        const [id, at] = n.id.split(':');
+        const reachable = [...stagesSet].some((s) => s.startsWith(`${id}:`) && Number(s.split(':')[1]) >= Number(at));
+        if (!reachable)
+            p.push(`${n.where}: needs stage "${id}" ${at}, which nothing sets`);
+    }
+    return p;
+}
+
+Object.assign(__exports, { validateSurvival });
 };
 __defs["content/validate"] = function (__exports, __req) {
 const { EQUIP_SLOTS } = __req("systems/inventory/types");
@@ -2346,9 +3054,10 @@ function validateCombat(c, p) {
 Object.assign(__exports, { validateContent });
 };
 __defs["content/world"] = function (__exports, __req) {
+const { HEX_ADDONS, NEW_HEXES } = __req("content/sites");
 const REGION_HOME = 'lantern_galleries';
 const REGION_WARM = 'warm_reaches';
-const WORLD = {
+const BASE_WORLD = {
     start: { region: REGION_HOME, hex: { q: 0, r: 0 } },
     regions: [
         {
@@ -2521,6 +3230,11 @@ const WORLD = {
         },
     ],
 };
+/** The hand-written map, with searching and clues merged into its older hexes and the new hexes added to the Galleries. */
+const WORLD = {
+    ...BASE_WORLD,
+    regions: BASE_WORLD.regions.map((r) => r.id !== REGION_HOME ? r : { ...r, hexes: [...r.hexes.map((h) => ({ ...h, ...(HEX_ADDONS[`${h.coord.q},${h.coord.r}`] ?? {}) })), ...NEW_HEXES] }),
+};
 
 Object.assign(__exports, { REGION_HOME, REGION_WARM, WORLD });
 };
@@ -2630,6 +3344,253 @@ function clockOf(now, c) {
 
 Object.assign(__exports, { isNight, nextNightfall, clockOf });
 };
+__defs["state/expedition"] = function (__exports, __req) {
+// Being out in the world: searching, working a site, treating wounds, and dying of them.
+const { createRng, chance } = __req("core/rng");
+const { clone } = __req("core/clone");
+const { addEntry } = __req("systems/codex/codex");
+const { addInjury, damage, fieldTreat, refugeTreat, stepInjuries } = __req("systems/health/health");
+const { assess, hazardAvoided } = __req("systems/interact/interact");
+const Inv = __req("systems/inventory/inventory");
+const Refuge = __req("systems/refuge/refuge");
+const World = __req("systems/world/world");
+const { allHold } = __req("systems/scene/conditions");
+const { giveItem } = __req("systems/scene/effects");
+const { atRefuge, currentHex, hostileCleared } = __req("state/game");
+const fail = (state, error) => ({ ok: false, state, error });
+const busy = (s) => !!s.dead || !!s.encounter || !!s.engagement || !!s.fight;
+const ctxOf = (state, content) => ({ state, content, vars: {} });
+const hexKey = (s) => World.hexRef(s.world.position.region, s.world.position.hex);
+/** Death: everything carried is left where the character fell. */
+function die(next, nowMs) {
+    const items = [...next.character.inventory, ...Inv.equipped(next.character)].map((i) => clone(i));
+    next.character.inventory = [];
+    next.character.equipment = {};
+    const { region, hex } = next.world.position;
+    next.world.caches.push({ id: `cache:${nowMs}:${next.character.id}`, region, hex: { ...hex }, from: next.character.name, items });
+    next.dead = { region, hex: { ...hex }, at: nowMs };
+}
+/** Time passes out here. Untreated injuries do their work. Returns the lines to tell, and dies if it must. */
+function elapse(next, content, nowMs) {
+    const r = stepInjuries(next.character, content.injuries);
+    if (r.died || next.character.health.current <= 0) {
+        die(next, nowMs);
+        return [...r.notes, 'Everything you carried was left where you fell.'];
+    }
+    return r.notes;
+}
+const note = (next, lines) => {
+    next.note = lines.filter(Boolean).join(' ');
+};
+// ---- the hex you are standing in ------------------------------------------------------------------------
+/** A hostile site that has not been dealt with. */
+function threatHere(state, content, nowMs) {
+    const loc = World.locationAt(content.world, state.world.position.region, state.world.position.hex);
+    return loc?.pois.find((p) => p.kind === 'hostile' && !hostileCleared(state, p, nowMs)) ?? null;
+}
+function searchesLeft(state, content) {
+    const hex = currentHex(state, content);
+    if (!hex?.salvage && !hex?.reveals)
+        return 0;
+    return Math.max(0, (hex.searchLimit ?? 2) - (state.world.searched[hexKey(state)] ?? 0));
+}
+function searchHere(state, content, nowMs, inject) {
+    if (state.dead)
+        return fail(state, 'Your story ends here.');
+    if (busy(state))
+        return fail(state, 'Not now.');
+    const hex = currentHex(state, content);
+    if (!hex)
+        return fail(state, 'There is nothing here.');
+    if (threatHere(state, content, nowMs))
+        return fail(state, 'You cannot search while something is watching you. Deal with it, or leave.');
+    if (searchesLeft(state, content) <= 0)
+        return fail(state, 'You have been over every inch of this place.');
+    const next = clone(state);
+    const key = hexKey(next);
+    const n = (next.world.searched[key] ?? 0) + 1;
+    next.world.searched[key] = n;
+    const rng = inject ?? createRng(next.rngState);
+    const w = { state: next, content, enc: null };
+    const found = [];
+    const left = [];
+    for (const s of hex.salvage ?? []) {
+        if (!chance(rng, s.chance))
+            continue;
+        if (giveItem(w, s.item, s.qty))
+            found.push(`${s.qty > 1 ? `${s.qty} ` : 'a '}${content.items[s.item]?.name.toLowerCase() ?? s.item}`);
+        else
+            left.push(content.items[s.item]?.name.toLowerCase() ?? s.item);
+    }
+    next.rngState = rng.getState();
+    const lines = [found.length ? `You turn up ${found.join(' and ')}.` : 'You turn up nothing but dust and old marks.'];
+    if (left.length)
+        lines.push(`Your pack is full, so the ${left.join(' and ')} stayed behind.`);
+    const reveal = hex.reveals?.[n - 1];
+    if (reveal) {
+        const hit = World.findPoi(content.world, reveal);
+        if (hit) {
+            World.markPoi(next.world, reveal, { found: true });
+            lines.push(hit.poi.site?.discovery ?? hit.poi.description);
+            const id = `site_${reveal}`;
+            if (content.codex[id])
+                addEntry(next.codex, content.codex, id);
+        }
+    }
+    lines.push(...elapse(next, content, nowMs));
+    note(next, lines);
+    return { ok: true, state: next };
+}
+/** Signs of what lies next door, for those who can read them. Vague on purpose. */
+function cluesHere(state, content) {
+    const hex = currentHex(state, content);
+    return (hex?.clues ?? []).filter((c) => allHold(c.when, ctxOf(state, content)));
+}
+// ---- working a site ---------------------------------------------------------------------------------------
+const doneKey = (poiId, actionId) => `done:${poiId}:${actionId}`;
+const depositLeft = (state, a) => (a.deposit ? state.world.deposits[a.deposit.id] ?? a.deposit.total : null);
+function siteActions(state, content, poi) {
+    const ctx = ctxOf(state, content);
+    return (poi.site?.actions ?? []).map((action) => {
+        let status = 'ready';
+        let hint = '';
+        if (action.once && World.hasChange(state.world, doneKey(poi.id, action.id)))
+            status = 'done';
+        else if (action.deposit && (depositLeft(state, action) ?? 0) <= 0)
+            status = 'exhausted';
+        else if (action.needsStage && (state.world.stages[action.needsStage.id] ?? 0) < action.needsStage.atLeast) {
+            status = 'staged';
+            hint = 'Something else has to happen first.';
+        }
+        else {
+            const a = assess(action.req, ctx, state.character);
+            if (!a.met) {
+                status = 'locked';
+                hint = a.hint;
+            }
+        }
+        return { action, status, hint };
+    });
+}
+function useSiteAction(state, poiId, actionId, content, nowMs, inject) {
+    if (state.dead)
+        return fail(state, 'Your story ends here.');
+    if (busy(state))
+        return fail(state, 'Not now.');
+    const hit = World.findPoi(content.world, poiId);
+    const here = World.locationAt(content.world, state.world.position.region, state.world.position.hex);
+    if (!hit || hit.poi.kind !== 'site' || !here?.pois.some((p) => p.id === poiId) || (hit.poi.hidden && !World.poiProgress(state.world, poiId).found))
+        return fail(state, 'There is nothing like that here.');
+    if (threatHere(state, content, nowMs))
+        return fail(state, 'You cannot work while something is watching you.');
+    const view = siteActions(state, content, hit.poi).find((v) => v.action.id === actionId);
+    if (!view)
+        return fail(state, 'There is no way to do that.');
+    if (view.status === 'done')
+        return fail(state, 'That is already done.');
+    if (view.status === 'exhausted')
+        return fail(state, 'There is nothing left to take.');
+    if (view.status === 'staged')
+        return fail(state, view.hint);
+    if (view.status === 'locked')
+        return fail(state, view.hint);
+    const a = view.action;
+    const next = clone(state);
+    const w = { state: next, content, enc: null };
+    // Room first: a find you cannot carry is not taken, and nothing is used up.
+    const free = content.carrySlots - Inv.slotsUsed(next.character);
+    const need = (a.yields ?? []).filter((y) => !Inv.canCarry(next.character, y.item, content.carrySlots)).length;
+    if (!a.fails && need > free)
+        return fail(state, 'Your pack is full. Leave something behind, or at the Refuge, and come back for this.');
+    const rng = inject ?? createRng(next.rngState);
+    const lines = [];
+    let broken = false;
+    const ctx = ctxOf(next, content);
+    if (a.hazard) {
+        if (hazardAvoided(a.hazard, ctx)) {
+            if (a.hazard.safeText)
+                lines.push(a.hazard.safeText);
+        }
+        else if (chance(rng, a.hazard.chance)) {
+            lines.push(a.hazard.text);
+            damage(next.character, a.hazard.damage);
+            if (a.hazard.injury && addInjury(next.character, content.injuries, a.hazard.injury) === 'added')
+                lines.push(`${content.injuries[a.hazard.injury]?.name ?? 'An injury'}.`);
+            if (a.hazard.interrupts)
+                broken = true;
+        }
+    }
+    next.rngState = rng.getState();
+    for (const c of a.req?.consume ?? [])
+        Inv.take(next.character, c.item, c.qty);
+    if (!broken && !a.fails) {
+        if (a.deposit)
+            next.world.deposits[a.deposit.id] = (depositLeft(next, a) ?? 0) - 1;
+        for (const y of a.yields ?? [])
+            giveItem(w, y.item, y.qty);
+        if (a.setsStage)
+            next.world.stages[a.setsStage.id] = Math.max(next.world.stages[a.setsStage.id] ?? 0, a.setsStage.to);
+        if (a.change)
+            World.recordChange(next.world, a.change);
+        if (a.once)
+            World.recordChange(next.world, doneKey(poiId, a.id));
+        if (a.codex)
+            addEntry(next.codex, content.codex, a.codex);
+        if (a.reveals)
+            World.revealRegionMap(next.world, content.world);
+        lines.unshift(a.text);
+    }
+    else if (broken)
+        lines.push('You have to break off.');
+    else
+        lines.unshift(a.text);
+    if (next.character.health.current <= 0) {
+        die(next, nowMs);
+        lines.push('Everything you carried was left where you fell.');
+    }
+    else
+        lines.push(...elapse(next, content, nowMs));
+    note(next, lines);
+    return { ok: true, state: next };
+}
+// ---- treatment ----------------------------------------------------------------------------------------------------
+/** Stop an injury getting worse with what is in the pack. Takes no time. */
+function fieldTreatInjury(state, injuryId, content) {
+    if (state.dead)
+        return fail(state, 'Your story ends here.');
+    const next = clone(state);
+    const r = fieldTreat(next.character, content.injuries, content.items, injuryId);
+    if (!r.ok)
+        return fail(state, r.error);
+    next.note = r.text;
+    return { ok: true, state: next };
+}
+/** Proper care at the Refuge: supplies from the shared stores, then time. An infirmary halves the time. */
+function refugeTreatInjury(state, injuryId, content) {
+    if (state.dead)
+        return fail(state, 'Your story ends here.');
+    if (!atRefuge(state, content))
+        return fail(state, 'You have to be at the Refuge for that.');
+    if (busy(state))
+        return fail(state, 'Not now.');
+    const next = clone(state);
+    const faster = Refuge.hasFacility(next.refuge, content.refuge, 'infirmary');
+    const r = refugeTreat(next.character, next.refuge.storage, content.injuries, injuryId, (cost) => {
+        for (const c of cost)
+            if ((next.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) < c.qty)
+                return false;
+        for (const c of cost)
+            Inv.removeFrom(next.refuge.storage, c.item, c.qty);
+        return true;
+    }, faster);
+    if (!r.ok)
+        return fail(state, r.error);
+    next.note = r.text;
+    return { ok: true, state: next };
+}
+
+Object.assign(__exports, { die, threatHere, searchesLeft, searchHere, cluesHere, depositLeft, siteActions, useSiteAction, fieldTreatInjury, refugeTreatInjury });
+};
 __defs["state/game"] = function (__exports, __req) {
 // Run-level operations: starting an expedition, moving, visiting points of interest,
 // and joining the systems together (scene, world, refuge, combat, equipment).
@@ -2642,6 +3603,7 @@ const { addCondition } = __req("systems/character/character");
 const { addEntry } = __req("systems/codex/codex");
 const Inv = __req("systems/inventory/inventory");
 const Refuge = __req("systems/refuge/refuge");
+const { recover } = __req("systems/health/health");
 const Research = __req("systems/research/research");
 const Fight = __req("systems/combat/encounter");
 const { assess } = __req("systems/combat/resolve");
@@ -2652,7 +3614,7 @@ const SAVE_VERSION = CURRENT_VERSION;
 const fail = (state, error) => ({ ok: false, state, error });
 const DEAD = 'Your story ends here.';
 /** Dead, mid-scene, or committed to a fight: nothing else can be done meanwhile. */
-const busy = (s) => !!s.dead || !!s.encounter || !!s.engagement;
+const busy = (s) => !!s.dead || !!s.encounter || !!s.engagement || !!s.fight;
 /** `codex` carries discoveries over from earlier expeditions. */
 function newGame(seed, startingTrait, content, codex = []) {
     if (!content.startingTraits.includes(startingTrait))
@@ -2666,6 +3628,7 @@ function newGame(seed, startingTrait, content, codex = []) {
         engagement: null,
         encounters: {},
         pendingReport: null,
+        fight: null,
         dead: null,
         encounter: null,
         flags: {},
@@ -2877,6 +3840,8 @@ function syncRefuge(state, nowMs, content) {
         return { ok: true, state };
     const next = clone(state);
     Refuge.advance(next.refuge, content, ticks);
+    if (atRefuge(next, content) && !next.dead)
+        recover(next.character, content.injuries, ticks);
     next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
     return { ok: true, state: next };
 }
@@ -2884,6 +3849,8 @@ function syncRefuge(state, nowMs, content) {
 function advanceRefuge(state, ticks, content) {
     const next = clone(state);
     Refuge.advance(next.refuge, content, ticks);
+    if (atRefuge(next, content) && !next.dead)
+        recover(next.character, content.injuries, ticks);
     return { ok: true, state: next };
 }
 // ---- asynchronous combat -------------------------------------------------------------------------------
@@ -3065,13 +4032,180 @@ function lootCache(state, cacheId, content) {
     return { ok: true, state: next };
 }
 
-Object.assign(__exports, { SAVE_VERSION, newGame, position, currentHex, currentRegion, encounterAvailable, hostileCleared, poiDone, poiList, atRefuge, visitPoi, sceneAvailable, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, startEncounter, prepareEncounter, setStance, callForHelp, initiateEncounter, withdrawFromEncounter, dangerOf, settleEncounters, dismissReport, cachesHere, lootCache });
+Object.assign(__exports, { SAVE_VERSION, fail, DEAD, newGame, position, currentHex, currentRegion, encounterAvailable, hostileCleared, poiDone, poiList, atRefuge, visitPoi, sceneAvailable, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, startEncounter, prepareEncounter, setStance, callForHelp, initiateEncounter, withdrawFromEncounter, dangerOf, settleEncounters, applyOutcome, dismissReport, cachesHere, lootCache });
+};
+__defs["state/live"] = function (__exports, __req) {
+// Playing a fight. A live fight settles the same encounter record the asynchronous system created,
+// so persistence, the aftermath screen and death all go through one path.
+const { chance, createRng } = __req("core/rng");
+const { clone } = __req("core/clone");
+const { characterTags } = __req("systems/character/character");
+const { canDo, playRound, startFight } = __req("systems/battle/battle");
+const { damage } = __req("systems/health/health");
+const World = __req("systems/world/world");
+const { applyOutcome, DEAD, fail, settleEncounters, syncRefuge } = __req("state/game");
+/** A fight left alone this long is settled for the player: they break away and are hurt doing it. */
+const ABANDON_MS = 3 * 60 * 60 * 1000;
+const FAR_FUTURE = Number.MAX_SAFE_INTEGER;
+const HOUR = 60 * 60 * 1000;
+const record = (s) => (s.engagement ? s.encounters[s.engagement] ?? null : null);
+function enemyOf(f, content) {
+    return { id: f.enemyId, def: content.enemies[f.enemyId], live: content.live[f.enemyId] };
+}
+function defsFor(state, f, content) {
+    const e = enemyOf(f, content);
+    return { enemy: e.live, enemyName: e.def.name, rules: content.battle, character: content };
+}
+/** Whether this action can be taken now, and if not, why. For the screen. */
+function whyNot(state, action, content) {
+    const f = state.fight;
+    if (!f)
+        return 'You are not in a fight.';
+    return canDo(f, state.character, action, defsFor(state, f, content), content.enemies[f.enemyId].escapable ?? content.enemies[f.enemyId].tier < 2);
+}
+/** Step out of preparation and into the fight itself. */
+function startLiveFight(state, nowMs, content, inject) {
+    if (state.dead)
+        return fail(state, DEAD);
+    if (state.fight)
+        return fail(state, 'You are already fighting.');
+    const settled = settleEncounters(state, nowMs, content);
+    const base = settled.state;
+    const rec = record(base);
+    if (!rec || rec.status !== 'preparing')
+        return fail(state, 'There is nothing to fight.');
+    const hit = World.findPoi(content.world, rec.site.poiId);
+    const combat = hit?.poi.combatId ? content.combats[hit.poi.combatId] : undefined;
+    const enemyId = combat?.enemies[0]?.enemy;
+    if (!enemyId || !content.live[enemyId])
+        return fail(state, 'Nothing can be done about that.');
+    const next = clone(base);
+    const me = rec.participants.find((p) => p.id === next.character.id);
+    const ability = me?.readied.ability ? content.combat.abilities[me.readied.ability] : undefined;
+    const rng = inject ?? createRng(next.rngState);
+    next.fight = startFight({ encounterId: rec.id, poiId: rec.site.poiId, enemyId, site: { region: rec.site.region, hex: { ...rec.site.hex } }, from: { region: rec.site.region, hex: { ...rec.site.hex } }, opener: Math.min(3, ability?.edge.strike ?? 0), now: nowMs }, content.live[enemyId], rng);
+    next.rngState = rng.getState();
+    // While it is being played, the deadline cannot take it out of the player's hands.
+    next.encounters[rec.id].resolveAt = FAR_FUTURE;
+    next.note = '';
+    return { ok: true, state: next };
+}
+function fightAction(state, action, nowMs, content, inject) {
+    if (state.dead)
+        return fail(state, DEAD);
+    const f0 = state.fight;
+    if (!f0)
+        return fail(state, 'You are not in a fight.');
+    const next = clone(state);
+    const f = next.fight;
+    const e = enemyOf(f, content);
+    const rng = inject ?? createRng(next.rngState);
+    const report = playRound(f, next.character, action, defsFor(next, f, content), e.def.escapable ?? e.def.tier < 2, rng);
+    if (!report.ok)
+        return fail(state, report.error ?? 'You cannot do that.');
+    if (report.result) {
+        const loot = report.result === 'won' ? e.def.loot.filter((l) => chance(rng, l.chance)).map((l) => ({ item: l.item, qty: l.qty })) : [];
+        next.rngState = rng.getState();
+        finish(next, report.result, report.lines, loot, nowMs, content);
+    }
+    else
+        next.rngState = rng.getState();
+    return { ok: true, state: next };
+}
+/** Where a character who got away ends up: the nearest place they have already been, toward the start. */
+function safeHex(state, content, site) {
+    const region = World.regionOf(content.world, site.region);
+    const entry = region?.entry ?? site.hex;
+    const dist = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.q + a.r - b.q - b.r) + Math.abs(a.r - b.r)) / 2;
+    const options = (region?.hexes ?? [])
+        .map((h) => h.coord)
+        .filter((c) => dist(c, site.hex) === 1 && state.world.hexes[World.hexRef(site.region, c)] === 'visited')
+        .sort((a, b) => dist(a, entry) - dist(b, entry));
+    return options[0] ?? entry;
+}
+function finish(next, result, lines, loot, nowMs, content) {
+    const f = next.fight;
+    const rec = next.encounters[f.encounterId ?? ''];
+    const enemy = content.enemies[f.enemyId];
+    const combat = content.combats[rec.defId];
+    const hp = next.character.health;
+    const me = next.character.id;
+    const respawn = combat?.respawnMs;
+    const clearedFor = (ms) => [{ change: `cleared:${f.poiId}`, ...(ms ? { until: nowMs + ms } : {}) }];
+    let band;
+    let world = [];
+    const story = [...lines];
+    switch (result) {
+        case 'won':
+            band = hp.current < hp.max * 0.4 ? 'costly_victory' : 'victory';
+            world = clearedFor(respawn);
+            break;
+        case 'enemy_fled':
+            band = 'stalemate';
+            world = clearedFor(respawn ? Math.round(respawn / 2) : 6 * HOUR);
+            break;
+        case 'lured':
+            band = 'stalemate';
+            world = clearedFor(respawn ? Math.round(respawn / 2) : 6 * HOUR);
+            break;
+        case 'fled':
+            band = 'retreat';
+            break;
+        default:
+            band = 'disaster';
+    }
+    const fate = result === 'lost' ? 'dead' : hp.current < hp.max * 0.35 ? 'badly_hurt' : hp.current < hp.max ? 'hurt' : 'unharmed';
+    rec.status = 'resolved';
+    rec.outcome = {
+        band,
+        resolvedAt: nowMs,
+        atNight: false,
+        story,
+        results: { [me]: { fate, injuries: [], loot: result === 'won' ? loot : [], consumed: [], discoveries: result === 'won' && enemy.codex ? [enemy.codex] : [] } },
+        world,
+        appliedTo: [],
+    };
+    next.fight = null;
+    applyOutcome(next, rec, content);
+    if (result === 'fled')
+        next.world.position = { region: f.site.region, hex: safeHex(next, content, f.site) };
+}
+/**
+ * A fight nobody finished. After a few real hours it ends for them: they break away, and are hurt doing so.
+ * Never fatal: a character cannot die of being away.
+ */
+function settleLiveFight(state, nowMs, content) {
+    const f = state.fight;
+    if (!f || nowMs - f.startedAt < ABANDON_MS)
+        return { ok: true, state };
+    const next = clone(state);
+    const e = enemyOf(next.fight, content);
+    const hurt = Math.min(e.live.damage, Math.max(0, next.character.health.current - 1));
+    damage(next.character, hurt);
+    finish(next, 'fled', [`You were gone too long. The ${e.def.name.toLowerCase()} found you, and you only just got away.`], [], nowMs, content);
+    return { ok: true, state: next };
+}
+/** What the player can say about a fight, for the screen: tags for deciding which options make sense. */
+const fighterTags = (state, content) => characterTags(state.character, content);
+/**
+ * Everything that comes due while the game was closed or in the background: the Refuge clock (and recovery),
+ * encounters whose deadline passed, and fights nobody finished. Pure; `nowMs` is injected.
+ */
+function catchUp(state, nowMs, content) {
+    const refuge = syncRefuge(state, nowMs, content);
+    const settled = settleEncounters(refuge.ok ? refuge.state : state, nowMs, content);
+    const base = settled.ok ? settled.state : refuge.ok ? refuge.state : state;
+    const done = settleLiveFight(base, nowMs, content);
+    return done.ok ? done.state : base;
+}
+
+Object.assign(__exports, { ABANDON_MS, enemyOf, whyNot, startLiveFight, fightAction, settleLiveFight, fighterTags, catchUp });
 };
 __defs["state/migrations"] = function (__exports, __req) {
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-const CURRENT_VERSION = 4;
+const CURRENT_VERSION = 5;
 const SAVE_FORMAT = 'underdeep-save';
 // ---- frozen facts about the v2 prototype -------------------------------------------------------
 const V2_REGION = 'lantern_galleries';
@@ -3142,7 +4276,15 @@ const migrate3to4 = (s) => {
         world: { ...s.world, caches: s.world?.caches ?? [] },
     };
 };
-const MIGRATIONS = { 2: migrate2to3, 3: migrate3to4 };
+/** v5: persistent health and injuries, finite deposits, searched hexes, multi-stage locations, a live fight slot. */
+const migrate4to5 = (s) => ({
+    ...s,
+    version: 5,
+    fight: null,
+    character: { ...s.character, health: s.character?.health ?? { current: 20, max: 20 }, injuries: s.character?.injuries ?? [] },
+    world: { ...s.world, deposits: s.world?.deposits ?? {}, searched: s.world?.searched ?? {}, stages: s.world?.stages ?? {} },
+});
+const MIGRATIONS = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5 };
 class MigrationError extends Error {
 }
 /** Runs every migration from `version` up to the current one. */
@@ -3161,7 +4303,7 @@ function migrateState(version, state) {
     return s;
 }
 
-Object.assign(__exports, { CURRENT_VERSION, SAVE_FORMAT, LEGACY_CODEX_IDS, migrate2to3, migrate3to4, MIGRATIONS, MigrationError, migrateState });
+Object.assign(__exports, { CURRENT_VERSION, SAVE_FORMAT, LEGACY_CODEX_IDS, migrate2to3, migrate3to4, migrate4to5, MIGRATIONS, MigrationError, migrateState });
 };
 __defs["state/persistence"] = function (__exports, __req) {
 const { CURRENT_VERSION, LEGACY_CODEX_IDS, MigrationError, SAVE_FORMAT, migrateState } = __req("state/migrations");
@@ -3189,7 +4331,7 @@ function normalizeCodex(ids, content) {
     return out;
 }
 function loadGame(json, content) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     let parsed;
     try {
         parsed = JSON.parse(json);
@@ -3226,11 +4368,17 @@ function loadGame(json, content) {
     state.dead ?? (state.dead = null);
     state.pendingReport ?? (state.pendingReport = null);
     (_a = state.world).caches ?? (_a.caches = []);
+    (_b = state.world).deposits ?? (_b.deposits = {});
+    (_c = state.world).searched ?? (_c.searched = {});
+    (_d = state.world).stages ?? (_d.stages = {});
     state.encounter ?? (state.encounter = null);
+    state.fight ?? (state.fight = null);
     state.note ?? (state.note = '');
     // Content that no longer exists is dropped, not fatal.
     const c = state.character;
     c.conditions ?? (c.conditions = []);
+    c.health ?? (c.health = { current: 20, max: 20 });
+    c.injuries ?? (c.injuries = []);
     c.inventory ?? (c.inventory = []);
     c.equipment ?? (c.equipment = {});
     c.traits = c.traits.filter((t) => content.traits[t.id] || (report.dropped.push(`trait ${t.id}`), false));
@@ -3251,10 +4399,10 @@ function loadGame(json, content) {
             report.dropped.push(`codex ${id}`);
     state.codex = codex;
     // World: put the character somewhere real.
-    (_b = state.world).regions ?? (_b.regions = {});
-    (_c = state.world).hexes ?? (_c.hexes = {});
-    (_d = state.world).pois ?? (_d.pois = {});
-    (_e = state.world).changes ?? (_e.changes = {});
+    (_e = state.world).regions ?? (_e.regions = {});
+    (_f = state.world).hexes ?? (_f.hexes = {});
+    (_g = state.world).pois ?? (_g.pois = {});
+    (_h = state.world).changes ?? (_h.changes = {});
     const pos = state.world.position;
     if (!pos || !hexAt(content.world, pos.region, pos.hex)) {
         const fresh = createWorldState(content.world);
@@ -3262,7 +4410,7 @@ function loadGame(json, content) {
         report.repaired.push('position');
     }
     if (isObj(state.refuge))
-        (_f = state.refuge).lastSyncAt ?? (_f.lastSyncAt = null); // added after v3 shipped: older v3 saves lack it
+        (_j = state.refuge).lastSyncAt ?? (_j.lastSyncAt = null); // added after v3 shipped: older v3 saves lack it
     if (!isObj(state.refuge)) {
         state.refuge = createRefuge(content.refuge);
         report.repaired.push('refuge');
@@ -3294,12 +4442,286 @@ __defs["state/types"] = function (__exports, __req) {
 
 Object.assign(__exports, {  });
 };
+__defs["systems/battle/battle"] = function (__exports, __req) {
+// The live fight engine. Pure: the character and fight are changed in place (callers clone first),
+// and all variance comes from the injected rng.
+const { chance } = __req("core/rng");
+const { characterTags } = __req("systems/character/character");
+const { addInjury, damage, fieldTreat, isDown, stepInjuries } = __req("systems/health/health");
+const { countOf, take } = __req("systems/inventory/inventory");
+/** The things the rules know how to use in a fight. */
+const FIGHT_ITEMS = ['flare', 'bell', 'bandage'];
+const pick = (rng, items) => {
+    const total = items.reduce((n, i) => n + i.weight, 0);
+    let roll = rng.next() * total;
+    for (const i of items) {
+        roll -= i.weight;
+        if (roll < 0)
+            return i.item;
+    }
+    return items[items.length - 1].item;
+};
+/** The enemy's condition, in words. */
+function conditionWords(f) {
+    const r = f.hp / f.maxHp;
+    if (r > 0.75)
+        return 'unhurt';
+    if (r > 0.5)
+        return 'hurt';
+    if (r > 0.25)
+        return 'badly hurt';
+    return 'barely standing';
+}
+function startFight(args, enemy, rng) {
+    const f = {
+        encounterId: args.encounterId,
+        poiId: args.poiId,
+        enemyId: args.enemyId,
+        site: args.site,
+        from: args.from,
+        hp: enemy.hp,
+        maxHp: enemy.hp,
+        startedAt: args.now,
+        round: 1,
+        distance: 'far',
+        intent: 'stalk',
+        dazzled: 0,
+        stunned: 0,
+        opener: args.opener ?? 0,
+        log: [],
+    };
+    f.intent = chooseIntent(f, enemy, rng);
+    return f;
+}
+function chooseIntent(f, enemy, rng) {
+    if (enemy.fleeAt !== undefined && f.hp / f.maxHp <= enemy.fleeAt)
+        return 'retreat';
+    const wounded = f.hp / f.maxHp <= 0.5;
+    const options = enemy.intents.filter((i) => !i.when || (i.when === 'wounded') === wounded);
+    return pick(rng, (options.length ? options : enemy.intents).map((i) => ({ item: i.intent, weight: i.weight })));
+}
+/** What would happen if you did this: used by the screen to grey out choices. */
+function canDo(f, c, action, defs, escapable) {
+    switch (action.kind) {
+        case 'attack':
+            return f.distance === 'far' ? 'It is out of reach. Close in first.' : null;
+        case 'item': {
+            if (countOf(c, action.item) < 1)
+                return 'You are not carrying that.';
+            if (!FIGHT_ITEMS.includes(action.item))
+                return 'That would not help here.';
+            if (action.item === 'bandage' && !c.injuries.some((i) => !i.stabilized && i.recovering === null && defs.character.injuries[i.id]?.field))
+                return 'You have nothing to bind up.';
+            return null;
+        }
+        case 'escape':
+            return !escapable && f.stunned === 0 && f.dazzled === 0 ? 'It will not let you go while it is on its feet.' : null;
+        default:
+            return null;
+    }
+}
+/** Plays one round. The player acts, then the enemy does what it was about to do. */
+function playRound(f, c, action, defs, escapable, rng) {
+    const { enemy, rules, enemyName } = defs;
+    const why = canDo(f, c, action, defs, escapable);
+    if (why)
+        return { ok: false, error: why, result: null, lines: [] };
+    const tags = characterTags(c, defs.character);
+    const lines = [];
+    let result = null;
+    let braced = false;
+    let moved = false;
+    let enemyActs = true;
+    switch (action.kind) {
+        case 'attack': {
+            let dmg = rules.baseDamage;
+            for (const [tag, extra] of Object.entries(rules.tagDamage))
+                if (tags.has(tag))
+                    dmg += extra;
+            if (f.stunned > 0 || f.dazzled > 0)
+                dmg += rules.openingBonus;
+            if (f.opener > 0) {
+                dmg += f.opener;
+                f.opener = 0;
+            }
+            if (f.intent === 'guard')
+                dmg = Math.ceil(dmg / 2);
+            f.hp = Math.max(0, f.hp - dmg);
+            lines.push(f.intent === 'guard' ? `You strike, but it has its guard up.` : `You hit the ${enemyName.toLowerCase()}.`);
+            break;
+        }
+        case 'defend':
+            braced = true;
+            lines.push('You set your feet and brace.');
+            break;
+        case 'reposition':
+            moved = true;
+            f.distance = f.distance === 'far' ? 'close' : 'far';
+            lines.push(f.distance === 'close' ? 'You close the distance.' : 'You back away, eyes on it.');
+            break;
+        case 'item': {
+            if (action.item === 'flare') {
+                take(c, 'flare', 1);
+                if (enemy.reacts.light) {
+                    f.dazzled = rules.dazzleRounds;
+                    lines.push(`The flare tears the dark open. The ${enemyName.toLowerCase()} recoils, blinded.`);
+                }
+                else
+                    lines.push('The flare burns bright and does nothing to it.');
+            }
+            else if (action.item === 'bell') {
+                take(c, 'bell', 1);
+                if (enemy.reacts.noise) {
+                    lines.push(`You fling the bell far into the dark. The ${enemyName.toLowerCase()} turns toward the sound and is gone.`);
+                    result = 'lured';
+                    enemyActs = false;
+                }
+                else
+                    lines.push('The bell rings out. It does not even look.');
+            }
+            else if (action.item === 'bandage') {
+                const target = c.injuries.find((i) => !i.stabilized && i.recovering === null && defs.character.injuries[i.id]?.field);
+                const r = target ? fieldTreat(c, defs.character.injuries, defs.character.items, target.id) : null;
+                lines.push(r && r.ok ? r.text : 'You fumble with it.');
+            }
+            else {
+                take(c, action.item, 1);
+                lines.push(`You use the ${defs.character.items[action.item]?.name.toLowerCase() ?? 'thing'}.`);
+            }
+            break;
+        }
+        case 'escape': {
+            const e = rules.escape;
+            let p = e.base;
+            if (f.distance === 'far')
+                p += e.far;
+            if (f.stunned > 0 || f.dazzled > 0)
+                p += e.stunned;
+            if (tags.has('hobbled'))
+                p -= e.hobbled;
+            if (f.intent === 'charge' || f.intent === 'lunge' || f.intent === 'frenzy')
+                p -= e.committed;
+            p = Math.min(e.max, Math.max(e.min, p));
+            if (chance(rng, p)) {
+                lines.push('You break away and run.');
+                result = 'fled';
+                enemyActs = false;
+            }
+            else
+                lines.push('You try to break away and it cuts you off.');
+            break;
+        }
+    }
+    if (!result && f.hp <= 0) {
+        lines.push(`The ${enemyName.toLowerCase()} goes down and does not get up.`);
+        return { ok: true, result: 'won', lines };
+    }
+    if (!result && enemyActs) {
+        if (f.stunned > 0) {
+            f.stunned -= 1;
+            lines.push(`The ${enemyName.toLowerCase()} is still shaking itself off.`);
+        }
+        else if (f.dazzled > 0) {
+            f.dazzled -= 1;
+            lines.push(`The ${enemyName.toLowerCase()} claws at its eyes.`);
+        }
+        else {
+            const out = enemyTurn(f, c, defs, rng, braced, moved);
+            lines.push(...out.lines);
+            if (out.result)
+                result = out.result;
+        }
+    }
+    if (!result) {
+        const step = stepInjuries(c, defs.character.injuries);
+        lines.push(...step.notes);
+        if (step.died || isDown(c.health))
+            result = 'lost';
+    }
+    if (result === 'lost')
+        lines.push('You cannot stay on your feet.');
+    if (!result) {
+        f.round += 1;
+        f.intent = chooseIntent(f, enemy, rng);
+    }
+    f.log = [...lines];
+    return { ok: true, result, lines };
+}
+function enemyTurn(f, c, defs, rng, braced, moved) {
+    const { enemy, rules, enemyName } = defs;
+    const name = enemyName.toLowerCase();
+    const lines = [];
+    const hit = (amount) => {
+        const tags = characterTags(c, defs.character);
+        let guard = 0;
+        for (const [tag, g] of Object.entries(rules.tagGuard))
+            if (tags.has(tag))
+                guard += g;
+        const dealt = Math.max(1, Math.round(amount) - guard);
+        lines.push(`${enemy.strike} You take a hard blow.`);
+        const down = damage(c, dealt);
+        for (const inj of enemy.injuries)
+            if (chance(rng, inj.chance) && addInjury(c, defs.character.injuries, inj.id) === 'added')
+                lines.push(`${defs.character.injuries[inj.id]?.name ?? inj.id} is the price.`);
+        return down ? 'lost' : null;
+    };
+    switch (f.intent) {
+        case 'retreat':
+            lines.push(`The ${name} breaks off and vanishes into the dark.`);
+            return { lines, result: 'enemy_fled' };
+        case 'stalk':
+            f.distance = 'close';
+            lines.push(`The ${name} circles, closer than before.`);
+            return { lines, result: null };
+        case 'guard':
+            lines.push(`The ${name} holds its ground, ready for you.`);
+            return { lines, result: null };
+        case 'charge': {
+            if (moved) {
+                f.stunned = 1;
+                lines.push(`You slip aside as it crashes past. It is slow to turn.`);
+                return { lines, result: null };
+            }
+            if (braced) {
+                f.stunned = 1;
+                lines.push(`It slams into your guard and reels back.`);
+                return { lines, result: hit(enemy.damage * 0.5) };
+            }
+            return { lines, result: hit(enemy.damage * 1.5) };
+        }
+        case 'lunge': {
+            if (f.distance === 'far') {
+                f.distance = 'close';
+                lines.push(`The ${name} lunges and falls short.`);
+                return { lines, result: null };
+            }
+            if (moved && chance(rng, rules.dodgeLunge)) {
+                lines.push('It lunges and you are already moving. It misses.');
+                return { lines, result: null };
+            }
+            return { lines, result: hit(braced ? enemy.damage * 0.5 : enemy.damage) };
+        }
+        case 'ambush':
+        case 'frenzy': {
+            const base = f.intent === 'frenzy' ? enemy.damage * 1.5 : enemy.damage;
+            return { lines, result: hit(braced ? base * 0.5 : base) };
+        }
+    }
+}
+
+Object.assign(__exports, { FIGHT_ITEMS, conditionWords, startFight, canDo, playRound });
+};
+__defs["systems/battle/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
 __defs["systems/character/character"] = function (__exports, __req) {
 // The character: identity, traits, conditions, and the hidden tags that come from all of it.
 // There are no numeric attributes. What a character can do is a question of tags.
+const { newHealth } = __req("systems/health/health");
 const { loadoutTags } = __req("systems/inventory/inventory");
 function createCharacter(id, name) {
-    return { id, name, traits: [], conditions: [], equipment: {}, inventory: [] };
+    return { id, name, traits: [], conditions: [], health: newHealth(), injuries: [], equipment: {}, inventory: [] };
 }
 /** The union of tags from traits, conditions, equipment (and relics fitted to it) and carried tools. */
 function characterTags(c, defs) {
@@ -3309,6 +4731,9 @@ function characterTags(c, defs) {
             tags.add(tag);
     for (const k of c.conditions)
         for (const tag of defs.conditions[k.id]?.tags ?? [])
+            tags.add(tag);
+    for (const i of c.injuries)
+        for (const tag of defs.injuries[i.id]?.tags ?? [])
             tags.add(tag);
     return tags;
 }
@@ -3788,6 +5213,167 @@ function resolveEncounter(rec, defs, resolvedAt, rng = createRng(rec.seed)) {
 Object.assign(__exports, { keysOf, evaluate, bandOf, assess, resolveEncounter });
 };
 __defs["systems/combat/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["systems/health/health"] = function (__exports, __req) {
+// Health and injuries. Pure rules on a character; callers clone state first.
+const { countOf, take } = __req("systems/inventory/inventory");
+const MAX_HEALTH = 20;
+const newHealth = (max = MAX_HEALTH) => ({ current: max, max });
+const isCritical = (h) => h.current <= Math.ceil(h.max * 0.3);
+const isDown = (h) => h.current <= 0;
+/** Lowers health. Returns true when it reaches zero. */
+function damage(c, amount) {
+    c.health.current = Math.max(0, c.health.current - Math.max(0, Math.round(amount)));
+    return c.health.current <= 0;
+}
+function heal(c, amount) {
+    const before = c.health.current;
+    c.health.current = Math.min(c.health.max, c.health.current + Math.max(0, Math.round(amount)));
+    return c.health.current - before;
+}
+const hasInjury = (c, id) => c.injuries.some((i) => i.id === id);
+/** Suffers an injury. A second of the same kind is not stacked; it restarts the clock instead. */
+function addInjury(c, defs, id) {
+    if (!defs[id])
+        return 'unknown';
+    const have = c.injuries.find((i) => i.id === id);
+    if (have) {
+        have.age = 0;
+        have.stabilized = false;
+        return 'again';
+    }
+    c.injuries.push({ id, age: 0, stabilized: false, recovering: null });
+    return 'added';
+}
+/**
+ * Time passes while you are out: one step is a move, a search, an interaction or a round of a fight.
+ * Untreated bleeding costs health; untreated infections get worse. Injuries under Refuge care do neither.
+ */
+function stepInjuries(c, defs) {
+    const notes = [];
+    let died = false;
+    for (const inj of [...c.injuries]) {
+        const def = defs[inj.id];
+        if (!def || inj.stabilized || inj.recovering !== null)
+            continue;
+        inj.age += 1;
+        if (def.bleed) {
+            if (damage(c, def.bleed))
+                died = true;
+            notes.push(`${def.name} drains you.`);
+        }
+        if (def.worsensInto && def.worsensAfter !== undefined && inj.age >= def.worsensAfter && defs[def.worsensInto]) {
+            c.injuries = c.injuries.filter((x) => x !== inj);
+            addInjury(c, defs, def.worsensInto);
+            notes.push(`${def.name} has turned into ${defs[def.worsensInto].name.toLowerCase()}.`);
+        }
+    }
+    return { notes, died };
+}
+/** Whether something in the pack could be used to treat this injury in the field. */
+function fieldSupply(c, defs, items, injuryId) {
+    const need = defs[injuryId]?.field?.tag;
+    if (!need)
+        return null;
+    for (const inst of c.inventory)
+        if (items[inst.itemId]?.tags.includes(need) && countOf(c, inst.itemId) > 0)
+            return inst.itemId;
+    return null;
+}
+/** Field treatment stops an injury getting worse using supplies from the pack. */
+function fieldTreat(c, defs, items, injuryId) {
+    const inj = c.injuries.find((i) => i.id === injuryId);
+    const def = defs[injuryId];
+    if (!inj || !def)
+        return { ok: false, error: 'You are not suffering from that.' };
+    if (!def.field)
+        return { ok: false, error: 'Nothing you can do out here will help; it needs proper care at the Refuge.' };
+    if (inj.stabilized || inj.recovering !== null)
+        return { ok: false, error: 'It has already been seen to.' };
+    const supply = fieldSupply(c, defs, items, injuryId);
+    if (!supply)
+        return { ok: false, error: 'You have nothing to treat it with.' };
+    take(c, supply, 1);
+    inj.stabilized = true;
+    return { ok: true, text: def.field.text };
+}
+/** What the Refuge would spend to treat this injury, and whether the stores cover it. */
+function refugeCan(stores, defs, injuryId) {
+    const def = defs[injuryId];
+    if (!def)
+        return false;
+    return def.refuge.cost.every((c) => (stores.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
+}
+/** Proper care at the Refuge: supplies from the shared stores, then time. */
+function refugeTreat(c, stores, defs, injuryId, spend, faster = false) {
+    const inj = c.injuries.find((i) => i.id === injuryId);
+    const def = defs[injuryId];
+    if (!inj || !def)
+        return { ok: false, error: 'You are not suffering from that.' };
+    if (inj.recovering !== null)
+        return { ok: false, error: 'You are already being cared for.' };
+    if (!refugeCan(stores, defs, injuryId))
+        return { ok: false, error: 'The stores cannot cover that treatment yet.' };
+    if (!spend(def.refuge.cost))
+        return { ok: false, error: 'The stores cannot cover that treatment yet.' };
+    inj.recovering = faster ? Math.max(1, Math.ceil(def.refuge.ticks / 2)) : def.refuge.ticks;
+    inj.stabilized = true;
+    return { ok: true, text: def.refuge.text };
+}
+/**
+ * Rest at the Refuge. Injuries under care mend one tick at a time; a body that is not bleeding regains health.
+ * Returns the injuries that have healed.
+ */
+function recover(c, defs, ticks) {
+    const healed = [];
+    for (const inj of [...c.injuries]) {
+        if (inj.recovering === null)
+            continue;
+        inj.recovering = Math.max(0, inj.recovering - ticks);
+        if (inj.recovering === 0) {
+            c.injuries = c.injuries.filter((x) => x !== inj);
+            healed.push(inj.id);
+        }
+    }
+    const bleeding = c.injuries.some((i) => (defs[i.id]?.bleed ?? 0) > 0 && !i.stabilized);
+    if (!bleeding)
+        heal(c, ticks * 2);
+    void defs;
+    return healed;
+}
+const injuryOf = (inj, defs) => defs[inj.id];
+
+Object.assign(__exports, { MAX_HEALTH, newHealth, isCritical, isDown, damage, heal, hasInjury, addInjury, stepInjuries, fieldSupply, fieldTreat, refugeCan, refugeTreat, recover, injuryOf });
+};
+__defs["systems/health/types"] = function (__exports, __req) {
+
+Object.assign(__exports, {  });
+};
+__defs["systems/interact/interact"] = function (__exports, __req) {
+// Asking whether a character can do something. Reads state, never changes it.
+const { allHold, check } = __req("systems/scene/conditions");
+const { countOf } = __req("systems/inventory/inventory");
+/** Required (`need`), Alternative (`any`) and Consumable (`consume`) parts of a requirement. */
+function assess(req, ctx, who) {
+    if (!req)
+        return { met: true, hint: '' };
+    if (!allHold(req.need, ctx))
+        return { met: false, hint: req.hint };
+    if (req.any && req.any.length > 0 && !req.any.some((c) => check(c, ctx)))
+        return { met: false, hint: req.hint };
+    for (const c of req.consume ?? [])
+        if (countOf(who, c.item) < c.qty)
+            return { met: false, hint: req.hint };
+    return { met: true, hint: '' };
+}
+/** Whether a hazard is avoided by what the character has. */
+const hazardAvoided = (h, ctx) => !!h?.avoid && h.avoid.length > 0 && h.avoid.some((c) => check(c, ctx));
+
+Object.assign(__exports, { assess, hazardAvoided });
+};
+__defs["systems/interact/types"] = function (__exports, __req) {
 
 Object.assign(__exports, {  });
 };
@@ -4574,7 +6160,7 @@ function findPoi(def, poiId) {
 const linksFrom = (def, region, c) => def.links.filter((l) => l.from.region === region && same(l.from.hex, c));
 // ---- state -------------------------------------------------------------------------------------
 function createWorldState(def) {
-    const w = { position: { region: def.start.region, hex: { ...def.start.hex } }, regions: {}, hexes: {}, pois: {}, changes: {}, caches: [] };
+    const w = { position: { region: def.start.region, hex: { ...def.start.hex } }, regions: {}, hexes: {}, pois: {}, changes: {}, caches: [], deposits: {}, searched: {}, stages: {} };
     w.regions[def.start.region] = 'entered';
     w.hexes[hexRef(def.start.region, def.start.hex)] = 'visited';
     return w;
@@ -4651,28 +6237,30 @@ __defs["ui/app"] = function (__exports, __req) {
 const { clockOf } = __req("core/time");
 const { loadContent } = __req("content/index");
 const { diffNotices } = __req("ui/settlement/model");
-const { atRefuge, newGame, settleEncounters, syncRefuge } = __req("state/game");
+const { atRefuge, newGame } = __req("state/game");
+const { catchUp: catchUpState } = __req("state/live");
 const { loadGame, normalizeCodex, serializeGame } = __req("state/persistence");
 const { slotsUsed } = __req("systems/inventory/inventory");
 const { button, h } = __req("ui/dom");
 const { renderDock } = __req("ui/components/dock");
 const { icon } = __req("ui/components/icons");
 const { chip, duration } = __req("ui/components/ui");
+const { healthBar } = __req("ui/components/vitals");
 const { renderCharacter } = __req("ui/screens/character");
 const { renderInventory } = __req("ui/screens/inventory");
 const { renderJournal } = __req("ui/screens/journal");
 const { renderRefuge } = __req("ui/screens/refuge");
 const { renderStart } = __req("ui/screens/start");
 const { renderWorld } = __req("ui/screens/world");
-const SAVE_KEY = 'underdeep.save.v4';
-const OLDER_SAVE_KEYS = ['underdeep.save.v3', 'underdeep.save.v2'];
+const SAVE_KEY = 'underdeep.save.v5';
+const OLDER_SAVE_KEYS = ['underdeep.save.v4', 'underdeep.save.v3', 'underdeep.save.v2'];
 const CODEX_KEY = 'underdeep.codex.v2';
 function start(root) {
     const content = loadContent();
     let state = null;
     let message = '';
     let confirmNew = false;
-    const view = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
+    const view = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, siteOpen: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
     const now = () => Date.now();
     // ---- storage (every call guarded; storage can be blocked) ------------------------------------
     const read = (key) => {
@@ -4784,7 +6372,7 @@ function start(root) {
         startAnew: () => restart(),
     });
     const resetView = () => {
-        Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' });
+        Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, siteOpen: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' });
     };
     const begin = (traitId) => {
         resetView();
@@ -4836,7 +6424,7 @@ function start(root) {
         time.setAttribute('data-clock', '');
         time.setAttribute('title', clock.night ? 'Night in the Underdeep' : 'Daylight above, lamplight below');
         const full = slotsUsed(state.character) >= content.carrySlots;
-        bar.append(h('div', { class: 'chips' }, time, chip('bag', `${slotsUsed(state.character)}/${content.carrySlots}`, full ? 'warn' : ''), chip('people', String(state.refuge.inhabitants.length))), button(`menu-btn${confirmNew ? ' armed' : ''}`, pressNew, icon('book')));
+        bar.append(h('div', { class: 'chips' }, healthBar(state.character, true), time, chip('bag', `${slotsUsed(state.character)}/${content.carrySlots}`, full ? 'warn' : ''), chip('people', String(state.refuge.inhabitants.length))), button(`menu-btn${confirmNew ? ' armed' : ''}`, pressNew, icon('book')));
         const menu = bar.querySelector('.menu-btn');
         menu?.setAttribute('aria-label', 'Begin a new journal');
         return bar;
@@ -4858,7 +6446,7 @@ function start(root) {
         // The Refuge has its own header (resources, population, settings), so the general bar steps aside there.
         const parts = [state && view.tab === 'refuge' ? null : topbar(), h('main', { class: 'stage' }, ...stage)];
         if (state) {
-            const attention = !!state.engagement || !!state.pendingReport || !!state.dead;
+            const attention = !!state.engagement || !!state.fight || !!state.pendingReport || !!state.dead;
             parts.push(renderDock(view.tab, (t) => ctxFor(state).show(t), { world: attention && view.tab !== 'world' }, atRefuge(state, content) ? {} : { refuge: 'Only reachable from inside the Refuge' }));
         }
         root.replaceChildren(...parts.filter((p) => Boolean(p)));
@@ -4884,15 +6472,13 @@ function start(root) {
             return;
         const before = state;
         const t = now();
-        const refuge = syncRefuge(before, t, content);
-        const settled = settleEncounters(refuge.ok ? refuge.state : before, t, content);
-        const next = settled.ok ? settled.state : refuge.ok ? refuge.state : before;
+        const next = catchUpState(before, t, content);
         if (next === before)
             return;
         noteChanges(before, next);
         state = next;
         persist();
-        const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead;
+        const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead || next.fight !== before.fight || next.character.health.current !== before.character.health.current;
         if (fightChanged || !state.encounter || view.tab === 'refuge')
             render();
     };
@@ -5182,6 +6768,52 @@ function ago(ms) {
 
 Object.assign(__exports, { page, paper, eyebrow, prose, faint, heading, hero, chip, badge, banner, choice, option, small, primary, segmented, tile, slot, row, list, duration, ago });
 };
+__defs["ui/components/vitals"] = function (__exports, __req) {
+// Health and injuries as the player sees them: a bar with current/max, and named injuries with what they do.
+const { isCritical } = __req("systems/health/health");
+const { countOf } = __req("systems/inventory/inventory");
+const { h } = __req("ui/dom");
+const { icon } = __req("ui/components/icons");
+/** A health bar with the numbers beside it. Turns red and pulses when health is critical. */
+function healthBar(c, compact = false) {
+    const { current, max } = c.health;
+    const pct = Math.max(0, Math.min(100, Math.round((current / max) * 100)));
+    const crit = isCritical(c.health);
+    const bar = h('div', { class: `hp${crit ? ' crit' : ''}${compact ? ' compact' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(max), 'aria-valuenow': String(current), 'aria-label': `Health ${current} of ${max}${crit ? ', critical' : ''}` });
+    const fill = h('div', { class: 'hp-fill' });
+    fill.style.width = `${pct}%`;
+    bar.append(icon('flask'), h('div', { class: 'hp-track' }, fill), h('b', {}, `${current}/${max}`));
+    if (crit && !compact)
+        bar.append(h('span', { class: 'hp-warn' }, 'Critical'));
+    return bar;
+}
+/** Where an injury stands, in words. */
+function injuryState(inj, content) {
+    const def = content.injuries[inj.id];
+    if (inj.recovering !== null)
+        return 'Under care';
+    if (inj.stabilized)
+        return 'Bound up';
+    return def?.bleed ? 'Getting worse' : def?.worsensInto ? 'Could turn' : 'Untreated';
+}
+/** What treating this injury in the field would use, or null if there is nothing you can do out here. */
+function fieldNeed(state, content, injuryId) {
+    const def = content.injuries[injuryId];
+    if (!def?.field)
+        return null;
+    const has = Object.values(content.items).some((i) => i.tags.includes(def.field.tag) && countOf(state.character, i.id) > 0);
+    const names = Object.values(content.items).filter((i) => i.tags.includes(def.field.tag)).map((i) => i.name.toLowerCase());
+    return { ok: has, text: has ? `Uses a ${names[0]}.` : `Needs a ${names[0]}.` };
+}
+function refugeNeed(state, content, injuryId) {
+    const def = content.injuries[injuryId];
+    const parts = def.refuge.cost.map((c) => `${c.qty} ${content.items[c.item]?.name.toLowerCase() ?? c.item}`);
+    const ok = def.refuge.cost.every((c) => (state.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
+    return { ok, text: parts.length ? `Costs ${parts.join(' and ')} from the stores.` : 'Costs nothing but time.' };
+}
+
+Object.assign(__exports, { healthBar, injuryState, fieldNeed, refugeNeed });
+};
 __defs["ui/context"] = function (__exports, __req) {
 // The world sits in the middle of the dock, where the thumb rests.
 const TABS = [
@@ -5276,12 +6908,93 @@ function renderDeath(ctx) {
 
 Object.assign(__exports, { renderAftermath, renderDeath });
 };
+__defs["ui/screens/battle"] = function (__exports, __req) {
+// The fight itself. The enemy's intention is shown before it lands; you choose; the result is shown at once.
+const { fightAction, whyNot } = __req("state/live");
+const { conditionWords, FIGHT_ITEMS } = __req("systems/battle/battle");
+const { countOf } = __req("systems/inventory/inventory");
+const { button, h } = __req("ui/dom");
+const { icon, itemIcon } = __req("ui/components/icons");
+const { injuryState, healthBar } = __req("ui/components/vitals");
+const { badge, faint, page, tile } = __req("ui/components/ui");
+const INTENT_ICON = { charge: 'alert', lunge: 'alert', stalk: 'compass', guard: 'shield', ambush: 'skull', frenzy: 'flame', retreat: 'door' };
+const INTENT_TAG = { charge: 'Charging', lunge: 'Lunging', stalk: 'Circling', guard: 'On guard', ambush: 'Waiting', frenzy: 'Frenzied', retreat: 'Breaking off' };
+const CONDITION_PCT = { unhurt: 100, hurt: 70, 'badly hurt': 40, 'barely standing': 15 };
+function renderBattle(ctx) {
+    const { state: s, content, view } = ctx;
+    const f = s.fight;
+    const foe = content.enemies[f.enemyId];
+    const live = content.live[f.enemyId];
+    const wrap = h('div', { class: 'battle' });
+    const cond = conditionWords(f);
+    // The enemy: who, how it is, and what it is about to do.
+    const enemyHp = h('div', { class: 'hp foe', role: 'img', 'aria-label': `The ${foe.name.toLowerCase()} is ${cond}` });
+    const fill = h('div', { class: 'hp-fill' });
+    fill.style.width = `${CONDITION_PCT[cond] ?? 100}%`;
+    enemyHp.append(h('div', { class: 'hp-track' }, fill), h('b', {}, cond));
+    const statuses = [];
+    if (f.dazzled > 0)
+        statuses.push(badge('Blinded', 'good'));
+    if (f.stunned > 0)
+        statuses.push(badge('Reeling', 'good'));
+    const intent = h('div', { class: `intent ${f.intent}` }, icon(INTENT_ICON[f.intent]), h('div', {}, h('b', {}, INTENT_TAG[f.intent]), h('span', {}, live.tell[f.intent])));
+    wrap.append(page(h('div', { class: 'foe-head', title: foe.description }, icon('skull'), h('strong', {}, foe.name), h('span', {}, `Round ${f.round}`)), enemyHp, h('div', { class: 'status-row' }, ...statuses), intent, h('div', { class: `range ${f.distance}`, title: f.distance === 'close' ? 'Within reach of one another.' : 'Out of reach. Neither of you can strike.' }, h('span', {}, 'You'), h('i', {}), h('span', {}, foe.name.split(' ').pop()), h('em', {}, f.distance === 'close' ? 'Close' : 'At a distance'))));
+    // What you can do.
+    const act = (a) => {
+        view.fightPanel = null;
+        ctx.apply(fightAction(s, a, ctx.now(), content), true);
+    };
+    const tryIt = (a) => {
+        const why = whyNot(s, a, content);
+        if (why)
+            ctx.say(why);
+        else
+            act(a);
+    };
+    const dis = (a) => ({ disabled: whyNot(s, a, content) !== null });
+    const tiles = h('div', { class: 'tiles five' });
+    tiles.append(tile('fight', 'sword', 'Attack', 'Strike it', () => tryIt({ kind: 'attack' }), dis({ kind: 'attack' })), tile('ability', 'shield', 'Defend', 'Brace', () => tryIt({ kind: 'defend' })), tile('wait', 'compass', f.distance === 'close' ? 'Back off' : 'Close in', 'Move', () => tryIt({ kind: 'reposition' })), tile('item', 'flask', 'Item', 'Use a thing', () => ctx.setView({ fightPanel: view.fightPanel === 'item' ? null : 'item' }), { on: view.fightPanel === 'item' }), tile('help', 'door', 'Escape', 'Break away', () => tryIt({ kind: 'escape' }), dis({ kind: 'escape' })));
+    const actions = page(tiles);
+    if (view.fightPanel === 'item') {
+        const sheet = h('div', { class: 'sheet' });
+        const usable = FIGHT_ITEMS.filter((id) => countOf(s.character, id) > 0 && content.items[id]);
+        for (const id of usable) {
+            const def = content.items[id];
+            const a = { kind: 'item', item: id };
+            const why = whyNot(s, a, content);
+            const b = button(`pick${why ? ' off' : ''}`, () => (why ? ctx.say(why) : act(a)), icon(itemIcon(def)), h('span', { class: 'pick-text' }, h('strong', {}, `${def.name} ×${countOf(s.character, id)}`), h('span', { class: 'desc' }, why ?? def.description)));
+            sheet.append(b);
+        }
+        if (usable.length === 0)
+            sheet.append(faint('You have nothing here that would help.'));
+        actions.append(sheet);
+    }
+    wrap.append(actions);
+    // You.
+    const me = page(healthBar(s.character));
+    if (s.character.injuries.length) {
+        const chips = h('div', { class: 'chips-wrap' });
+        for (const inj of s.character.injuries)
+            chips.append(badge(`${content.injuries[inj.id]?.name ?? inj.id} · ${injuryState(inj, content)}`, inj.stabilized ? 'cool' : 'wait'));
+        me.append(chips);
+    }
+    wrap.append(me);
+    // What just happened.
+    if (f.log.length)
+        wrap.append(page(h('ul', { class: 'log' }, ...f.log.map((l) => h('li', {}, l)))));
+    return wrap;
+}
+
+Object.assign(__exports, { renderBattle });
+};
 __defs["ui/screens/character"] = function (__exports, __req) {
 const { svg, h } = __req("ui/dom");
 const { EQUIP_SLOTS } = __req("systems/inventory/types");
 const { unequipSlot } = __req("state/game");
+const { fieldTreatInjury } = __req("state/expedition");
+const { fieldNeed, healthBar, injuryState } = __req("ui/components/vitals");
 const { icon, itemIcon } = __req("ui/components/icons");
-const { faint, heading, hero, page, slot, small } = __req("ui/components/ui");
+const { badge, faint, heading, hero, page, slot, small } = __req("ui/components/ui");
 const SLOT_TAGS = { hand: 'Hand', body: 'Body', head: 'Head', light: 'Light', charm: 'Charm' };
 /** A hooded figure with a lamp, drawn rather than pictured: there is no portrait art yet. */
 function portrait() {
@@ -5294,8 +7007,23 @@ function renderCharacter(ctx) {
     const c = s.character;
     const wrap = h('div', {});
     const hurt = c.conditions.filter((k) => k.revealed);
+    const wounded = c.injuries.length > 0;
+    const unwell = wounded || hurt.length > 0 || c.health.current < c.health.max;
     wrap.append(hero('person', 'Character', 'Who you are, and what you have on you'));
-    wrap.append(page(h('div', { class: 'sheetrow' }, portrait(), h('div', {}, h('h2', {}, c.name), h('span', { class: `status${hurt.length ? ' hurt' : ''}` }, icon(hurt.length ? 'alert' : 'check'), hurt.length ? 'Hurt' : 'Steady'), faint(hurt.length ? 'Something is wrong, and it will not mend on its own quickly.' : 'A reliable pair of hands, always looking for what others miss.')))));
+    wrap.append(page(h('div', { class: 'sheetrow' }, portrait(), h('div', {}, h('h2', {}, c.name), h('span', { class: `status${unwell ? ' hurt' : ''}` }, icon(unwell ? 'alert' : 'check'), unwell ? 'Hurt' : 'Steady'), faint(unwell ? 'Something is wrong, and it will not mend on its own quickly.' : 'A reliable pair of hands, always looking for what others miss.')))));
+    // Health and injuries.
+    const body = page(heading('Your body'), healthBar(c));
+    for (const inj of c.injuries) {
+        const def = content.injuries[inj.id];
+        const need = fieldNeed(s, content, inj.id);
+        const treatable = !inj.stabilized && inj.recovering === null && need !== null;
+        const act = treatable ? small('Treat', () => ctx.apply(fieldTreatInjury(s, inj.id, content)), need.ok ? '' : 'off') : null;
+        if (act)
+            act.setAttribute('title', need.text);
+        body.append(h('div', { class: 'injury', title: def.description }, icon('alert'), h('div', { class: 'grow' }, h('strong', {}, def.name), h('div', { class: 'desc' }, `${def.description}${need && !inj.stabilized && inj.recovering === null ? ` ${need.text}` : ''}`)), badge(injuryState(inj, content), inj.recovering !== null ? 'good' : inj.stabilized ? 'cool' : 'wait'), act));
+    }
+    body.append(faint(wounded ? 'Binding a wound out here only stops it getting worse. Proper care means going home.' : 'No injuries. Health returns with rest at the Refuge.'));
+    wrap.append(body);
     // Traits and what is wrong: only what has been revealed.
     const traits = h('div', { class: 'chips-wrap' });
     for (const t of c.traits) {
@@ -5343,6 +7071,7 @@ __defs["ui/screens/fight"] = function (__exports, __req) {
 // whether to call for help, and whether to fight now or let the clock decide. No turns, no numbers.
 const { isNight } = __req("core/time");
 const { callForHelp, dangerOf, initiateEncounter, prepareEncounter, setStance, withdrawFromEncounter } = __req("state/game");
+const { startLiveFight } = __req("state/live");
 const { canCallForHelp, tierOf } = __req("systems/combat/encounter");
 const { countOf } = __req("systems/inventory/inventory");
 const { button, h } = __req("ui/dom");
@@ -5395,16 +7124,15 @@ function renderFight(ctx) {
     const armed = view.fightArmed && danger === 'deadly';
     const actions = page(heading('What do you do?'));
     const tiles = h('div', { class: 'tiles' });
-    tiles.append(tile('fight', 'sword', armed ? 'Fight anyway' : 'Fight', armed ? 'Tap again to be sure' : 'Engage it now', () => {
+    tiles.append(tile('fight', 'sword', armed ? 'Fight anyway' : 'Fight', armed ? 'Tap again to be sure' : 'Play it out', () => {
         if (danger === 'deadly' && !view.fightArmed) {
             view.fightArmed = true;
             ctx.say('This looks deadly. Tap Fight again if you are sure.');
             return;
         }
-        const decided = setStance(s, 'fight', now, content);
         view.fightArmed = false;
         view.fightPanel = null;
-        ctx.apply(decided.ok ? initiateEncounter(decided.state, now, content) : decided, true);
+        ctx.apply(startLiveFight(s, now, content), true);
     }), tile('ability', 'star', 'Ability', readied.ability ? (content.combat.abilities[readied.ability]?.name ?? 'Chosen') : 'Choose one', () => ctx.setView({ fightPanel: view.fightPanel === 'ability' ? null : 'ability' }), { on: view.fightPanel === 'ability' }), tile('item', 'flask', 'Item', readied.items.length ? `${readied.items.reduce((n, i) => n + i.qty, 0)} ready` : 'Use a thing', () => ctx.setView({ fightPanel: view.fightPanel === 'item' ? null : 'item' }), { on: view.fightPanel === 'item' }), tile('help', 'radio', 'Help', hasCall ? 'On the air' : canCall ? 'Call for backup' : 'Not needed', () => ctx.setView({ fightPanel: view.fightPanel === 'help' ? null : 'help' }), { on: view.fightPanel === 'help', disabled: !canCall && !hasCall }), tile('wait', 'hourglass', 'Wait', 'Prepare more', () => {
         view.fightPanel = null;
         ctx.say('You settle in and wait. It will be settled for you when the time comes, whether you watch or not.');
@@ -5419,6 +7147,10 @@ function renderFight(ctx) {
         actions.append(helpPanel(ctx, foe.name, def.title, canCall));
     wrap.append(actions, partyPanel, stance);
     wrap.append(button('linkish', () => {
+        const decided = setStance(s, 'fight', now, content);
+        view.fightPanel = null;
+        ctx.apply(decided.ok ? initiateEncounter(decided.state, now, content) : decided, true);
+    }, 'Leave it to chance: settle it now without playing it'), button('linkish', () => {
         view.fightPanel = null;
         view.fightArmed = false;
         ctx.apply(withdrawFromEncounter(s, now, content));
@@ -5681,14 +7413,16 @@ __defs["ui/screens/world"] = function (__exports, __req) {
 // location you are standing in (its points of interest). Fights and their aftermath live here too.
 const { directionName, hexKey, neighbours } = __req("core/hex");
 const { availableLinks, cachesHere, currentHex, currentRegion, hexState, hostileCleared, lootCache, moveTo, poiList, startEncounter, useLink, visitPoi } = __req("state/game");
+const { cluesHere, depositLeft, searchesLeft, searchHere, siteActions, threatHere, useSiteAction } = __req("state/expedition");
 const { hexAt, regionOf } = __req("systems/world/world");
 const { h } = __req("ui/dom");
 const { renderHexMap } = __req("ui/components/hexmap");
 const { option } = __req("ui/components/ui");
 const { renderAftermath, renderDeath } = __req("ui/screens/aftermath");
+const { renderBattle } = __req("ui/screens/battle");
 const { renderFight } = __req("ui/screens/fight");
 const { renderScene } = __req("ui/screens/scene");
-const POI_ICON = { encounter: 'compass', resource: 'box', lore: 'book', refuge: 'home', hostile: 'skull' };
+const POI_ICON = { encounter: 'compass', resource: 'box', lore: 'book', refuge: 'home', hostile: 'skull', site: 'gear' };
 function renderWorld(ctx) {
     const s = ctx.state;
     if (s.dead)
@@ -5696,6 +7430,8 @@ function renderWorld(ctx) {
     // While something is happening the map stays in view (not tappable) and the action sits underneath it.
     if (s.encounter)
         return withMap(ctx, renderScene(ctx));
+    if (s.fight)
+        return withMap(ctx, renderBattle(ctx));
     if (s.engagement)
         return withMap(ctx, renderFight(ctx));
     if (s.pendingReport)
@@ -5758,10 +7494,18 @@ function renderRegion(ctx) {
     const region = currentRegion(s, content);
     const hex = currentHex(s, content);
     const map = regionMap(ctx, true);
+    // A site that is open takes over the action panel.
+    const openSite = view_site(ctx);
+    if (openSite)
+        return layout(openSite.name, `${region.name}\n${openSite.description}`, s.note || null, map, siteRows(ctx, openSite));
     // What is here to do.
     const opts = [];
+    for (const clue of cluesHere(s, content))
+        opts.push(h('div', { class: 'opt clue', title: 'A sign about a place nearby.' }, h('span', { class: 'opt-icon' }, '·'), h('span', { class: 'opt-label' }, clue.text)));
     for (const { poi, open } of poiList(s, content, now)) {
-        if (poi.kind === 'refuge')
+        if (poi.kind === 'site')
+            opts.push(option(poi.name, poi.description, () => ctx.setView({ siteOpen: poi.id }), POI_ICON.site));
+        else if (poi.kind === 'refuge')
             opts.push(option(poi.name, poi.description, () => ctx.show('refuge'), POI_ICON.refuge));
         else if (open && poi.kind === 'hostile')
             opts.push(option(poi.name, `${poi.description} Approach with care.`, () => ctx.apply(startEncounter(s, poi.id, now, content), true), POI_ICON.hostile));
@@ -5770,6 +7514,9 @@ function renderRegion(ctx) {
         else
             opts.push(h('div', { class: 'opt done', title: poi.kind === 'hostile' ? 'Quiet for now.' : 'Nothing more to do.' }, `${poi.name}: done`));
     }
+    const threat = threatHere(s, content, now);
+    if (searchesLeft(s, content) > 0 && !s.dead)
+        opts.push(option('Search this place', threat ? 'You cannot search while something is watching you.' : 'Go over it carefully. Each search turns up less.', () => ctx.apply(searchHere(s, content, now), true), 'compass'));
     for (const k of cachesHere(s))
         opts.push(option('Belongings left behind', `Whatever ${k.from} was carrying. Take what you can.`, () => ctx.apply(lootCache(s, k.id, content)), 'bag'));
     for (const l of availableLinks(s, content))
@@ -5777,6 +7524,42 @@ function renderRegion(ctx) {
     if (Object.keys(s.world.regions).length > 1 || regionOf(content.world, region.id))
         opts.push(option('The world map', 'Regions you have reached or heard of.', () => ctx.setView({ worldView: 'world' }), 'map'));
     return layout(hex.name, `${region.name}\n${hex.description}`, s.note || null, map, opts);
+}
+const view_site = (ctx) => {
+    const id = ctx.view.siteOpen;
+    if (!id)
+        return null;
+    const view = poiList(ctx.state, ctx.content, ctx.now()).find((v) => v.poi.id === id && v.poi.kind === 'site');
+    if (!view) {
+        ctx.view.siteOpen = null;
+        return null;
+    }
+    return view.poi;
+};
+/** What can be done at a site. Locked actions stay listed, with what they need: so a find you cannot yet work is not forgotten. */
+function siteRows(ctx, poi) {
+    const { state: s, content } = ctx;
+    const now = ctx.now();
+    const rows = [option('Step back', null, () => ctx.setView({ siteOpen: null }), 'door')];
+    for (const v of siteActions(s, content, poi)) {
+        const a = v.action;
+        const left = depositLeft(s, a);
+        const stock = left === null || !a.deposit ? '' : left <= 0 ? 'Nothing left.' : left / a.deposit.total > 0.5 ? 'Plenty left.' : 'Not much left.';
+        if (v.status === 'done') {
+            rows.push(h('div', { class: 'opt done', title: 'Already done.' }, `${a.label}: done`));
+            continue;
+        }
+        if (v.status === 'exhausted') {
+            rows.push(h('div', { class: 'opt done', title: 'Nothing is left to take.' }, `${a.label}: nothing left`));
+            continue;
+        }
+        const locked = v.status !== 'ready';
+        const row = option(a.label, [a.tip, stock, locked ? v.hint : ''].filter(Boolean).join(' '), () => (locked ? ctx.say(v.hint) : ctx.apply(useSiteAction(s, poi.id, a.id, content, now), true)), locked ? 'alert' : 'gear');
+        if (locked)
+            row.classList.add('locked');
+        rows.push(row);
+    }
+    return rows;
 }
 
 Object.assign(__exports, { renderWorld });
@@ -5937,11 +7720,14 @@ __defs["ui/settlement/panels"] = function (__exports, __req) {
 // The settlement's other destinations. Each is a plain scrolling panel built from the same game calls the
 // old Refuge screen used; none of them decides whether anything succeeds.
 const { advanceRefuge, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw } = __req("state/game");
+const { refugeTreatInjury } = __req("state/expedition");
 const { countIn } = __req("systems/inventory/inventory");
+const Refuge = __req("systems/refuge/refuge");
 const { recipeBlocker, researchBlocker } = __req("systems/research/research");
 const { h } = __req("ui/dom");
 const { icon } = __req("ui/components/icons");
-const { ago, badge, faint, heading, list, option, row, small } = __req("ui/components/ui");
+const { ago, badge, duration, faint, heading, list, option, row, small } = __req("ui/components/ui");
+const { healthBar, injuryState, refugeNeed } = __req("ui/components/vitals");
 const { buildingInfo, jobText } = __req("ui/settlement/model");
 const { costText, debugOn } = __req("ui/settlement/shared");
 const panel = (...kids) => h('div', { class: 'st-panel' }, ...kids.filter((k) => !!k));
@@ -6012,6 +7798,23 @@ function renderResearch(ctx) {
     }
     return panel(g);
 }
+/** Your own health and injuries, and what proper care at the Refuge would take. */
+function careList(ctx) {
+    const { state: s, content } = ctx;
+    const c = s.character;
+    const box = h('div', {}, healthBar(c));
+    if (c.injuries.length === 0)
+        box.append(faint('You are in one piece. Rest restores health with time.'));
+    for (const inj of c.injuries) {
+        const def = content.injuries[inj.id];
+        const need = refugeNeed(s, content, inj.id);
+        const cared = inj.recovering !== null;
+        const act = cared ? null : small('Treat', () => ctx.apply(refugeTreatInjury(s, inj.id, content)), need.ok ? '' : 'off');
+        act?.setAttribute('title', need.text);
+        box.append(h('div', { class: 'injury', title: def.description }, h('div', { class: 'grow' }, h('strong', {}, def.name), h('div', { class: 'desc' }, cared ? `${def.refuge.text} About ${duration((inj.recovering ?? 0) * content.refuge.tickMs)} more.` : need.text)), badge(injuryState(inj, content), cared ? 'good' : 'wait'), act));
+    }
+    return box;
+}
 function renderResidents(ctx) {
     const { state: s, content } = ctx;
     const r = s.refuge;
@@ -6022,7 +7825,8 @@ function renderResidents(ctx) {
         const state = job ? 'working' : p.assignment?.kind === 'rest' ? 'resting' : 'free';
         ul.append(row(p.name, [traits, job ? jobText(content, job) : ''].filter(Boolean).join('. ') || null, badge(state, job ? 'wait' : state === 'resting' ? 'cool' : 'good')));
     }
-    return panel(group(`Who lives here (${r.inhabitants.length} of ${r.capacity})`, ul, faint('For now everyone shares the dorm. Houses of their own come later.')));
+    const care = group('Your care', careList(ctx), faint(Refuge.hasFacility(r, content.refuge, 'infirmary') ? 'The infirmary halves the time it takes.' : 'An infirmary would halve the time care takes.'));
+    return panel(care, group(`Who lives here (${r.inhabitants.length} of ${r.capacity})`, ul, faint('For now everyone shares the dorm. Houses of their own come later.')));
 }
 /** There is no defence system yet. This shows what is real, the radio, and says plainly what is not. */
 function renderDefense(ctx) {

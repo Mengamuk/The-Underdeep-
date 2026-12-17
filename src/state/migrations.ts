@@ -1,7 +1,7 @@
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-export const CURRENT_VERSION = 4;
+export const CURRENT_VERSION = 5;
 export const SAVE_FORMAT = 'underdeep-save';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -77,7 +77,16 @@ export const migrate3to4: Migration = (s) => {
   };
 };
 
-export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4 };
+/** v5: persistent health and injuries, finite deposits, searched hexes, multi-stage locations, a live fight slot. */
+export const migrate4to5: Migration = (s) => ({
+  ...s,
+  version: 5,
+  fight: null,
+  character: { ...s.character, health: s.character?.health ?? { current: 20, max: 20 }, injuries: s.character?.injuries ?? [] },
+  world: { ...s.world, deposits: s.world?.deposits ?? {}, searched: s.world?.searched ?? {}, stages: s.world?.stages ?? {} },
+});
+
+export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5 };
 
 export class MigrationError extends Error {}
 

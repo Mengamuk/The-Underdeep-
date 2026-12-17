@@ -1,10 +1,10 @@
 import type { ItemDef } from '../systems/inventory/types.js';
 
 export const ITEMS: ItemDef[] = [
-  { id: 'hatchet', name: 'Hatchet', description: 'Short, heavy, chipped brass at the head.', category: 'weapon', slot: 'hand', tags: ['blade'] },
-  { id: 'crowbar', name: 'Crowbar', description: 'Good for opening things that were meant to stay closed.', category: 'tool', tags: ['force'] },
+  { id: 'hatchet', name: 'Hatchet', description: 'Short, heavy, chipped brass at the head.', category: 'weapon', slot: 'hand', tags: ['blade', 'cut'] },
+  { id: 'crowbar', name: 'Crowbar', description: 'Good for opening things that were meant to stay closed.', category: 'tool', tags: ['force', 'pry'] },
   { id: 'rope', name: 'Rope', description: 'Thirty feet of waxed cord, knotted every arm’s length.', category: 'tool', tags: ['climb'] },
-  { id: 'scarf', name: 'Wool scarf', description: 'Thick, a little damp. It has covered your face in worse places.', category: 'garment', slot: 'head', tags: ['cloth'] },
+  { id: 'scarf', name: 'Wool scarf', description: 'Thick, a little damp. It has covered your face in worse places.', category: 'garment', slot: 'head', tags: ['cloth', 'filter'] },
   { id: 'lamp', name: 'Hand lamp', description: 'A steady, honest light in a brass cage.', category: 'light', slot: 'light', sockets: 1, tags: ['lamp'] },
   { id: 'cracked_lamp', name: 'Cracked lamp', description: 'The glass is splintered and the light comes out sickly and low.', category: 'light', slot: 'light', sockets: 1, tags: ['lamp_dim'] },
   { id: 'bell', name: 'Tin bell', description: 'Throw it far enough and it sounds like a person.', category: 'consumable', tags: ['noisemaker'] },
@@ -16,8 +16,21 @@ export const ITEMS: ItemDef[] = [
   { id: 'dormant_core', name: 'Dormant core', description: 'A dull green cylinder. It is warm, and it hums when you are not paying attention.', category: 'curio', tags: ['core'] },
   { id: 'nest_down', name: 'Nest down', description: 'Pale, impossibly soft fibre. It swallows sound.', category: 'material', tags: ['muffle'] },
   { id: 'shed_scale', name: 'Shed scale', description: 'A plate the size of a saucer, dark and tough as horn.', category: 'material', tags: ['tough'] },
-  { id: 'salvaged_timber', name: 'Salvaged timber', description: 'Grey, dry, and still straight. Somebody built with this once.', category: 'material', tags: [] },
-  { id: 'scrap_iron', name: 'Scrap iron', description: 'Bent bars and flat plate, rusted to the colour of old blood.', category: 'material', tags: [] },
+  { id: 'salvaged_timber', name: 'Salvaged timber', description: 'Grey, dry, and still straight. Somebody built with this once.', category: 'material', tags: ['timber'] },
+  { id: 'scrap_iron', name: 'Scrap iron', description: 'Bent bars and flat plate, rusted to the colour of old blood.', category: 'material', tags: ['metal'] },
+  // ---- survival kit ----
+  { id: 'bandage', name: 'Bandage', description: 'Clean linen and a pin. It will not mend anything, but it will hold it together.', category: 'consumable', tags: ['bandage'] },
+  { id: 'shovel', name: 'Shovel', description: 'A narrow spade with a brass-bound edge. Made for digging where it is cramped.', category: 'tool', tags: ['dig'] },
+  { id: 'pickaxe', name: 'Pickaxe', description: 'Heavy, balanced, and tired of soft ground.', category: 'tool', tags: ['pick'] },
+  { id: 'grappling_hook', name: 'Grappling hook', description: 'Four brass claws on a swivel. Throw it high and trust the knot.', category: 'tool', tags: ['grapple', 'climb'] },
+  { id: 'specimen_kit', name: 'Specimen kit', description: 'Padded jars, cork and wax, and tongs for things that should not be handled.', category: 'tool', tags: ['specimen'] },
+  // ---- finds ----
+  { id: 'crystal_ore', name: 'Crystal ore', description: 'A knuckle of rock with a living blue vein through it.', category: 'material', tags: ['glow'] },
+  { id: 'lumen_moss', name: 'Lumen moss', description: 'A jar of soft green light, still growing.', category: 'material', tags: ['specimen_find'] },
+  { id: 'fossil_plate', name: 'Fossil plate', description: 'A slab of old stone with a delicate animal pressed into it.', category: 'curio', tags: [] },
+  { id: 'sweet_leaf', name: 'Sweetleaf', description: 'Pale leaves that smell of honey. Chewed, they numb a hurt.', category: 'material', tags: ['medicinal'] },
+  { id: 'archive_plans', name: 'Archive plans', description: 'A folder of waxed paper, still legible. Somebody wanted this kept.', category: 'curio', tags: ['plans'] },
+  { id: 'star_chart', name: 'Star chart', description: 'Brass leaves etched with a sky nobody has seen from here.', category: 'curio', tags: ['charts'] },
   {
     id: 'glimmer_lens',
     name: 'Glimmer lens',

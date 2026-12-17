@@ -6,7 +6,12 @@ export const REFUGE: RefugeDef = {
   grid: { w: 3, h: 2 },
   tickMs: 10 * 60 * 1000,
   repairTime: 2,
-  startingStorage: [{ item: 'salvaged_timber', qty: 2 }],
+  startingStorage: [
+    { item: 'salvaged_timber', qty: 3 },
+    { item: 'scrap_iron', qty: 3 },
+    { item: 'bandage', qty: 3 },
+    { item: 'pickaxe', qty: 1 },
+  ],
   rooms: [
     { id: 'storeroom', name: 'The Storeroom', description: 'Dry shelves and a door that shuts.', cell: { x: 0, y: 0 }, state: 'built', facility: 'storeroom' },
     { id: 'hearth_room', name: 'The Hearth', description: 'Where everyone ends up, eventually.', cell: { x: 1, y: 0 }, state: 'built', facility: 'hearth' },
@@ -37,6 +42,14 @@ export const REFUGE: RefugeDef = {
       description: 'A table, a lamp, and a rule that nobody talks.',
       category: 'laboratory',
       cost: [{ item: 'salvaged_timber', qty: 2 }],
+      buildTime: 2,
+    },
+    infirmary: {
+      id: 'infirmary',
+      name: 'Infirmary',
+      description: 'A clean cot, a basin and shelves of linen. Care here takes half the time.',
+      category: 'infirmary',
+      cost: [{ item: 'salvaged_timber', qty: 2 }, { item: 'bandage', qty: 1 }],
       buildTime: 2,
     },
     bunks: {

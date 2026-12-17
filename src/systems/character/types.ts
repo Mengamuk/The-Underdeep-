@@ -1,4 +1,5 @@
 import type { Cond } from '../../core/cond.js';
+import type { Health, Injury, InjuryDefs } from '../health/types.js';
 import type { ItemDefs, Loadout } from '../inventory/types.js';
 
 export type Origin = 'selected' | 'acquired' | 'imposed';
@@ -54,10 +55,13 @@ export interface Character extends Loadout {
   name: string;
   traits: TraitInstance[];
   conditions: ConditionInstance[];
+  health: Health;
+  injuries: Injury[];
 }
 
 export interface CharacterDefs {
   traits: Record<string, TraitDef>;
   conditions: Record<string, ConditionDef>;
+  injuries: InjuryDefs;
   items: ItemDefs;
 }

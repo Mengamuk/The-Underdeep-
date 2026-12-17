@@ -26,6 +26,8 @@ export interface ViewState {
   /** Short notices of things that happened in the Refuge, shown briefly and then dropped. */
   notices: Notice[];
   fightPanel: FightPanel;
+  /** The site whose actions are open on the World screen. */
+  siteOpen: string | null;
   /** Set after the first tap on a fight that looks deadly, so it takes a second tap. */
   fightArmed: boolean;
   callText: string | null;

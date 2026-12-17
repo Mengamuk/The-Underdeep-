@@ -34,3 +34,16 @@ Add `#debug` to the address to show a "Skip ahead (testing)" button in the Refug
 
 For each finding give: what you did, what you expected, what happened, device and browser. Suggestions for the open
 questions in docs/COMBAT_ARCHITECTURE_REVIEW.md (night rule, death cost, rescue) are welcome.
+
+## Exploration, combat and survival (latest build)
+
+Please try this loop, and report where it feels wrong, unfair or confusing:
+
+1. At the Refuge, take **bandages** and the **pickaxe** from the stores (Inventory or the Refuge). The pack holds 6 stacks, so choose.
+2. Go to the **Silent Shaft**, then north-west to **The Collapsed Rotunda**. Tap **Search this place**. Something buried turns up that you cannot work without a shovel. Leave it.
+3. Go to **Crystal Run** (east of camp). A creature blocks searching. Tap its entry, then **Fight**, and play the fight: watch its tell, then attack, defend, back off, use a flare or bell, or escape. Check whether getting hurt feels fair.
+4. Go home. In the Refuge, open **Residents** to treat injuries (it costs supplies and time), and build an **infirmary** to halve that time.
+5. Build the workshop and study, research *Working with salvage*, craft a **shovel**, then return to the rotunda and dig.
+6. Try the other locations: **Vein Chamber** (pickaxe), **Hanging Gardens** (rope, a hook, a specimen kit), **Drowned Steps** and the archive (a light, a crowbar, a core and a cog).
+
+Known gaps: no equipment repair, balance is a first guess, only four special locations. See `docs/SURVIVAL_MILESTONE.md`.

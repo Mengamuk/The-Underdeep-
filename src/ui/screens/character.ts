@@ -2,8 +2,10 @@ import { svg, h } from '../dom.js';
 import type { Ctx } from '../context.js';
 import { EQUIP_SLOTS, type EquipSlot } from '../../systems/inventory/types.js';
 import { unequipSlot } from '../../state/game.js';
+import { fieldTreatInjury } from '../../state/expedition.js';
+import { fieldNeed, healthBar, injuryState } from '../components/vitals.js';
 import { icon, itemIcon, type IconName } from '../components/icons.js';
-import { faint, heading, hero, page, slot, small } from '../components/ui.js';
+import { badge, faint, heading, hero, page, slot, small } from '../components/ui.js';
 
 const SLOT_TAGS: Record<EquipSlot, string> = { hand: 'Hand', body: 'Body', head: 'Head', light: 'Light', charm: 'Charm' };
 
@@ -27,12 +29,27 @@ export function renderCharacter(ctx: Ctx): HTMLElement {
   const wrap = h('div', {});
 
   const hurt = c.conditions.filter((k) => k.revealed);
+  const wounded = c.injuries.length > 0;
+  const unwell = wounded || hurt.length > 0 || c.health.current < c.health.max;
   wrap.append(hero('person', 'Character', 'Who you are, and what you have on you'));
   wrap.append(
     page(
-      h('div', { class: 'sheetrow' }, portrait(), h('div', {}, h('h2', {}, c.name), h('span', { class: `status${hurt.length ? ' hurt' : ''}` }, icon(hurt.length ? 'alert' : 'check'), hurt.length ? 'Hurt' : 'Steady'), faint(hurt.length ? 'Something is wrong, and it will not mend on its own quickly.' : 'A reliable pair of hands, always looking for what others miss.'))),
+      h('div', { class: 'sheetrow' }, portrait(), h('div', {}, h('h2', {}, c.name), h('span', { class: `status${unwell ? ' hurt' : ''}` }, icon(unwell ? 'alert' : 'check'), unwell ? 'Hurt' : 'Steady'), faint(unwell ? 'Something is wrong, and it will not mend on its own quickly.' : 'A reliable pair of hands, always looking for what others miss.'))),
     ),
   );
+
+  // Health and injuries.
+  const body = page(heading('Your body'), healthBar(c));
+  for (const inj of c.injuries) {
+    const def = content.injuries[inj.id]!;
+    const need = fieldNeed(s, content, inj.id);
+    const treatable = !inj.stabilized && inj.recovering === null && need !== null;
+    const act = treatable ? small('Treat', () => ctx.apply(fieldTreatInjury(s, inj.id, content)), need.ok ? '' : 'off') : null;
+    if (act) act.setAttribute('title', need!.text);
+    body.append(h('div', { class: 'injury', title: def.description }, icon('alert'), h('div', { class: 'grow' }, h('strong', {}, def.name), h('div', { class: 'desc' }, `${def.description}${need && !inj.stabilized && inj.recovering === null ? ` ${need.text}` : ''}`)), badge(injuryState(inj, content), inj.recovering !== null ? 'good' : inj.stabilized ? 'cool' : 'wait'), act));
+  }
+  body.append(faint(wounded ? 'Binding a wound out here only stops it getting worse. Proper care means going home.' : 'No injuries. Health returns with rest at the Refuge.'));
+  wrap.append(body);
 
   // Traits and what is wrong: only what has been revealed.
   const traits = h('div', { class: 'chips-wrap' });

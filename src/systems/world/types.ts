@@ -1,10 +1,11 @@
 import type { Cond } from '../../core/cond.js';
 import type { HexCoord } from '../../core/hex.js';
 import type { ItemCost, ItemInstance } from '../inventory/types.js';
+import type { SiteDef } from '../interact/types.js';
 
 // ---- definitions (content) -------------------------------------------------------------------
 
-export type PoiKind = 'encounter' | 'resource' | 'lore' | 'refuge' | 'hostile';
+export type PoiKind = 'encounter' | 'resource' | 'lore' | 'refuge' | 'hostile' | 'site';
 
 /** A point of interest: one thing to do at a location. */
 export interface PoiDef {
@@ -15,7 +16,8 @@ export interface PoiDef {
   encounterId?: string; // kind: encounter
   yields?: ItemCost[]; // kind: resource (taken once)
   codex?: string; // kind: lore
-  combatId?: string; // kind: hostile (an asynchronous, automated fight)
+  combatId?: string; // kind: hostile (a fight: prepared in the open, then played live or settled automatically)
+  site?: SiteDef; // kind: site (an interactive location with actions, tools and stages)
   text?: string; // what happens when it is used (resource, lore)
   /** Not listed until found. */
   hidden?: boolean;
@@ -29,11 +31,36 @@ export interface LocationDef {
   autoPoi?: string;
 }
 
+/** Something found by searching an ordinary hex. */
+export interface SalvageEntry {
+  item: string;
+  qty: number;
+  /** 0..1 */
+  chance: number;
+}
+
+/** A hint about a neighbouring hex, shown only to someone who could notice it. Deliberately vague. */
+export interface ClueDef {
+  id: string;
+  /** The neighbour the clue is about. */
+  about: HexCoord;
+  text: string;
+  /** Traits, gear or tags that let the character notice it. Everyone, when omitted. */
+  when?: Cond[];
+}
+
 export interface RegionHexDef {
   coord: HexCoord;
   name: string;
   description: string;
   location?: LocationDef;
+  /** What searching turns up. Absent: nothing to find. */
+  salvage?: SalvageEntry[];
+  /** How many times the hex can be searched before it is picked clean. Default 2. */
+  searchLimit?: number;
+  /** Hidden points of interest that a search reveals, in order: the nth search reveals the nth entry. */
+  reveals?: string[];
+  clues?: ClueDef[];
 }
 
 /** A region has its own hex map, and a position on the world map. */
@@ -101,4 +128,10 @@ export interface WorldState {
    */
   changes: Record<string, number>;
   caches: Cache[];
+  /** Finite deposits: how much is left, by deposit id. A deposit that is absent has not been touched. */
+  deposits: Record<string, number>;
+  /** How many times each hex has been searched, keyed like `hexes`. */
+  searched: Record<string, number>;
+  /** How far a multi-stage location has progressed, by location id. */
+  stages: Record<string, number>;
 }

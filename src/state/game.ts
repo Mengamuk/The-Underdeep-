@@ -11,6 +11,7 @@ import { addEntry } from '../systems/codex/codex.js';
 import * as Inv from '../systems/inventory/inventory.js';
 import type { EquipSlot } from '../systems/inventory/types.js';
 import * as Refuge from '../systems/refuge/refuge.js';
+import { recover } from '../systems/health/health.js';
 import * as Research from '../systems/research/research.js';
 import * as Fight from '../systems/combat/encounter.js';
 import { assess } from '../systems/combat/resolve.js';
@@ -23,10 +24,10 @@ import { clone } from '../core/clone.js';
 
 export const SAVE_VERSION = CURRENT_VERSION;
 
-const fail = (state: GameState, error: string): StepResult => ({ ok: false, state, error });
-const DEAD = 'Your story ends here.';
+export const fail = (state: GameState, error: string): StepResult => ({ ok: false, state, error });
+export const DEAD = 'Your story ends here.';
 /** Dead, mid-scene, or committed to a fight: nothing else can be done meanwhile. */
-const busy = (s: GameState): boolean => !!s.dead || !!s.encounter || !!s.engagement;
+const busy = (s: GameState): boolean => !!s.dead || !!s.encounter || !!s.engagement || !!s.fight;
 
 /** `codex` carries discoveries over from earlier expeditions. */
 export function newGame(seed: number, startingTrait: string, content: Content, codex: string[] = []): GameState {
@@ -40,6 +41,7 @@ export function newGame(seed: number, startingTrait: string, content: Content, c
     engagement: null,
     encounters: {},
     pendingReport: null,
+    fight: null,
     dead: null,
     encounter: null,
     flags: {},
@@ -253,6 +255,7 @@ export function syncRefuge(state: GameState, nowMs: number, content: Content): S
   if (ticks <= 0) return { ok: true, state };
   const next = clone(state);
   Refuge.advance(next.refuge, content, ticks);
+  if (atRefuge(next, content) && !next.dead) recover(next.character, content.injuries, ticks);
   next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
   return { ok: true, state: next };
 }
@@ -261,6 +264,7 @@ export function syncRefuge(state: GameState, nowMs: number, content: Content): S
 export function advanceRefuge(state: GameState, ticks: number, content: Content): StepResult {
   const next = clone(state);
   Refuge.advance(next.refuge, content, ticks);
+  if (atRefuge(next, content) && !next.dead) recover(next.character, content.injuries, ticks);
   return { ok: true, state: next };
 }
 
@@ -379,7 +383,7 @@ export function settleEncounters(state: GameState, nowMs: number, content: Conte
   return { ok: true, state: next };
 }
 
-function applyOutcome(next: GameState, rec: EncounterRecord, content: Content): void {
+export function applyOutcome(next: GameState, rec: EncounterRecord, content: Content): void {
   const out = rec.outcome!;
   const me = next.character.id;
   const res = out.results[me];
@@ -439,3 +443,4 @@ export function lootCache(state: GameState, cacheId: string, content: Content): 
   next.note = left.length ? 'Your pack is full. The rest stays where it lies.' : '';
   return { ok: true, state: next };
 }
+

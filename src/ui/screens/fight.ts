@@ -2,6 +2,7 @@
 // whether to call for help, and whether to fight now or let the clock decide. No turns, no numbers.
 import { isNight } from '../../core/time.js';
 import { callForHelp, dangerOf, initiateEncounter, prepareEncounter, setStance, withdrawFromEncounter } from '../../state/game.js';
+import { startLiveFight } from '../../state/live.js';
 import { canCallForHelp, tierOf } from '../../systems/combat/encounter.js';
 import type { Danger, Readied, Stance } from '../../systems/combat/types.js';
 import { countOf } from '../../systems/inventory/inventory.js';
@@ -89,16 +90,15 @@ export function renderFight(ctx: Ctx): HTMLElement {
   const actions = page(heading('What do you do?'));
   const tiles = h('div', { class: 'tiles' });
   tiles.append(
-    tile('fight', 'sword', armed ? 'Fight anyway' : 'Fight', armed ? 'Tap again to be sure' : 'Engage it now', () => {
+    tile('fight', 'sword', armed ? 'Fight anyway' : 'Fight', armed ? 'Tap again to be sure' : 'Play it out', () => {
       if (danger === 'deadly' && !view.fightArmed) {
         view.fightArmed = true;
         ctx.say('This looks deadly. Tap Fight again if you are sure.');
         return;
       }
-      const decided = setStance(s, 'fight', now, content);
       view.fightArmed = false;
       view.fightPanel = null;
-      ctx.apply(decided.ok ? initiateEncounter(decided.state, now, content) : decided, true);
+      ctx.apply(startLiveFight(s, now, content), true);
     }),
     tile('ability', 'star', 'Ability', readied.ability ? (content.combat.abilities[readied.ability]?.name ?? 'Chosen') : 'Choose one', () => ctx.setView({ fightPanel: view.fightPanel === 'ability' ? null : 'ability' }), { on: view.fightPanel === 'ability' }),
     tile('item', 'flask', 'Item', readied.items.length ? `${readied.items.reduce((n, i) => n + i.qty, 0)} ready` : 'Use a thing', () => ctx.setView({ fightPanel: view.fightPanel === 'item' ? null : 'item' }), { on: view.fightPanel === 'item' }),
@@ -117,6 +117,11 @@ export function renderFight(ctx: Ctx): HTMLElement {
   wrap.append(actions, partyPanel, stance);
 
   wrap.append(
+    button('linkish', () => {
+      const decided = setStance(s, 'fight', now, content);
+      view.fightPanel = null;
+      ctx.apply(decided.ok ? initiateEncounter(decided.state, now, content) : decided, true);
+    }, 'Leave it to chance: settle it now without playing it'),
     button('linkish', () => {
       view.fightPanel = null;
       view.fightArmed = false;

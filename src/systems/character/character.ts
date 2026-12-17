@@ -1,10 +1,11 @@
 // The character: identity, traits, conditions, and the hidden tags that come from all of it.
 // There are no numeric attributes. What a character can do is a question of tags.
+import { newHealth } from '../health/health.js';
 import { loadoutTags } from '../inventory/inventory.js';
 import type { Character, CharacterDefs, Origin, Severity } from './types.js';
 
 export function createCharacter(id: string, name: string): Character {
-  return { id, name, traits: [], conditions: [], equipment: {}, inventory: [] };
+  return { id, name, traits: [], conditions: [], health: newHealth(), injuries: [], equipment: {}, inventory: [] };
 }
 
 /** The union of tags from traits, conditions, equipment (and relics fitted to it) and carried tools. */
@@ -12,6 +13,7 @@ export function characterTags(c: Character, defs: CharacterDefs): Set<string> {
   const tags = loadoutTags(c, defs.items);
   for (const t of c.traits) for (const tag of defs.traits[t.id]?.tags ?? []) tags.add(tag);
   for (const k of c.conditions) for (const tag of defs.conditions[k.id]?.tags ?? []) tags.add(tag);
+  for (const i of c.injuries) for (const tag of defs.injuries[i.id]?.tags ?? []) tags.add(tag);
   return tags;
 }
 

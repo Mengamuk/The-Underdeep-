@@ -4,6 +4,8 @@ import type { CharacterDefs, Character, ConditionDef, TraitDef } from '../system
 import type { CodexDef } from '../systems/codex/types.js';
 import type { CombatDef, CombatRules, EncounterRecord, EnemyDef } from '../systems/combat/types.js';
 import type { ItemDef } from '../systems/inventory/types.js';
+import type { BattleRules, LiveEnemyDef, LiveFight } from '../systems/battle/types.js';
+import type { InjuryDef } from '../systems/health/types.js';
 import type { RefugeDef, RefugeState } from '../systems/refuge/types.js';
 import type { RecipeDef, ResearchDef } from '../systems/research/types.js';
 import type { EncounterDef, EncounterState } from '../systems/scene/types.js';
@@ -13,6 +15,9 @@ export interface Content extends CharacterDefs {
   items: Record<string, ItemDef>;
   traits: Record<string, TraitDef>;
   conditions: Record<string, ConditionDef>;
+  injuries: Record<string, InjuryDef>;
+  live: Record<string, LiveEnemyDef>;
+  battle: BattleRules;
   codex: Record<string, CodexDef>;
   encounters: Record<string, EncounterDef>;
   world: WorldDef;
@@ -40,6 +45,8 @@ export interface GameState {
   encounters: Record<string, EncounterRecord>;
   /** The fight whose aftermath has not been shown to the player yet. */
   pendingReport: string | null;
+  /** A fight being played round by round, or null. */
+  fight: LiveFight | null;
   /** Set when the character has died. */
   dead: { region: string; hex: { q: number; r: number }; at: number } | null;
   encounter: EncounterState | null;

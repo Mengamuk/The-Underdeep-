@@ -1,12 +1,15 @@
 // The settlement's other destinations. Each is a plain scrolling panel built from the same game calls the
 // old Refuge screen used; none of them decides whether anything succeeds.
 import { advanceRefuge, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw } from '../../state/game.js';
+import { refugeTreatInjury } from '../../state/expedition.js';
 import { countIn } from '../../systems/inventory/inventory.js';
+import * as Refuge from '../../systems/refuge/refuge.js';
 import { recipeBlocker, researchBlocker } from '../../systems/research/research.js';
 import { h } from '../dom.js';
 import type { Ctx } from '../context.js';
 import { icon } from '../components/icons.js';
-import { ago, badge, faint, heading, list, option, row, small } from '../components/ui.js';
+import { ago, badge, duration, faint, heading, list, option, row, small } from '../components/ui.js';
+import { healthBar, injuryState, refugeNeed } from '../components/vitals.js';
 import { buildingInfo, jobText } from './model.js';
 import { costText, debugOn } from './shared.js';
 
@@ -77,6 +80,23 @@ export function renderResearch(ctx: Ctx): HTMLElement {
   return panel(g);
 }
 
+/** Your own health and injuries, and what proper care at the Refuge would take. */
+function careList(ctx: Ctx): HTMLElement {
+  const { state: s, content } = ctx;
+  const c = s.character;
+  const box = h('div', {}, healthBar(c));
+  if (c.injuries.length === 0) box.append(faint('You are in one piece. Rest restores health with time.'));
+  for (const inj of c.injuries) {
+    const def = content.injuries[inj.id]!;
+    const need = refugeNeed(s, content, inj.id);
+    const cared = inj.recovering !== null;
+    const act = cared ? null : small('Treat', () => ctx.apply(refugeTreatInjury(s, inj.id, content)), need.ok ? '' : 'off');
+    act?.setAttribute('title', need.text);
+    box.append(h('div', { class: 'injury', title: def.description }, h('div', { class: 'grow' }, h('strong', {}, def.name), h('div', { class: 'desc' }, cared ? `${def.refuge.text} About ${duration((inj.recovering ?? 0) * content.refuge.tickMs)} more.` : need.text)), badge(injuryState(inj, content), cared ? 'good' : 'wait'), act));
+  }
+  return box;
+}
+
 export function renderResidents(ctx: Ctx): HTMLElement {
   const { state: s, content } = ctx;
   const r = s.refuge;
@@ -87,7 +107,8 @@ export function renderResidents(ctx: Ctx): HTMLElement {
     const state = job ? 'working' : p.assignment?.kind === 'rest' ? 'resting' : 'free';
     ul.append(row(p.name, [traits, job ? jobText(content, job) : ''].filter(Boolean).join('. ') || null, badge(state, job ? 'wait' : state === 'resting' ? 'cool' : 'good')));
   }
-  return panel(group(`Who lives here (${r.inhabitants.length} of ${r.capacity})`, ul, faint('For now everyone shares the dorm. Houses of their own come later.')));
+  const care = group('Your care', careList(ctx), faint(Refuge.hasFacility(r, content.refuge, 'infirmary') ? 'The infirmary halves the time it takes.' : 'An infirmary would halve the time care takes.'));
+  return panel(care, group(`Who lives here (${r.inhabitants.length} of ${r.capacity})`, ul, faint('For now everyone shares the dorm. Houses of their own come later.')));
 }
 
 /** There is no defence system yet. This shows what is real, the radio, and says plainly what is not. */

@@ -66,12 +66,18 @@ export function loadGame(json: string, content: Content): { state: GameState; re
   state.dead ??= null;
   state.pendingReport ??= null;
   state.world.caches ??= [];
+  state.world.deposits ??= {};
+  state.world.searched ??= {};
+  state.world.stages ??= {};
   state.encounter ??= null;
+  state.fight ??= null;
   state.note ??= '';
 
   // Content that no longer exists is dropped, not fatal.
   const c = state.character;
   c.conditions ??= [];
+  c.health ??= { current: 20, max: 20 };
+  c.injuries ??= [];
   c.inventory ??= [];
   c.equipment ??= {};
   c.traits = c.traits.filter((t) => content.traits[t.id] || (report.dropped.push(`trait ${t.id}`), false));

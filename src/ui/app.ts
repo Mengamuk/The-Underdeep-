@@ -3,7 +3,8 @@
 import { clockOf } from '../core/time.js';
 import { loadContent } from '../content/index.js';
 import { diffNotices } from './settlement/model.js';
-import { atRefuge, newGame, settleEncounters, syncRefuge } from '../state/game.js';
+import { atRefuge, newGame } from '../state/game.js';
+import { catchUp as catchUpState } from '../state/live.js';
 import { loadGame, normalizeCodex, serializeGame } from '../state/persistence.js';
 import type { GameState, StepResult } from '../state/types.js';
 import { slotsUsed } from '../systems/inventory/inventory.js';
@@ -12,6 +13,7 @@ import { button, h, type Child } from './dom.js';
 import { renderDock } from './components/dock.js';
 import { icon } from './components/icons.js';
 import { chip, duration } from './components/ui.js';
+import { healthBar } from './components/vitals.js';
 import { renderCharacter } from './screens/character.js';
 import { renderInventory } from './screens/inventory.js';
 import { renderJournal } from './screens/journal.js';
@@ -19,8 +21,8 @@ import { renderRefuge } from './screens/refuge.js';
 import { renderStart } from './screens/start.js';
 import { renderWorld } from './screens/world.js';
 
-const SAVE_KEY = 'underdeep.save.v4';
-const OLDER_SAVE_KEYS = ['underdeep.save.v3', 'underdeep.save.v2'];
+const SAVE_KEY = 'underdeep.save.v5';
+const OLDER_SAVE_KEYS = ['underdeep.save.v4', 'underdeep.save.v3', 'underdeep.save.v2'];
 const CODEX_KEY = 'underdeep.codex.v2';
 
 export function start(root: HTMLElement): void {
@@ -28,7 +30,7 @@ export function start(root: HTMLElement): void {
   let state: GameState | null = null;
   let message = '';
   let confirmNew = false;
-  const view: ViewState = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
+  const view: ViewState = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, siteOpen: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
   const now = (): number => Date.now();
 
   // ---- storage (every call guarded; storage can be blocked) ------------------------------------
@@ -128,7 +130,7 @@ export function start(root: HTMLElement): void {
   });
 
   const resetView = (): void => {
-    Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' } satisfies ViewState);
+    Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, siteOpen: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' } satisfies ViewState);
   };
 
   const begin = (traitId: string): void => {
@@ -182,7 +184,7 @@ export function start(root: HTMLElement): void {
     time.setAttribute('title', clock.night ? 'Night in the Underdeep' : 'Daylight above, lamplight below');
     const full = slotsUsed(state.character) >= content.carrySlots;
     bar.append(
-      h('div', { class: 'chips' }, time, chip('bag', `${slotsUsed(state.character)}/${content.carrySlots}`, full ? 'warn' : ''), chip('people', String(state.refuge.inhabitants.length))),
+      h('div', { class: 'chips' }, healthBar(state.character, true), time, chip('bag', `${slotsUsed(state.character)}/${content.carrySlots}`, full ? 'warn' : ''), chip('people', String(state.refuge.inhabitants.length))),
       button(`menu-btn${confirmNew ? ' armed' : ''}`, pressNew, icon('book')),
     );
     const menu = bar.querySelector('.menu-btn');
@@ -203,7 +205,7 @@ export function start(root: HTMLElement): void {
     // The Refuge has its own header (resources, population, settings), so the general bar steps aside there.
     const parts: Child[] = [state && view.tab === 'refuge' ? null : topbar(), h('main', { class: 'stage' }, ...stage)];
     if (state) {
-      const attention = !!state.engagement || !!state.pendingReport || !!state.dead;
+      const attention = !!state.engagement || !!state.fight || !!state.pendingReport || !!state.dead;
       parts.push(renderDock(view.tab, (t) => ctxFor(state!).show(t), { world: attention && view.tab !== 'world' }, atRefuge(state, content) ? {} : { refuge: 'Only reachable from inside the Refuge' }));
     }
     root.replaceChildren(...parts.filter((p): p is Node | string => Boolean(p)));
@@ -226,14 +228,12 @@ export function start(root: HTMLElement): void {
     if (!state) return;
     const before = state;
     const t = now();
-    const refuge = syncRefuge(before, t, content);
-    const settled = settleEncounters(refuge.ok ? refuge.state : before, t, content);
-    const next = settled.ok ? settled.state : refuge.ok ? refuge.state : before;
+    const next = catchUpState(before, t, content);
     if (next === before) return;
     noteChanges(before, next);
     state = next;
     persist();
-    const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead;
+    const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead || next.fight !== before.fight || next.character.health.current !== before.character.health.current;
     if (fightChanged || !state.encounter || view.tab === 'refuge') render();
   };
 
