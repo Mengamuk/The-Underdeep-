@@ -18,10 +18,14 @@ export function createRefuge(def: RefugeDef): RefugeState {
     storage: [],
     jobs: [],
     research: { done: [] },
+    discoveries: [],
     nextId: 1,
     lastSyncAt: null,
   };
-  for (const c of def.startingStorage) addTo(r.storage, c.item, c.qty);
+  for (const c of def.startingStorage) {
+    addTo(r.storage, c.item, c.qty);
+    r.discoveries.push(`item:${c.item}`);
+  }
   return r;
 }
 

@@ -2,7 +2,7 @@
 // ruined rooms can be cleared, cleared rooms can be given a use, and built ones offer what their facility does.
 import { refugeBuild, refugeMake, refugeRepair } from '../../state/game.js';
 import { canAfford } from '../../systems/inventory/inventory.js';
-import { recipeBlocker } from '../../systems/research/research.js';
+import { recipeBlocker, recipeKnown } from '../../systems/research/research.js';
 import { button, h } from '../dom.js';
 import type { Ctx } from '../context.js';
 import { icon } from '../components/icons.js';
@@ -50,7 +50,7 @@ export function renderSheet(ctx: Ctx, info: BuildingInfo): HTMLElement {
       if (info.category === 'laboratory') acts.append(option('Study something', 'Research that needs this room.', () => ctx.setView({ settlementView: 'research', refugeRoom: null }), 'flask'));
       if (info.category === 'hearth' || info.category === 'dwelling') acts.append(option('See who lives here', null, () => ctx.setView({ settlementView: 'residents', refugeRoom: null }), 'people'));
       for (const d of Object.values(content.recipes)) {
-        if (!d.facility || (d.facility !== room.facility && d.facility !== info.category)) continue;
+        if (!d.facility || (d.facility !== room.facility && d.facility !== info.category) || !recipeKnown(r, content, d.id)) continue;
         const why = recipeBlocker(r, content, d.id);
         const o = option(`Make ${d.name.toLowerCase()}`, why ?? `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), 'gear');
         if (why) o.classList.add('off');

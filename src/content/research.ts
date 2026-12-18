@@ -12,6 +12,7 @@ export const RESEARCH: ResearchDef[] = [
   },
   {
     id: 'glimmer_study',
+    discover: 'item:glimmer_shard',
     name: 'The habits of glimmer',
     description: 'What a crystal does with light, and how to ask it for more.',
     requires: ['salvage_craft'],
@@ -44,6 +45,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: 'bandage',
+    discover: 'item:nest_down',
     name: 'Linen bandages',
     description: 'Strips of nest down, boiled and rolled tight.',
     inputs: [{ item: 'nest_down', qty: 1 }],
@@ -63,6 +65,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: 'grappling_hook',
+    discover: 'item:brass_cog',
     name: 'A grappling hook',
     description: 'Iron claws, and a cog for the swivel.',
     inputs: [{ item: 'scrap_iron', qty: 2 }, { item: 'brass_cog', qty: 1 }],
@@ -73,6 +76,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: 'specimen_kit',
+    discover: 'item:spore_pod',
     name: 'A specimen kit',
     description: 'Jars, cork, wax and a pair of long tongs.',
     inputs: [{ item: 'salvaged_timber', qty: 1 }, { item: 'bandage', qty: 1 }, { item: 'scrap_iron', qty: 1 }],
@@ -83,6 +87,7 @@ export const RECIPES: RecipeDef[] = [
   },
   {
     id: 'sweetleaf_bandage',
+    discover: 'item:sweet_leaf',
     name: 'Sweetleaf dressings',
     description: 'Leaves pressed into linen. Worth three plain bandages.',
     inputs: [{ item: 'sweet_leaf', qty: 1 }],

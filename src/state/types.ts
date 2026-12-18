@@ -29,6 +29,8 @@ export interface Content extends CharacterDefs {
   carrySlots: number;
   /** A multiplier on every ambush chance (default 1). A tuning knob: 0 makes the world quiet. */
   ambushRate?: number;
+  /** The Codex entry a discovery unlocks, by discovery key (`item:glimmer_shard`). */
+  discoveryCodex: Record<string, string>;
   startingTraits: string[];
   startingItems: { item: string; qty: number; equip?: boolean }[];
 }
@@ -53,6 +55,8 @@ export interface GameState {
   flags: Record<string, number>;
   /** Persistent across expeditions. */
   codex: string[];
+  /** Things found out in the world that the Refuge has not yet been shown: `item:<id>`, `creature:<id>`. Lost if the explorer dies. */
+  finds: string[];
 }
 
 export type StepResult = { ok: true; state: GameState } | { ok: false; state: GameState; error: string };

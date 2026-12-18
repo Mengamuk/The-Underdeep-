@@ -48,6 +48,14 @@ export function validateContent(c: Content): string[] {
   validateWorld(c, p, cond);
   validateRefuge(c, p);
   validateCombat(c, p);
+  // Discoveries: every key a recipe or study waits on must be something that can actually be found.
+  const keyOk = (k: string): boolean => (k.startsWith('item:') ? !!c.items[k.slice(5)] : k.startsWith('creature:') ? !!c.enemies[k.slice(9)] : false);
+  for (const d of [...Object.values(c.research), ...Object.values(c.recipes)]) if (d.discover && !keyOk(d.discover)) p.push(`${d.id}: unknown discovery "${d.discover}"`);
+  for (const [k, entry] of Object.entries(c.discoveryCodex)) {
+    if (!keyOk(k)) p.push(`discoveryCodex: unknown discovery "${k}"`);
+    if (!c.codex[entry]) p.push(`discoveryCodex: unknown codex entry "${entry}"`);
+  }
+
   return p;
 }
 

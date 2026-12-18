@@ -1,4 +1,4 @@
-export type CodexCategory = 'creature' | 'phenomenon' | 'technology' | 'place' | 'trait' | 'condition';
+export type CodexCategory = 'creature' | 'phenomenon' | 'technology' | 'place' | 'trait' | 'condition' | 'material';
 
 export interface CodexDef {
   id: string;

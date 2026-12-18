@@ -15,4 +15,9 @@ export const CODEX: CodexDef[] = [
   { id: 'machine_map', category: 'technology', title: 'The woven map', note: 'It showed me the tunnels, in light, on its own ceiling. It remembers more of this place than I ever will.' },
   { id: 'lower_gate', category: 'place', title: 'The open gate', note: 'The lift rose to a gate that was already open. The air above is thin and warm, and it smells of somewhere that is still lived in.' },
   { id: 'humming_wall', category: 'phenomenon', title: 'The humming wall', note: 'The crystals in the Run are tuned to one another. Press an ear to the wall and you can hear them agree.' },
+  { id: 'find_glimmer_shard', category: 'material', title: 'Glimmer shard', note: 'A sliver of crystal that holds light long after the lamp is gone. Someone at the Study will want to look at this.' },
+  { id: 'find_brass_cog', category: 'material', title: 'Brass cog', note: 'Heavy for its size, and cut so cleanly that nothing down here could have made it. It would turn a swivel nicely.' },
+  { id: 'find_nest_down', category: 'material', title: 'Nest down', note: 'Pale fibre shed by something that sleeps high up. Soft, dry, and clean enough to boil into dressings.' },
+  { id: 'find_spore_pod', category: 'material', title: 'Spore pod', note: 'It breathes, faintly, even cut free. Keeping one alive would take a proper kit.' },
+  { id: 'find_sweet_leaf', category: 'material', title: 'Sweet leaf', note: 'Bitter to the nose, calming on a wound. The residents will know what to do with it.' },
 ];

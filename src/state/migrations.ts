@@ -1,7 +1,7 @@
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-export const CURRENT_VERSION = 6;
+export const CURRENT_VERSION = 7;
 export const SAVE_FORMAT = 'underdeep-save';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -98,7 +98,21 @@ export const migrate5to6: Migration = (s) => {
   return { ...rest, version: 6, fight };
 };
 
-export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6 };
+/**
+ * v7: discoveries. What an older save already holds (in the pack, worn, or in the stores) counts as discovered,
+ * so nobody loses sight of a recipe they could already use. Nothing is read from content.
+ */
+export const migrate6to7: Migration = (s) => {
+  const keys = new Set<string>();
+  const items = [...(s.character?.inventory ?? []), ...(s.refuge?.storage ?? [])];
+  for (const i of items) if (i?.itemId) keys.add(`item:${i.itemId}`);
+  for (const inst of Object.values(s.character?.equipment ?? {})) { const id = (inst as { itemId?: string } | null)?.itemId; if (id) keys.add(`item:${id}`); }
+  for (const k of s.refuge?.discoveries ?? []) keys.add(k);
+  // A save with no Refuge at all is repaired when it loads, and gets its discoveries then.
+  return { ...s, version: 7, finds: [], ...(s.refuge ? { refuge: { ...s.refuge, discoveries: [...keys] } } : {}) };
+};
+
+export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6, 6: migrate6to7 };
 
 export class MigrationError extends Error {}
 

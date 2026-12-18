@@ -4,7 +4,7 @@ import { advanceRefuge, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw }
 import { refugeTreatInjury } from '../../state/expedition.js';
 import { countIn } from '../../systems/inventory/inventory.js';
 import * as Refuge from '../../systems/refuge/refuge.js';
-import { recipeBlocker, researchBlocker } from '../../systems/research/research.js';
+import { recipeBlocker, recipeKnown, researchBlocker, researchKnown } from '../../systems/research/research.js';
 import { h } from '../dom.js';
 import type { Ctx } from '../context.js';
 import { icon } from '../components/icons.js';
@@ -41,6 +41,7 @@ export function renderProduction(ctx: Ctx): HTMLElement {
 
   const make = group('Making');
   for (const d of Object.values(content.recipes)) {
+    if (!recipeKnown(r, content, d.id)) continue;
     const why = recipeBlocker(r, content, d.id);
     const o = option(d.name, why ?? `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), 'gear');
     if (why) o.classList.add('off');
@@ -68,6 +69,7 @@ export function renderResearch(ctx: Ctx): HTMLElement {
   const r = s.refuge;
   const g = group('Research');
   for (const d of Object.values(content.research)) {
+    if (!researchKnown(r, content, d.id)) continue;
     if (r.research.done.includes(d.id)) {
       g.append(h('p', { class: 'st-faint' }, `${d.name}: understood.`));
       continue;

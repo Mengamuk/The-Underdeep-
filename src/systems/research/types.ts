@@ -10,6 +10,8 @@ export interface ResearchDef {
   duration: number;
   /** A facility category that must exist in a built room. */
   facility?: string;
+  /** Hidden until the Refuge has been shown this (a discovery key). Absent: known from the start. */
+  discover?: string;
 }
 
 export interface RecipeDef {
@@ -21,5 +23,7 @@ export interface RecipeDef {
   /** A facility id that must exist in a built room. */
   facility: string | null;
   requiresResearch?: string;
+  /** Hidden until the Refuge has been shown this (a discovery key). Absent: known from the start. */
+  discover?: string;
   duration: number;
 }

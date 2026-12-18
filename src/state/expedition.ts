@@ -28,6 +28,7 @@ export function die(next: GameState, nowMs: number): void {
   const { region, hex } = next.world.position;
   next.world.caches.push({ id: `cache:${nowMs}:${next.character.id}`, region, hex: { ...hex }, from: next.character.name, items });
   next.dead = { region, hex: { ...hex }, at: nowMs };
+  next.finds = [];
 }
 
 /** Time passes out here. Untreated injuries do their work, and may kill. */

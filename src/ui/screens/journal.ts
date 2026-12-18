@@ -6,6 +6,7 @@ import { entriesByCategory } from '../../systems/codex/codex.js';
 import { paper, segmented } from '../components/ui.js';
 
 const CATEGORY_TITLES: Record<CodexCategory, string> = {
+  material: 'Materials',
   creature: 'Creatures',
   phenomenon: 'Strange things',
   technology: 'Old machinery',

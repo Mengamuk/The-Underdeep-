@@ -13,7 +13,14 @@ export interface Work {
 
 /** Returns false, and leaves the item behind, when the pack has no room. */
 export function giveItem(w: Work, itemId: string, qty = 1): boolean {
-  return Inv.tryGive(w.state.character, itemId, w.content.carrySlots, qty);
+  const ok = Inv.tryGive(w.state.character, itemId, w.content.carrySlots, qty);
+  if (ok) noteFind(w.state, `item:${itemId}`);
+  return ok;
+}
+
+/** Something found out in the world. It only becomes knowledge when it is brought back to the Refuge. */
+export function noteFind(state: { finds: string[]; refuge: { discoveries: string[] } }, key: string): void {
+  if (!state.finds.includes(key) && !state.refuge.discoveries.includes(key)) state.finds.push(key);
 }
 
 export function addCodex(w: Work, id: string): void {

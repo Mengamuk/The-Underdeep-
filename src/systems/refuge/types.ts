@@ -90,6 +90,8 @@ export interface RefugeState {
   storage: ItemInstance[];
   jobs: Job[];
   research: { done: string[] };
+  /** What the settlement has been shown and understands: `item:<id>` and `creature:<id>`. Recorded when a find is brought home. */
+  discoveries: string[];
   nextId: number;
   /** Wall-clock time (ms) the clock was last brought up to date; null until first synced. */
   lastSyncAt?: number | null;

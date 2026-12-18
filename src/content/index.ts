@@ -47,6 +47,17 @@ export function buildContent(): Content {
     combats: Object.fromEntries(COMBATS.map((d) => [d.id, d])),
     combat: COMBAT_RULES,
     carrySlots: 6,
+    discoveryCodex: {
+      'item:glimmer_shard': 'find_glimmer_shard',
+      'item:brass_cog': 'find_brass_cog',
+      'item:nest_down': 'find_nest_down',
+      'item:spore_pod': 'find_spore_pod',
+      'item:sweet_leaf': 'find_sweet_leaf',
+      'creature:glimmerjaw': 'glimmerjaw',
+      'creature:gnawling': 'gnawling',
+      'creature:ridge_stalker': 'ridge_stalker',
+      'creature:deep_stalker': 'deep_stalker',
+    },
     startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
     startingItems: [
       { item: 'hatchet', qty: 1, equip: true },

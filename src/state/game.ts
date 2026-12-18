@@ -2,7 +2,7 @@
 // and joining the systems together (scene, world, refuge, combat, equipment).
 import { createRng } from '../core/rng.js';
 import type { HexCoord } from '../core/hex.js';
-import { addTrait, giveItem, type Work } from '../systems/rules/effects.js';
+import { addTrait, giveItem, noteFind, type Work } from '../systems/rules/effects.js';
 import { allHold, type EvalCtx } from '../systems/rules/conditions.js';
 import { createCharacter, characterTags } from '../systems/character/character.js';
 import { addCondition } from '../systems/character/character.js';
@@ -44,6 +44,7 @@ export function newGame(seed: number, startingTrait: string, content: Content, c
     dead: null,
     flags: {},
     codex: [...codex],
+    finds: [],
   };
   const w: Work = { state, content };
   for (const s of content.startingItems) {
@@ -51,6 +52,9 @@ export function newGame(seed: number, startingTrait: string, content: Content, c
     if (s.equip) Inv.equip(state.character, s.item, content.items);
   }
   addTrait(w, startingTrait, 'selected');
+  // What you set out with is already known at home.
+  for (const s of content.startingItems) if (!state.refuge.discoveries.includes(`item:${s.item}`)) state.refuge.discoveries.push(`item:${s.item}`);
+  state.finds = [];
   return state;
 }
 
@@ -119,6 +123,7 @@ export function visitPoi(state: GameState, poiId: string, content: Content): Ste
   if (here?.pois.some((p) => p.kind === 'hostile' && (!p.hidden || World.poiProgress(state.world, p.id).found) && !hostileCleared(state, p))) return fail(state, 'Something is watching');
   const next = clone(state);
   const blocked = useObject(next, view.poi, content);
+  bringHome(next, content);
   return blocked ? { ...blocked, state } : { ok: true, state: next };
 }
 
@@ -130,10 +135,25 @@ export function moveTo(state: GameState, target: HexCoord, content: Content): St
   const next = clone(state);
   const r = World.travelTo(next.world, content.world, target);
   if (!r.ok) return fail(state, r.error);
-  return { ok: true, state: arrive(next) };
+  return { ok: true, state: arrive(next, content) };
 }
 
-function arrive(next: GameState): GameState {
+/**
+ * Bringing a find home is what makes it knowledge: the Refuge records it, and the Codex entry it unlocks is written.
+ * Nothing is recorded out in the field, and an explorer who dies loses what they had not yet brought back.
+ */
+export function bringHome(next: GameState, content: Content): void {
+  if (next.dead || next.finds.length === 0 || !atRefuge(next, content)) return;
+  for (const key of next.finds) {
+    if (!next.refuge.discoveries.includes(key)) next.refuge.discoveries.push(key);
+    const entry = content.discoveryCodex[key];
+    if (entry) addEntry(next.codex, content.codex, entry);
+  }
+  next.finds = [];
+}
+
+function arrive(next: GameState, content: Content): GameState {
+  bringHome(next, content);
   return next;
 }
 
@@ -149,7 +169,7 @@ export function useLink(state: GameState, linkId: string, content: Content): Ste
   const next = clone(state);
   const r = World.travelLink(next.world, content.world, link);
   if (!r.ok) return fail(state, r.error);
-  return { ok: true, state: arrive(next) };
+  return { ok: true, state: arrive(next, content) };
 }
 
 /** Where the character has been and what is left to do there. */
@@ -199,6 +219,7 @@ function refugeStep(state: GameState, content: Content, needsPresence: boolean, 
   if (needsPresence && !atRefuge(state, content)) return fail(state, 'You have to be at the Refuge for that.');
   if (busy(state)) return fail(state, 'Not now.');
   const next = clone(state);
+  bringHome(next, content);
   const r = op(next);
   return r.ok ? { ok: true, state: next } : fail(state, r.error);
 }
@@ -278,6 +299,7 @@ export function openEncounter(next: GameState, poi: PoiDef, nowMs: number, conte
     next.encounters[id] = Fight.createEncounter({ id, def, site: { ...nearby(next), poiId: poi.id }, initiator: asWho(next, content), now: nowMs, seed, stance }, content);
   }
   next.engagement = id;
+  for (const e of def.enemies) noteFind(next, `creature:${e.enemy}`);
   return null;
 }
 
