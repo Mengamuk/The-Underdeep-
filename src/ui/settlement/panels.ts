@@ -9,7 +9,7 @@ import { h } from '../dom.js';
 import type { Ctx } from '../context.js';
 import { icon } from '../components/icons.js';
 import { ago, badge, duration, faint, heading, list, option, row, small } from '../components/ui.js';
-import { healthBar, injuryState, refugeNeed } from '../components/vitals.js';
+import { conditionChip, injuryState, refugeNeed } from '../components/vitals.js';
 import { buildingInfo, jobText } from './model.js';
 import { costText, debugOn } from './shared.js';
 
@@ -86,8 +86,8 @@ export function renderResearch(ctx: Ctx): HTMLElement {
 function careList(ctx: Ctx): HTMLElement {
   const { state: s, content } = ctx;
   const c = s.character;
-  const box = h('div', {}, healthBar(c));
-  if (c.injuries.length === 0) box.append(faint('You are in one piece. Rest restores health with time.'));
+  const box = h('div', {}, conditionChip(c));
+  if (c.injuries.length === 0 && c.health.current < c.health.max) box.append(faint('Rest at the Refuge will mend you.'));
   for (const inj of c.injuries) {
     const def = content.injuries[inj.id]!;
     const need = refugeNeed(s, content, inj.id);

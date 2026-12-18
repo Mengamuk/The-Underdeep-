@@ -1,22 +1,25 @@
 // Health and injuries as the player sees them: a bar with current/max, and named injuries with what they do.
-import { isCritical } from '../../systems/health/health.js';
+import { refugeCost } from '../../systems/health/health.js';
+import * as Refuge from '../../systems/refuge/refuge.js';
 import { countOf } from '../../systems/inventory/inventory.js';
 import type { Content, GameState } from '../../state/types.js';
 import type { Character } from '../../systems/character/types.js';
 import { h } from '../dom.js';
 import { icon } from './icons.js';
 
-/** A health bar with the numbers beside it. Turns red and pulses when health is critical. */
-export function healthBar(c: Character, compact = false): HTMLElement {
-  const { current, max } = c.health;
-  const pct = Math.max(0, Math.min(100, Math.round((current / max) * 100)));
-  const crit = isCritical(c.health);
-  const bar = h('div', { class: `hp${crit ? ' crit' : ''}${compact ? ' compact' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(max), 'aria-valuenow': String(current), 'aria-label': `Health ${current} of ${max}${crit ? ', critical' : ''}` });
-  const fill = h('div', { class: 'hp-fill' });
-  fill.style.width = `${pct}%`;
-  bar.append(icon('flask'), h('div', { class: 'hp-track' }, fill), h('b', {}, `${current}/${max}`));
-  if (crit && !compact) bar.append(h('span', { class: 'hp-warn' }, 'Critical'));
-  return bar;
+/** How the body is doing, in words and an icon. There are no bars and no numbers: you read the condition, not a meter. */
+export type Condition = { id: 'sound' | 'shaken' | 'hurt' | 'dire'; label: string; icon: 'heart' | 'cross' | 'drop' | 'alert' };
+export function conditionOf(c: Character): Condition {
+  const r = c.health.current / c.health.max;
+  if (r >= 0.85 && c.injuries.length === 0) return { id: 'sound', label: 'Sound', icon: 'heart' };
+  if (r >= 0.6) return { id: 'shaken', label: 'Shaken', icon: 'cross' };
+  if (r >= 0.3) return { id: 'hurt', label: 'Hurt', icon: 'drop' };
+  return { id: 'dire', label: 'Barely standing', icon: 'alert' };
+}
+
+export function conditionChip(c: Character): HTMLElement {
+  const k = conditionOf(c);
+  return h('div', { class: `cond ${k.id}`, role: 'status', title: k.label }, icon(k.icon), h('b', {}, k.label));
 }
 
 /** Where an injury stands, in words. */
@@ -38,7 +41,10 @@ export function fieldNeed(state: GameState, content: Content, injuryId: string):
 
 export function refugeNeed(state: GameState, content: Content, injuryId: string): { ok: boolean; text: string } {
   const def = content.injuries[injuryId]!;
-  const parts = def.refuge.cost.map((c) => `${c.qty} ${content.items[c.item]?.name.toLowerCase() ?? c.item}`);
-  const ok = def.refuge.cost.every((c) => (state.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
-  return { ok, text: parts.length ? `Costs ${parts.join(' and ')} from the stores.` : 'Costs nothing but time.' };
+  if (def.tier === 'grave' && !Refuge.hasFacility(state.refuge, content.refuge, 'infirmary')) return { ok: false, text: 'Needs an infirmary.' };
+  const cost = refugeCost(def);
+  const parts = cost.map((c) => `${c.qty} ${content.items[c.item]?.name.toLowerCase() ?? c.item}`);
+  const ok = cost.every((c) => (state.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
+  const fast = Refuge.hasFacility(state.refuge, content.refuge, 'infirmary') ? ' The infirmary halves the time.' : '';
+  return { ok, text: (parts.length ? `Costs ${parts.join(' and ')} from the stores.` : def.tier === 'minor' ? 'Free. It only takes time.' : 'Costs nothing but time.') + fast };
 }

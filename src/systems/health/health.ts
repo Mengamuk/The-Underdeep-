@@ -90,10 +90,13 @@ export function fieldTreat(c: Character, defs: InjuryDefs, items: ItemDefs, inju
 }
 
 /** What the Refuge would spend to treat this injury, and whether the stores cover it. */
+/** What a treatment costs. Minor injuries are looked after for free, from the first day. */
+export const refugeCost = (def: InjuryDefs[string]): { item: string; qty: number }[] => (def.tier === 'minor' ? [] : def.refuge.cost);
+
 export function refugeCan(stores: ItemInstance[], defs: InjuryDefs, injuryId: string): boolean {
   const def = defs[injuryId];
   if (!def) return false;
-  return def.refuge.cost.every((c) => (stores.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
+  return refugeCost(def).every((c) => (stores.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
 }
 
 /** Proper care at the Refuge: supplies from the shared stores, then time. */
@@ -102,8 +105,9 @@ export function refugeTreat(c: Character, stores: ItemInstance[], defs: InjuryDe
   const def = defs[injuryId];
   if (!inj || !def) return { ok: false, error: 'You are not suffering from that.' };
   if (inj.recovering !== null) return { ok: false, error: 'You are already being cared for.' };
+  if (def.tier === 'grave' && !faster) return { ok: false, error: 'That needs an infirmary.' };
   if (!refugeCan(stores, defs, injuryId)) return { ok: false, error: 'The stores cannot cover that treatment yet.' };
-  if (!spend(def.refuge.cost)) return { ok: false, error: 'The stores cannot cover that treatment yet.' };
+  if (!spend(refugeCost(def))) return { ok: false, error: 'The stores cannot cover that treatment yet.' };
   inj.recovering = faster ? Math.max(1, Math.ceil(def.refuge.ticks / 2)) : def.refuge.ticks;
   inj.stabilized = true;
   return { ok: true, text: def.refuge.text };
@@ -113,7 +117,7 @@ export function refugeTreat(c: Character, stores: ItemInstance[], defs: InjuryDe
  * Rest at the Refuge. Injuries under care mend one tick at a time; a body that is not bleeding regains health.
  * Returns the injuries that have healed.
  */
-export function recover(c: Character, defs: InjuryDefs, ticks: number): string[] {
+export function recover(c: Character, defs: InjuryDefs, ticks: number, infirmary = false): string[] {
   const healed: string[] = [];
   for (const inj of [...c.injuries]) {
     if (inj.recovering === null) continue;
@@ -124,7 +128,7 @@ export function recover(c: Character, defs: InjuryDefs, ticks: number): string[]
     }
   }
   const bleeding = c.injuries.some((i) => (defs[i.id]?.bleed ?? 0) > 0 && !i.stabilized);
-  if (!bleeding) heal(c, ticks * 2);
+  if (!bleeding) heal(c, ticks * 2 * (infirmary ? 2 : 1)); // a proper bed doubles what rest restores
   void defs;
   return healed;
 }

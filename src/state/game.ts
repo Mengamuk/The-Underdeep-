@@ -247,7 +247,7 @@ export function syncRefuge(state: GameState, nowMs: number, content: Content): S
   if (ticks <= 0) return { ok: true, state };
   const next = clone(state);
   Refuge.advance(next.refuge, content, ticks);
-  if (atRefuge(next, content) && !next.dead) recover(next.character, content.injuries, ticks);
+  if (atRefuge(next, content) && !next.dead) recover(next.character, content.injuries, ticks, Refuge.hasFacility(next.refuge, content.refuge, 'infirmary'));
   next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
   return { ok: true, state: next };
 }
@@ -256,7 +256,7 @@ export function syncRefuge(state: GameState, nowMs: number, content: Content): S
 export function advanceRefuge(state: GameState, ticks: number, content: Content): StepResult {
   const next = clone(state);
   Refuge.advance(next.refuge, content, ticks);
-  if (atRefuge(next, content) && !next.dead) recover(next.character, content.injuries, ticks);
+  if (atRefuge(next, content) && !next.dead) recover(next.character, content.injuries, ticks, Refuge.hasFacility(next.refuge, content.refuge, 'infirmary'));
   return { ok: true, state: next };
 }
 

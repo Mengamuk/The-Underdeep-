@@ -6,8 +6,12 @@ export interface Health {
   max: number;
 }
 
+/** How much care it takes. Minor: the Refuge looks after it for free. Serious: needs supplies. Grave: needs an infirmary as well. */
+export type CareTier = 'minor' | 'serious' | 'grave';
+
 export interface InjuryDef {
   id: string;
+  tier: CareTier;
   name: string;
   description: string;
   /** The line recorded in the field notes the first time it is suffered. */
