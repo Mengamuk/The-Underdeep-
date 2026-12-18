@@ -12,7 +12,12 @@ and how to report findings.
 ## What exists
 
 - Five sections: World, Refuge, Character, Inventory, Journal (bottom navigation).
-- A hex map across two regions, five trait-driven exploration scenes, three hostile sites.
+- A visual, tap-to-interact world: each hex is an illustrated scene with objects you tap (a locked dome, a vein, a
+  rubble heap to search, a creature standing guard). No menus of actions and no narration.
+- About 37 hexes in the home region. Most are plain and can be searched; about a third hold one special place that
+  needs a tool or a trait. Hostile creatures guard some hexes, and others hide something that may wake when you work.
+- A tactical fight screen (arena, hearts, injuries, four action icons, items) that shows what happened instead of
+  writing it down.
 - Asynchronous automated combat: encounters are persistent, have a preparation window and a nightfall deadline,
   and resolve on their own, including while the page is closed.
 - The Refuge: rooms, storage, research and crafting, running on real time.

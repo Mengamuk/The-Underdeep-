@@ -24,10 +24,6 @@ export interface LiveEnemyDef {
   fleeAt?: number;
   /** What it does when you use these. */
   reacts: { light?: boolean; noise?: boolean };
-  /** What the player sees before each intent lands. */
-  tell: Record<Intent, string>;
-  /** How it hits. */
-  strike: string;
 }
 
 export interface BattleRules {
@@ -66,8 +62,32 @@ export interface LiveFight {
   stunned: number;
   /** A bonus for the first blow, from the ability readied beforehand. */
   opener: number;
-  log: string[];
+  /** Surprised: the fight began without any chance to prepare. */
+  ambushed: boolean;
+  /** What happened in the round just played, as events for the screen to show. Never prose. */
+  events: BattleEvent[];
 }
+
+/** What the screen animates. Structured on purpose: the engine says what happened, the interface shows it. */
+export type BattleEvent =
+  | { t: 'strike'; weak: boolean }
+  | { t: 'brace' }
+  | { t: 'move'; to: Distance }
+  | { t: 'flare'; worked: boolean }
+  | { t: 'bell'; worked: boolean }
+  | { t: 'bandage'; worked: boolean }
+  | { t: 'break_away'; worked: boolean }
+  | { t: 'hurt'; heavy: boolean; blocked: boolean }
+  | { t: 'injury'; id: string }
+  | { t: 'foe_misses'; why: 'dodged' | 'short' }
+  | { t: 'foe_reels' }
+  | { t: 'foe_blind' }
+  | { t: 'foe_dazed' }
+  | { t: 'foe_closes' }
+  | { t: 'foe_waits' }
+  | { t: 'foe_flees' }
+  | { t: 'foe_down' }
+  | { t: 'you_down' };
 
 export type BattleAction =
   | { kind: 'attack' }

@@ -142,17 +142,14 @@ export function resolveEncounter(rec: EncounterRecord, defs: CombatDefs, resolve
   const rules = defs.combat;
   const def = defs.combats[rec.defId]!;
   const ev = evaluate(rec, defs, resolvedAt);
-  const nameOf = (id: string) => rec.participants.find((p) => p.id === id)?.name ?? id;
   const results: Record<string, ParticipantResult> = {};
   for (const p of rec.participants) results[p.id] = { fate: 'unharmed', injuries: [], loot: [], consumed: [], discoveries: [] };
   const base = { resolvedAt, atNight: ev.atNight, appliedTo: [] as string[] };
-  const names = list(ev.active.map((p) => p.name));
-  const place = ev.atNight ? ' Night had come to the place.' : '';
 
   // The initiator's stance: slip away rather than fight a fight that is already lost.
   const predicted = ev.active.length === 0 ? 'disaster' : bandOf(ev.kill, ev.stand, ev.menace, defs);
   if (ev.active.length === 0 || (rec.stance === 'withdraw_if_outmatched' && (predicted === 'retreat' || predicted === 'disaster') && ev.foe.escapable)) {
-    return { ...base, band: 'withdrawn', story: [`${names || 'Nobody'} took the measure of the ${ev.foe.names} and judged it too much.${place}`, 'They slipped away before it came to a fight. The creature is still there.'], results, world: [] };
+    return { ...base, band: 'withdrawn', results, world: [] };
   }
 
   // Luck: two draws, then one per participant and one per loot entry, always in the same order.
@@ -200,26 +197,5 @@ export function resolveEncounter(rec: EncounterRecord, defs: CombatDefs, resolve
   else if (band === 'stalemate' || band === 'retreat') world.push({ change: `weakened:${site}`, ...(def.respawnMs ? { until: resolvedAt + def.respawnMs } : {}) });
   else world.push({ change: `emboldened:${site}`, ...(def.respawnMs ? { until: resolvedAt + def.respawnMs } : {}) });
 
-  // A few lines built from what actually decided it.
-  const story: string[] = [];
-  const foe = ev.foe.names;
-  const brought = ev.active.flatMap((p) => [...(p.readied.ability && rules.abilities[p.readied.ability] ? [rules.abilities[p.readied.ability]!.name.toLowerCase()] : []), ...p.readied.items.map((i) => defs.items[i.item]?.name.toLowerCase() ?? i.item)]);
-  const opening: Record<Band, string> = {
-    rout: `${names} met the ${foe} and broke it almost at once.`,
-    victory: `${names} met the ${foe} and brought it down.`,
-    costly_victory: `${names} brought the ${foe} down, and paid for it.`,
-    stalemate: `${names} could not put the ${foe} down, and it could not get through them. It gave up the ground.`,
-    retreat: `${names} could not hold against the ${foe} and fell back.`,
-    disaster: `${names} ${ev.active.length > 1 ? 'were' : 'was'} overrun by the ${foe}.`,
-    withdrawn: '',
-  };
-  story.push(opening[band] + place);
-  if (brought.length) story.push(`They had ${list(brought)} ready, and it was all spent.`);
-  const caughtOut = ev.active.some((p) => ev.env.some((e) => { const u = rules.environments[e]?.unless; return u && !p.tags.includes(u.tag); }));
-  if (caughtOut) story.push('The place worked against anyone who came unprepared for it.');
-  if (hurt.length) story.push(`${list(hurt)} came away hurt.`);
-  if (dead.length) story.push(`${list(dead)} did not come back.`);
-  void nameOf;
-
-  return { ...base, band, story, results, world };
+  return { ...base, band, results, world };
 }

@@ -2,11 +2,6 @@ import type { Content } from '../state/types.js';
 import type { CodexDef } from '../systems/codex/types.js';
 import { CODEX } from './codex.js';
 import { COMBATS, COMBAT_CODEX, COMBAT_RULES, ENEMIES } from './combat.js';
-import { breathingGarden } from './encounters/garden.js';
-import { glimmerjaw } from './encounters/glimmerjaw.js';
-import { silentLift } from './encounters/lift.js';
-import { sleepingMachine } from './encounters/machine.js';
-import { emptyNest } from './encounters/nest.js';
 import { SITE_CODEX } from './sites.js';
 import { INJURIES } from './injuries.js';
 import { BATTLE_RULES, LIVE_ENEMIES } from './live.js';
@@ -40,7 +35,6 @@ export function buildContent(): Content {
     items: Object.fromEntries(ITEMS.map((i) => [i.id, i])),
     traits: Object.fromEntries(TRAITS.map((t) => [t.id, t])),
     codex: Object.fromEntries([...CODEX, ...COMBAT_CODEX, ...selfEntries()].map((c) => [c.id, c])),
-    encounters: Object.fromEntries([glimmerjaw, silentLift, breathingGarden, sleepingMachine, emptyNest].map((e) => [e.id, e])),
     conditions: Object.fromEntries(CONDITIONS.map((c) => [c.id, c])),
     injuries: Object.fromEntries(INJURIES.map((i) => [i.id, i])),
     live: LIVE_ENEMIES,

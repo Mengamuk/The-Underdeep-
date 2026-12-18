@@ -8,7 +8,6 @@ import type { BattleRules, LiveEnemyDef, LiveFight } from '../systems/battle/typ
 import type { InjuryDef } from '../systems/health/types.js';
 import type { RefugeDef, RefugeState } from '../systems/refuge/types.js';
 import type { RecipeDef, ResearchDef } from '../systems/research/types.js';
-import type { EncounterDef, EncounterState } from '../systems/scene/types.js';
 import type { WorldDef, WorldState } from '../systems/world/types.js';
 
 export interface Content extends CharacterDefs {
@@ -19,7 +18,6 @@ export interface Content extends CharacterDefs {
   live: Record<string, LiveEnemyDef>;
   battle: BattleRules;
   codex: Record<string, CodexDef>;
-  encounters: Record<string, EncounterDef>;
   world: WorldDef;
   refuge: RefugeDef;
   research: Record<string, ResearchDef>;
@@ -29,6 +27,8 @@ export interface Content extends CharacterDefs {
   combat: CombatRules;
   /** How many places the pack has. Each kind of item takes one place, however many you hold. */
   carrySlots: number;
+  /** A multiplier on every ambush chance (default 1). A tuning knob: 0 makes the world quiet. */
+  ambushRate?: number;
   startingTraits: string[];
   startingItems: { item: string; qty: number; equip?: boolean }[];
 }
@@ -49,13 +49,10 @@ export interface GameState {
   fight: LiveFight | null;
   /** Set when the character has died. */
   dead: { region: string; hex: { q: number; r: number }; at: number } | null;
-  encounter: EncounterState | null;
-  /** Run-level flags: knowledge (k_*), world changes made by encounters (w_*), bookkeeping (done_*, visits_*). */
+  /** Run-level flags. */
   flags: Record<string, number>;
   /** Persistent across expeditions. */
   codex: string[];
-  /** A short line about something that happened outside an encounter. */
-  note: string;
 }
 
 export type StepResult = { ok: true; state: GameState } | { ok: false; state: GameState; error: string };

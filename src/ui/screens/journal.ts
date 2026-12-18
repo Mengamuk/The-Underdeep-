@@ -1,8 +1,9 @@
 import { h } from '../dom.js';
+import { icon } from '../components/icons.js';
 import type { Ctx } from '../context.js';
 import type { CodexCategory } from '../../systems/codex/types.js';
 import { entriesByCategory } from '../../systems/codex/codex.js';
-import { hero, paper, segmented } from '../components/ui.js';
+import { paper, segmented } from '../components/ui.js';
 
 const CATEGORY_TITLES: Record<CodexCategory, string> = {
   creature: 'Creatures',
@@ -16,9 +17,8 @@ const CATEGORY_TITLES: Record<CodexCategory, string> = {
 export function renderJournal(ctx: Ctx): HTMLElement {
   const { state: s, content, view } = ctx;
   const wrap = h('div', {});
-  wrap.append(hero('book', 'Field notes', s.codex.length ? `${s.codex.length} ${s.codex.length === 1 ? 'entry' : 'entries'}, written as you learn` : 'The pages are blank'));
   if (s.codex.length === 0) {
-    wrap.append(paper(h('p', { class: 'prose' }, 'The pages are blank. They will not stay that way.')));
+    wrap.append(paper(h('div', { class: 'blank' }, icon('book'))));
     return wrap;
   }
   const groups = entriesByCategory(s.codex, content.codex);

@@ -6,8 +6,10 @@ Add `#debug` to the address to show a "Skip ahead (testing)" button in the Refug
 
 ## What to try
 
-1. **Start and explore.** Pick a trait, walk the map, enter each scene. Different traits should open different options.
-2. **Scenes.** Try more than one approach in the same scene (start a new journal to retry).
+1. **Explore.** Pick a trait and tap hexes on the little map. In each scene tap objects: a padlock or a tool badge
+   means you are missing something and can come back. Tap the rubble to search; it runs out.
+2. **Guards and ambushes.** A creature standing in a hex blocks searching and looting until you deal with it.
+   A hidden one can wake while you dig or search (occasionally). Check that the rules hold and that the odds feel fair.
 3. **Combat.** Visit the three hostile sites (Crystal Run burrow, The Ridge ledge, the Warm Gallery lair).
    Prepare (ability, item, stance), try Call for help (only against stronger enemies, once), then Fight or wait.
    Leave the page and come back after the deadline: the aftermath should be waiting.

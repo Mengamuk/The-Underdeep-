@@ -26,8 +26,10 @@ export interface ViewState {
   /** Short notices of things that happened in the Refuge, shown briefly and then dropped. */
   notices: Notice[];
   fightPanel: FightPanel;
-  /** The site whose actions are open on the World screen. */
-  siteOpen: string | null;
+  /** The object in the scene whose actions are open. */
+  selected: string | null;
+  /** Visual feedback from the last step, shown once and then dropped. */
+  fx: import('./fx.js').Fx[];
   /** Set after the first tap on a fight that looks deadly, so it takes a second tap. */
   fightArmed: boolean;
   callText: string | null;

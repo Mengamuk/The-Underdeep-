@@ -69,9 +69,7 @@ export function loadGame(json: string, content: Content): { state: GameState; re
   state.world.deposits ??= {};
   state.world.searched ??= {};
   state.world.stages ??= {};
-  state.encounter ??= null;
   state.fight ??= null;
-  state.note ??= '';
 
   // Content that no longer exists is dropped, not fatal.
   const c = state.character;
@@ -113,11 +111,6 @@ export function loadGame(json: string, content: Content): { state: GameState; re
     report.repaired.push('refuge');
   }
 
-  const enc = state.encounter;
-  if (enc && !content.encounters[enc.defId]?.nodes[enc.nodeId]) {
-    state.encounter = null;
-    report.dropped.push(`encounter ${enc.defId}`);
-  }
   for (const [id, rec] of Object.entries(state.encounters)) {
     if (!content.combats[rec.defId]) {
       delete state.encounters[id];

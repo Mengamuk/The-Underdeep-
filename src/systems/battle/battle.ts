@@ -5,7 +5,7 @@ import { characterTags } from '../character/character.js';
 import type { Character, CharacterDefs } from '../character/types.js';
 import { addInjury, damage, fieldTreat, isDown, stepInjuries } from '../health/health.js';
 import { countOf, take } from '../inventory/inventory.js';
-import type { BattleAction, BattleRules, FightResult, Intent, LiveEnemyDef, LiveFight } from './types.js';
+import type { BattleAction, BattleEvent, BattleRules, FightResult, Intent, LiveEnemyDef, LiveFight } from './types.js';
 
 /** The things the rules know how to use in a fight. */
 export const FIGHT_ITEMS = ['flare', 'bell', 'bandage'];
@@ -22,7 +22,7 @@ export interface RoundReport {
   ok: boolean;
   error?: string;
   result: FightResult | null;
-  lines: string[];
+  events: BattleEvent[];
 }
 
 const pick = <T>(rng: Rng, items: { item: T; weight: number }[]): T => {
@@ -35,13 +35,13 @@ const pick = <T>(rng: Rng, items: { item: T; weight: number }[]): T => {
   return items[items.length - 1]!.item;
 };
 
-/** The enemy's condition, in words. */
-export function conditionWords(f: LiveFight): string {
+/** How much of its strength the enemy has left, in quarters (4 = unhurt, 1 = barely standing). The screen shows pips, never numbers. */
+export function conditionPips(f: LiveFight): number {
   const r = f.hp / f.maxHp;
-  if (r > 0.75) return 'unhurt';
-  if (r > 0.5) return 'hurt';
-  if (r > 0.25) return 'badly hurt';
-  return 'barely standing';
+  if (r > 0.75) return 4;
+  if (r > 0.5) return 3;
+  if (r > 0.25) return 2;
+  return 1;
 }
 
 export function startFight(args: { encounterId: string | null; poiId: string; enemyId: string; site: LiveFight['site']; from: LiveFight['from']; opener?: number; now: number }, enemy: LiveEnemyDef, rng: Rng): LiveFight {
@@ -60,7 +60,8 @@ export function startFight(args: { encounterId: string | null; poiId: string; en
     dazzled: 0,
     stunned: 0,
     opener: args.opener ?? 0,
-    log: [],
+    ambushed: false,
+    events: [],
   };
   f.intent = chooseIntent(f, enemy, rng);
   return f;
@@ -95,10 +96,10 @@ export function canDo(f: LiveFight, c: Character, action: BattleAction, defs: Ba
 export function playRound(f: LiveFight, c: Character, action: BattleAction, defs: BattleDefs, escapable: boolean, rng: Rng): RoundReport {
   const { enemy, rules, enemyName } = defs;
   const why = canDo(f, c, action, defs, escapable);
-  if (why) return { ok: false, error: why, result: null, lines: [] };
+  if (why) return { ok: false, error: why, result: null, events: [] };
 
   const tags = characterTags(c, defs.character);
-  const lines: string[] = [];
+  const ev: BattleEvent[] = [];
   let result: FightResult | null = null;
   let braced = false;
   let moved = false;
@@ -115,39 +116,36 @@ export function playRound(f: LiveFight, c: Character, action: BattleAction, defs
       }
       if (f.intent === 'guard') dmg = Math.ceil(dmg / 2);
       f.hp = Math.max(0, f.hp - dmg);
-      lines.push(f.intent === 'guard' ? `You strike, but it has its guard up.` : `You hit the ${enemyName.toLowerCase()}.`);
+      ev.push({ t: 'strike', weak: f.intent === 'guard' });
       break;
     }
     case 'defend':
       braced = true;
-      lines.push('You set your feet and brace.');
+      ev.push({ t: 'brace' });
       break;
     case 'reposition':
       moved = true;
       f.distance = f.distance === 'far' ? 'close' : 'far';
-      lines.push(f.distance === 'close' ? 'You close the distance.' : 'You back away, eyes on it.');
+      ev.push({ t: 'move', to: f.distance });
       break;
     case 'item': {
       if (action.item === 'flare') {
         take(c, 'flare', 1);
-        if (enemy.reacts.light) {
-          f.dazzled = rules.dazzleRounds;
-          lines.push(`The flare tears the dark open. The ${enemyName.toLowerCase()} recoils, blinded.`);
-        } else lines.push('The flare burns bright and does nothing to it.');
+        if (enemy.reacts.light) f.dazzled = rules.dazzleRounds;
+        ev.push({ t: 'flare', worked: !!enemy.reacts.light });
       } else if (action.item === 'bell') {
         take(c, 'bell', 1);
+        ev.push({ t: 'bell', worked: !!enemy.reacts.noise });
         if (enemy.reacts.noise) {
-          lines.push(`You fling the bell far into the dark. The ${enemyName.toLowerCase()} turns toward the sound and is gone.`);
           result = 'lured';
           enemyActs = false;
-        } else lines.push('The bell rings out. It does not even look.');
+        }
       } else if (action.item === 'bandage') {
         const target = c.injuries.find((i) => !i.stabilized && i.recovering === null && defs.character.injuries[i.id]?.field);
         const r = target ? fieldTreat(c, defs.character.injuries, defs.character.items, target.id) : null;
-        lines.push(r && r.ok ? r.text : 'You fumble with it.');
+        ev.push({ t: 'bandage', worked: !!r && r.ok });
       } else {
         take(c, action.item, 1);
-        lines.push(`You use the ${defs.character.items[action.item]?.name.toLowerCase() ?? 'thing'}.`);
       }
       break;
     }
@@ -159,104 +157,105 @@ export function playRound(f: LiveFight, c: Character, action: BattleAction, defs
       if (tags.has('hobbled')) p -= e.hobbled;
       if (f.intent === 'charge' || f.intent === 'lunge' || f.intent === 'frenzy') p -= e.committed;
       p = Math.min(e.max, Math.max(e.min, p));
-      if (chance(rng, p)) {
-        lines.push('You break away and run.');
+      const ok = chance(rng, p);
+      ev.push({ t: 'break_away', worked: ok });
+      if (ok) {
         result = 'fled';
         enemyActs = false;
-      } else lines.push('You try to break away and it cuts you off.');
+      }
       break;
     }
   }
 
   if (!result && f.hp <= 0) {
-    lines.push(`The ${enemyName.toLowerCase()} goes down and does not get up.`);
-    return { ok: true, result: 'won', lines };
+    ev.push({ t: 'foe_down' });
+    f.events = ev;
+    return { ok: true, result: 'won', events: ev };
   }
 
   if (!result && enemyActs) {
     if (f.stunned > 0) {
       f.stunned -= 1;
-      lines.push(`The ${enemyName.toLowerCase()} is still shaking itself off.`);
+      ev.push({ t: 'foe_dazed' });
     } else if (f.dazzled > 0) {
       f.dazzled -= 1;
-      lines.push(`The ${enemyName.toLowerCase()} claws at its eyes.`);
+      ev.push({ t: 'foe_blind' });
     } else {
       const out = enemyTurn(f, c, defs, rng, braced, moved);
-      lines.push(...out.lines);
+      ev.push(...out.events);
       if (out.result) result = out.result;
     }
   }
 
   if (!result) {
     const step = stepInjuries(c, defs.character.injuries);
-    lines.push(...step.notes);
     if (step.died || isDown(c.health)) result = 'lost';
   }
-  if (result === 'lost') lines.push('You cannot stay on your feet.');
+  if (result === 'lost') ev.push({ t: 'you_down' });
 
   if (!result) {
     f.round += 1;
     f.intent = chooseIntent(f, enemy, rng);
   }
-  f.log = [...lines];
-  return { ok: true, result, lines };
+  f.ambushed = false;
+  f.events = ev;
+  return { ok: true, result, events: ev };
 }
 
-function enemyTurn(f: LiveFight, c: Character, defs: BattleDefs, rng: Rng, braced: boolean, moved: boolean): { lines: string[]; result: FightResult | null } {
-  const { enemy, rules, enemyName } = defs;
-  const name = enemyName.toLowerCase();
-  const lines: string[] = [];
-  const hit = (amount: number): FightResult | null => {
+function enemyTurn(f: LiveFight, c: Character, defs: BattleDefs, rng: Rng, braced: boolean, moved: boolean): { events: BattleEvent[]; result: FightResult | null } {
+  const { enemy, rules } = defs;
+  const events: BattleEvent[] = [];
+  const hit = (amount: number, blocked: boolean): FightResult | null => {
     const tags = characterTags(c, defs.character);
     let guard = 0;
     for (const [tag, g] of Object.entries(rules.tagGuard)) if (tags.has(tag)) guard += g;
     const dealt = Math.max(1, Math.round(amount) - guard);
-    lines.push(`${enemy.strike} You take a hard blow.`);
+    events.push({ t: 'hurt', heavy: dealt >= Math.max(3, c.health.max * 0.2), blocked });
     const down = damage(c, dealt);
-    for (const inj of enemy.injuries) if (chance(rng, inj.chance) && addInjury(c, defs.character.injuries, inj.id) === 'added') lines.push(`${defs.character.injuries[inj.id]?.name ?? inj.id} is the price.`);
+    for (const inj of enemy.injuries) if (chance(rng, inj.chance) && addInjury(c, defs.character.injuries, inj.id) === 'added') events.push({ t: 'injury', id: inj.id });
     return down ? 'lost' : null;
   };
 
   switch (f.intent) {
     case 'retreat':
-      lines.push(`The ${name} breaks off and vanishes into the dark.`);
-      return { lines, result: 'enemy_fled' };
+      events.push({ t: 'foe_flees' });
+      return { events, result: 'enemy_fled' };
     case 'stalk':
       f.distance = 'close';
-      lines.push(`The ${name} circles, closer than before.`);
-      return { lines, result: null };
+      events.push({ t: 'foe_closes' });
+      return { events, result: null };
     case 'guard':
-      lines.push(`The ${name} holds its ground, ready for you.`);
-      return { lines, result: null };
+      events.push({ t: 'foe_waits' });
+      return { events, result: null };
     case 'charge': {
       if (moved) {
         f.stunned = 1;
-        lines.push(`You slip aside as it crashes past. It is slow to turn.`);
-        return { lines, result: null };
+        events.push({ t: 'foe_misses', why: 'dodged' }, { t: 'foe_reels' });
+        return { events, result: null };
       }
       if (braced) {
         f.stunned = 1;
-        lines.push(`It slams into your guard and reels back.`);
-        return { lines, result: hit(enemy.damage * 0.5) };
+        events.push({ t: 'foe_reels' });
+        return { events, result: hit(enemy.damage * 0.5, true) };
       }
-      return { lines, result: hit(enemy.damage * 1.5) };
+      return { events, result: hit(enemy.damage * 1.5, false) };
     }
     case 'lunge': {
       if (f.distance === 'far') {
         f.distance = 'close';
-        lines.push(`The ${name} lunges and falls short.`);
-        return { lines, result: null };
+        events.push({ t: 'foe_misses', why: 'short' });
+        return { events, result: null };
       }
       if (moved && chance(rng, rules.dodgeLunge)) {
-        lines.push('It lunges and you are already moving. It misses.');
-        return { lines, result: null };
+        events.push({ t: 'foe_misses', why: 'dodged' });
+        return { events, result: null };
       }
-      return { lines, result: hit(braced ? enemy.damage * 0.5 : enemy.damage) };
+      return { events, result: hit(braced ? enemy.damage * 0.5 : enemy.damage, braced) };
     }
     case 'ambush':
     case 'frenzy': {
       const base = f.intent === 'frenzy' ? enemy.damage * 1.5 : enemy.damage;
-      return { lines, result: hit(braced ? base * 0.5 : base) };
+      return { events, result: hit(braced ? base * 0.5 : base, braced) };
     }
   }
 }

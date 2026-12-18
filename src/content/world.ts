@@ -1,5 +1,6 @@
 import type { WorldDef } from '../systems/world/types.js';
-import { HEX_ADDONS, NEW_HEXES } from './sites.js';
+import { GARDEN_HEART, HEX_ADDONS, LIFT, MACHINE, NEST, NEW_HEXES } from './sites.js';
+import { WILD_HEXES } from './wild.js';
 
 export const REGION_HOME = 'lantern_galleries';
 export const REGION_WARM = 'warm_reaches';
@@ -28,7 +29,6 @@ const BASE_WORLD: WorldDef = {
                 description: 'A collapsed lean-to, picked over but not finished.',
                 kind: 'resource',
                 yields: [{ item: 'salvaged_timber', qty: 2 }, { item: 'scrap_iron', qty: 2 }],
-                text: 'You drag what is still straight and still iron out of the rubble and pile it by the stove.',
               },
             ],
           },
@@ -37,41 +37,26 @@ const BASE_WORLD: WorldDef = {
           coord: { q: 1, r: 0 },
           name: 'The Breathing Garden',
           description: 'A cavern of pale vines, shivering slowly. The air here tastes faintly of fruit.',
-          location: {
-            id: 'breathing_garden',
-            autoPoi: 'garden_heart',
-            pois: [{ id: 'garden_heart', name: 'The garden', description: 'Look closer.', kind: 'encounter', encounterId: 'breathing_garden' }],
-          },
+          location: { id: 'breathing_garden', pois: [GARDEN_HEART] },
         },
         {
           coord: { q: 0, r: -1 },
           name: 'Glimmerjaw Hollow',
           description: 'Crystals line the walls, throwing back your lamplight in pieces. The air smells of wet stone and old bone.',
-          location: {
-            id: 'glimmerjaw_hollow',
-            autoPoi: 'the_hollow',
-            pois: [{ id: 'the_hollow', name: 'The hollow', description: 'Look closer.', kind: 'encounter', encounterId: 'glimmerjaw' }],
-          },
+          salvage: [{ item: 'glimmer_shard', chance: 0.3, qty: 1 }],
+          location: { id: 'glimmerjaw_hollow', pois: [{ id: 'the_hollow', name: 'The glimmerjaw', description: 'Pale, long-limbed, hanging from the crystals.', kind: 'hostile', combatId: 'glimmerjaw_lair' }] },
         },
         {
           coord: { q: -1, r: 0 },
           name: 'The Silent Shaft',
           description: 'A landing at the edge of a dead shaft. The air does not move here.',
-          location: {
-            id: 'silent_shaft',
-            autoPoi: 'the_lift',
-            pois: [{ id: 'the_lift', name: 'The lift', description: 'Look closer.', kind: 'encounter', encounterId: 'silent_lift' }],
-          },
+          location: { id: 'silent_shaft', pois: [LIFT] },
         },
         {
           coord: { q: -1, r: 1 },
           name: 'The Dormant Hall',
           description: 'A long hall, and in it, something the size of a barn, ticking.',
-          location: {
-            id: 'dormant_hall',
-            autoPoi: 'the_machine',
-            pois: [{ id: 'the_machine', name: 'The machine', description: 'Look closer.', kind: 'encounter', encounterId: 'sleeping_machine' }],
-          },
+          location: { id: 'dormant_hall', pois: [MACHINE] },
         },
         {
           coord: { q: 0, r: 1 },
@@ -79,10 +64,9 @@ const BASE_WORLD: WorldDef = {
           description: 'A rough shelf of rock above a drop. In its angle, a bowl of fibre.',
           location: {
             id: 'the_ridge',
-            autoPoi: 'the_nest',
             pois: [
-              { id: 'the_nest', name: 'The nest', description: 'Look closer.', kind: 'encounter', encounterId: 'empty_nest' },
-              { id: 'the_ledge', name: 'The ledge above the nest', description: 'Fibre hangs from the ceiling here. Something up there is listening.', kind: 'hostile', combatId: 'stalker_ledge' },
+              NEST,
+              { id: 'the_ledge', name: 'The stalker', description: 'Something up there is listening.', kind: 'hostile', combatId: 'stalker_ledge' },
             ],
           },
         },
@@ -92,7 +76,6 @@ const BASE_WORLD: WorldDef = {
           description: 'A quiet gallery of leaning crystals, humming softly in the dark. Nothing here but light and echo.',
           location: {
             id: 'crystal_run',
-            autoPoi: 'fallen_shard',
             pois: [
               {
                 id: 'fallen_shard',
@@ -100,7 +83,6 @@ const BASE_WORLD: WorldDef = {
                 description: 'Something bright on the path.',
                 kind: 'resource',
                 yields: [{ item: 'glimmer_shard', qty: 1 }],
-                text: 'A loose shard of crystal has fallen across the path, and still holds some light. You pocket it.',
               },
               {
                 id: 'gnawling_burrow',
@@ -115,7 +97,6 @@ const BASE_WORLD: WorldDef = {
                 description: 'The crystals here are singing, very quietly, to one another.',
                 kind: 'lore',
                 codex: 'humming_wall',
-                text: 'You press an ear to the wall. The crystals are tuned to one another, and the note is a good one.',
               },
             ],
           },
@@ -142,7 +123,6 @@ const BASE_WORLD: WorldDef = {
                 description: 'Scratched at about the height of a hand.',
                 kind: 'lore',
                 codex: 'lower_gate',
-                text: 'Someone scratched tally marks into the iron, then stopped counting. Whatever the number was, it was not a small one.',
               },
             ],
           },
@@ -165,7 +145,6 @@ const BASE_WORLD: WorldDef = {
       from: { region: REGION_HOME, hex: { q: -1, r: 0 } },
       to: { region: REGION_WARM, hex: { q: 0, r: 0 } },
       label: 'Ride the repaired lift',
-      text: 'The cage lifts with a sigh and carries you out of the Galleries. At the top the gate stands open.',
       requires: [{ world: 'lift_repaired' }],
     },
     {
@@ -173,7 +152,6 @@ const BASE_WORLD: WorldDef = {
       from: { region: REGION_WARM, hex: { q: 0, r: 0 } },
       to: { region: REGION_HOME, hex: { q: -1, r: 0 } },
       label: 'Ride the lift back down',
-      text: 'The cage lowers you, humming, to the shaft landing.',
     },
   ],
 };
@@ -182,6 +160,6 @@ const BASE_WORLD: WorldDef = {
 export const WORLD: WorldDef = {
   ...BASE_WORLD,
   regions: BASE_WORLD.regions.map((r) =>
-    r.id !== REGION_HOME ? r : { ...r, hexes: [...r.hexes.map((h) => ({ ...h, ...(HEX_ADDONS[`${h.coord.q},${h.coord.r}`] ?? {}) })), ...NEW_HEXES] },
+    r.id !== REGION_HOME ? r : { ...r, hexes: [...r.hexes.map((h) => ({ ...h, ...(HEX_ADDONS[`${h.coord.q},${h.coord.r}`] ?? {}) })), ...NEW_HEXES, ...WILD_HEXES] },
   ),
 };

@@ -3,6 +3,7 @@ import { isAdjacent } from '../core/hex.js';
 import type { Cond } from '../core/cond.js';
 import type { Content } from '../state/types.js';
 import type { ActionDef } from '../systems/interact/types.js';
+import * as World from '../systems/world/world.js';
 
 export function validateSurvival(c: Content): string[] {
   const p: string[] = [];
@@ -31,7 +32,6 @@ export function validateSurvival(c: Content): string[] {
     if (!(e.hp > 0 && e.damage > 0)) p.push(`live enemy "${k}" needs health and damage`);
     if (e.intents.length === 0) p.push(`live enemy "${k}" has no intents`);
     for (const i of e.injuries) if (!c.injuries[i.id]) p.push(`live enemy "${k}" inflicts unknown injury "${i.id}"`);
-    for (const i of e.intents) if (!e.tell[i.intent]) p.push(`live enemy "${k}" has no tell for "${i.intent}"`);
   }
   for (const d of Object.values(c.combats)) for (const e of d.enemies) if (!c.live[e.enemy]) p.push(`combat "${d.id}" has an enemy with no live behaviour: "${e.enemy}"`);
 
@@ -58,7 +58,12 @@ export function validateSurvival(c: Content): string[] {
     }
     if (a.setsStage) stagesSet.add(`${a.setsStage.id}:${a.setsStage.to}`);
     if (a.needsStage) stagesNeeded.push({ id: `${a.needsStage.id}:${a.needsStage.atLeast}`, where });
-    if (!a.text) p.push(`${where}: no text`);
+    if (a.grants && !c.traits[a.grants]) p.push(`${where}: grants unknown trait "${a.grants}"`);
+    if (a.triggers) {
+      const t = World.findPoi(c.world, a.triggers.poi)?.poi;
+      if (!t || t.kind !== 'hostile' || !t.hidden) p.push(`${where}: triggers "${a.triggers.poi}", which is not a hidden hostile site`);
+      if (!(a.triggers.chance > 0 && a.triggers.chance <= 0.5)) p.push(`${where}: a trigger should be occasional (chance up to 0.5)`);
+    }
   };
 
   for (const region of c.world.regions) {
@@ -72,6 +77,11 @@ export function validateSurvival(c: Content): string[] {
         const poi = hex.location?.pois.find((x) => x.id === id);
         if (!poi) p.push(`${where}: reveals unknown point of interest "${id}"`);
         else if (!poi.hidden) p.push(`${where}: reveals "${id}", which is not hidden`);
+      }
+      if (hex.ambush) {
+        const poi = hex.location?.pois.find((x) => x.id === hex.ambush!.poi);
+        if (!poi || poi.kind !== 'hostile' || !poi.hidden) p.push(`${where}: ambush names "${hex.ambush.poi}", which is not a hidden hostile site in this hex`);
+        if (!(hex.ambush.chance > 0 && hex.ambush.chance <= 0.5)) p.push(`${where}: an ambush should be occasional (chance up to 0.5)`);
       }
       for (const cl of hex.clues ?? []) {
         if (!region.hexes.some((h) => h.coord.q === cl.about.q && h.coord.r === cl.about.r)) p.push(`${where}: clue "${cl.id}" is about a hex that does not exist`);

@@ -1,5 +1,5 @@
 // Asking whether a character can do something. Reads state, never changes it.
-import { allHold, check, type EvalCtx } from '../scene/conditions.js';
+import { allHold, check, type EvalCtx } from '../rules/conditions.js';
 import { countOf } from '../inventory/inventory.js';
 import type { ActionDef, Hazard, Requirement } from './types.js';
 import type { Character } from '../character/types.js';

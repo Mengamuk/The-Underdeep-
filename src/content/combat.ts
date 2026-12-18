@@ -79,6 +79,19 @@ export const ENEMIES: EnemyDef[] = [
     codex: 'ridge_stalker',
   },
   {
+    id: 'glimmerjaw',
+    name: 'Glimmerjaw',
+    description: 'Pale, long-limbed, hanging from the crystals.',
+    tier: 1,
+    tags: ['hunter'],
+    behaviours: ['hunts_sound', 'light_averse'],
+    toughness: 5,
+    menace: 4,
+    weaknesses: { 'item:flare': 2, lamp: 1 },
+    loot: [{ item: 'glimmer_tooth', qty: 1, chance: 0.6 }, { item: 'glimmer_lens', qty: 1, chance: 0.2 }],
+    codex: 'glimmerjaw',
+  },
+  {
     id: 'deep_stalker',
     name: 'Deep stalker',
     description: 'Older and larger than anything above it, and it does not let go.',
@@ -97,6 +110,7 @@ export const ENEMIES: EnemyDef[] = [
 export const COMBATS: CombatDef[] = [
   { id: 'gnawling_den', title: 'A gnawling den', enemies: [{ enemy: 'gnawling', count: 1 }], environment: ['dark'], maxParticipants: 2, respawnMs: 12 * HOUR },
   { id: 'stalker_ledge', title: 'The stalker’s ledge', enemies: [{ enemy: 'ridge_stalker', count: 1 }], environment: ['dark', 'narrow'], maxParticipants: 4, respawnMs: 24 * HOUR },
+  { id: 'glimmerjaw_lair', title: 'The glimmerjaw’s hollow', enemies: [{ enemy: 'glimmerjaw', count: 1 }], environment: ['dark'], maxParticipants: 3, respawnMs: 24 * HOUR },
   { id: 'deep_lair', title: 'The deep lair', enemies: [{ enemy: 'deep_stalker', count: 1 }], environment: ['dark'], maxParticipants: 4 },
 ];
 

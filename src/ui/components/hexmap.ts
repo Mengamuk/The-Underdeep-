@@ -43,9 +43,11 @@ export function renderHexMap(cells: MapCell[], label: string, size = 40): SVGSVG
       g.append(t);
     }
     g.append(svg('polygon', { class: 'hex-shadow', points: hexPoints(cx, cy + 3, size - 2) }), svg('polygon', { class: 'hex', points: hexPoints(cx, cy, size - 2) }));
-    const text = svg('text', { x: String(cx), y: String(cy + (cell.style === 'here' ? 16 : 4)) });
-    text.textContent = cell.label;
-    g.append(text);
+    if (cell.label) {
+      const text = svg('text', { x: String(cx), y: String(cy + (cell.style === 'here' ? 16 : 4)) });
+      text.textContent = cell.label;
+      g.append(text);
+    }
     if (cell.style === 'here') {
       // A small figure with a lamp: you are here.
       g.append(svg('circle', { cx: String(cx), cy: String(cy - 12), r: '5', class: 'me-head' }), svg('path', { d: `M${cx - 8} ${cy + 6}c0-8 4-12 8-12s8 4 8 12z`, class: 'me-body' }));

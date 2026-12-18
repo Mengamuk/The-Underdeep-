@@ -1,57 +1,56 @@
-// What a fight left behind, and what a death means. Both are written down, not animated.
-import { currentHex, dismissReport } from '../../state/game.js';
+// What a fight left behind, and what a death means. Shown as icons: what you took, what you spent, what it cost you.
+import { dismissReport } from '../../state/game.js';
 import type { Band } from '../../systems/combat/types.js';
-import { h } from '../dom.js';
+import { h, button } from '../dom.js';
 import type { Ctx } from '../context.js';
-import { icon, type IconName } from '../components/icons.js';
-import { ago, banner, eyebrow, paper, primary, prose } from '../components/ui.js';
+import { icon, itemIcon, type IconName } from '../components/icons.js';
 
-const TITLES: Record<Band, { title: string; tone: 'gain' | 'calm' | 'danger' }> = {
-  rout: { title: 'A clean victory', tone: 'gain' },
-  victory: { title: 'Victory', tone: 'gain' },
-  costly_victory: { title: 'A costly victory', tone: 'gain' },
-  stalemate: { title: 'A standoff', tone: 'calm' },
-  retreat: { title: 'Forced back', tone: 'danger' },
-  disaster: { title: 'Disaster', tone: 'danger' },
-  withdrawn: { title: 'You slipped away', tone: 'calm' },
+const BAND: Record<Band, { icon: IconName; tone: 'win' | 'mid' | 'loss'; label: string }> = {
+  rout: { icon: 'star', tone: 'win', label: 'Victory' },
+  victory: { icon: 'star', tone: 'win', label: 'Victory' },
+  costly_victory: { icon: 'star', tone: 'win', label: 'Costly victory' },
+  stalemate: { icon: 'shield', tone: 'mid', label: 'Standoff' },
+  retreat: { icon: 'back', tone: 'loss', label: 'Forced back' },
+  disaster: { icon: 'skull', tone: 'loss', label: 'Disaster' },
+  withdrawn: { icon: 'door', tone: 'mid', label: 'Slipped away' },
 };
 
-const line = (name: IconName, text: string): HTMLElement => h('li', {}, icon(name), h('span', {}, text));
+const stack = (ctx: Ctx, item: string, qty: number, cls: string): HTMLElement => {
+  const def = ctx.content.items[item];
+  return h('span', { class: `loot ${cls}`, title: def?.name ?? item }, icon(def ? itemIcon(def) : 'box'), qty > 1 ? h('b', {}, `×${qty}`) : null);
+};
 
 export function renderAftermath(ctx: Ctx): HTMLElement {
   const { state: s, content } = ctx;
   const rec = s.encounters[s.pendingReport!]!;
   const out = rec.outcome!;
   const mine = out.results[s.character.id];
+  const t = BAND[out.band];
   const def = content.combats[rec.defId]!;
-  const t = TITLES[out.band];
-  const name = (id: string): string => content.items[id]?.name.toLowerCase() ?? id;
   const away = ctx.now() - out.resolvedAt > 2 * 60_000;
-
-  const results = h('ul', { class: 'result-list' });
-  for (const l of mine?.loot ?? []) results.append(line('bag', `You took ${l.qty > 1 ? `${l.qty} ` : 'a '}${name(l.item)}.`));
-  for (const c of mine?.consumed ?? []) results.append(line('flask', `Used up: ${name(c.item)}${c.qty > 1 ? ` (${c.qty})` : ''}.`));
-  if (mine?.injuries.length) results.append(line('alert', 'You came away hurt.'));
-  for (const d of mine?.discoveries ?? []) results.append(line('book', `Written in your journal: ${content.codex[d]?.title ?? d}.`));
   const won = out.world.some((w) => w.change.startsWith('cleared:'));
-  const bolder = out.world.some((w) => w.change.startsWith('emboldened:'));
-  if (out.band !== 'withdrawn') results.append(line('flag', won ? 'The place is quiet now, for a while.' : bolder ? 'Whatever lives there is bolder now.' : 'It is still there, and less sure of itself.'));
-
+  const row = h('div', { class: 'loot-row' });
+  for (const l of mine?.loot ?? []) row.append(stack(ctx, l.item, l.qty, 'got'));
+  for (const c of mine?.consumed ?? []) row.append(stack(ctx, c.item, c.qty, 'spent'));
+  if (mine?.injuries.length) row.append(h('span', { class: 'loot hurt', title: 'Hurt' }, icon('drop')));
+  for (const d of mine?.discoveries ?? []) row.append(h('span', { class: 'loot page', title: content.codex[d]?.title ?? d }, icon('book')));
   return h(
     'div',
-    {},
-    banner(t.tone, out.band === 'withdrawn' ? 'door' : won ? 'flag' : 'skull', t.title, `${def.title}${out.atNight ? ', at night' : ''}`),
-    paper(away ? eyebrow(`While you were away · ${ago(ctx.now() - out.resolvedAt)}`) : eyebrow('Written down afterwards'), prose(s.note), results.children.length ? results : null, primary('Close the journal and move on', () => ctx.apply(dismissReport(s), true), 'check')),
+    { class: `after ${t.tone}` },
+    h('div', { class: 'after-medal' }, icon(t.icon)),
+    h('h2', { title: def.title }, t.label),
+    h('div', { class: 'after-meta' }, away ? icon('hourglass') : null, out.atNight ? icon('moon') : null, won ? icon('flag') : null),
+    row.children.length ? row : null,
+    button('btn onward', () => ctx.apply(dismissReport(s), true), icon('compass'), h('span', {}, 'Onward')),
   );
 }
 
 export function renderDeath(ctx: Ctx): HTMLElement {
-  const { state: s, content } = ctx;
-  const where = currentHex(s, content)?.name ?? 'the dark';
   return h(
     'div',
-    {},
-    banner('grave', 'skull', 'You did not come back', 'Your story ends here.'),
-    paper(eyebrow('The last page'), prose(s.note), prose(`It lies at ${where}. Whoever finds it may take it.`, 'note'), primary('Begin another journal', () => ctx.startAnew(), 'book')),
+    { class: 'after loss grave' },
+    h('div', { class: 'after-medal' }, icon('skull')),
+    h('div', { class: 'after-meta' }, icon('bag'), icon('flag')),
+    button('btn onward', () => ctx.startAnew(), icon('book'), h('span', {}, 'Begin again')),
   );
 }

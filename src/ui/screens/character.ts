@@ -3,9 +3,9 @@ import type { Ctx } from '../context.js';
 import { EQUIP_SLOTS, type EquipSlot } from '../../systems/inventory/types.js';
 import { unequipSlot } from '../../state/game.js';
 import { fieldTreatInjury } from '../../state/expedition.js';
-import { fieldNeed, healthBar, injuryState } from '../components/vitals.js';
+import { fieldNeed, injuryState } from '../components/vitals.js';
 import { icon, itemIcon, type IconName } from '../components/icons.js';
-import { badge, faint, heading, hero, page, slot, small } from '../components/ui.js';
+import { page, slot, small } from '../components/ui.js';
 
 const SLOT_TAGS: Record<EquipSlot, string> = { hand: 'Hand', body: 'Body', head: 'Head', light: 'Light', charm: 'Charm' };
 
@@ -26,65 +26,60 @@ function portrait(): HTMLElement {
 export function renderCharacter(ctx: Ctx): HTMLElement {
   const { state: s, content, view } = ctx;
   const c = s.character;
-  const wrap = h('div', {});
+  const wrap = h('div', { class: 'char' });
+  const hp = c.health;
+  const hearts = h('div', { class: `hearts big${hp.current <= hp.max * 0.35 ? ' crit' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(hp.max), 'aria-valuenow': String(hp.current), 'aria-label': 'Health' });
+  for (let i = 0; i < Math.ceil(hp.max / 2); i++) hearts.append(h('i', { class: i < Math.ceil(hp.current / 2) ? 'on' : '' }));
 
-  const hurt = c.conditions.filter((k) => k.revealed);
-  const wounded = c.injuries.length > 0;
-  const unwell = wounded || hurt.length > 0 || c.health.current < c.health.max;
-  wrap.append(hero('person', 'Character', 'Who you are, and what you have on you'));
-  wrap.append(
-    page(
-      h('div', { class: 'sheetrow' }, portrait(), h('div', {}, h('h2', {}, c.name), h('span', { class: `status${unwell ? ' hurt' : ''}` }, icon(unwell ? 'alert' : 'check'), unwell ? 'Hurt' : 'Steady'), faint(unwell ? 'Something is wrong, and it will not mend on its own quickly.' : 'A reliable pair of hands, always looking for what others miss.'))),
-    ),
-  );
-
-  // Health and injuries.
-  const body = page(heading('Your body'), healthBar(c));
-  for (const inj of c.injuries) {
-    const def = content.injuries[inj.id]!;
-    const need = fieldNeed(s, content, inj.id);
-    const treatable = !inj.stabilized && inj.recovering === null && need !== null;
-    const act = treatable ? small('Treat', () => ctx.apply(fieldTreatInjury(s, inj.id, content)), need.ok ? '' : 'off') : null;
-    if (act) act.setAttribute('title', need!.text);
-    body.append(h('div', { class: 'injury', title: def.description }, icon('alert'), h('div', { class: 'grow' }, h('strong', {}, def.name), h('div', { class: 'desc' }, `${def.description}${need && !inj.stabilized && inj.recovering === null ? ` ${need.text}` : ''}`)), badge(injuryState(inj, content), inj.recovering !== null ? 'good' : inj.stabilized ? 'cool' : 'wait'), act));
-  }
-  body.append(faint(wounded ? 'Binding a wound out here only stops it getting worse. Proper care means going home.' : 'No injuries. Health returns with rest at the Refuge.'));
-  wrap.append(body);
-
-  // Traits and what is wrong: only what has been revealed.
-  const traits = h('div', { class: 'chips-wrap' });
-  for (const t of c.traits) {
-    if (!t.revealed) continue; // hidden traits stay hidden until the story reveals them
-    const def = content.traits[t.id]!;
-    const how = t.origin === 'selected' ? 'chosen' : t.origin === 'acquired' ? 'gained' : 'forced';
-    const d = h('details', { class: 'trait' }, h('summary', {}, icon('star'), def.name, h('small', {}, how)), h('p', { class: 'desc' }, def.description));
-    traits.append(d);
-  }
-  wrap.append(page(heading('What you are'), traits.children.length ? traits : faint('Nothing you could put a name to yet.')));
-  if (hurt.length) {
-    const ul = h('div', { class: 'chips-wrap' });
-    for (const k of hurt) {
-      const def = content.conditions[k.id]!;
-      ul.append(h('details', { class: 'trait hurt' }, h('summary', {}, icon('alert'), def.name + (k.severity === 'serious' ? ' (deep)' : '')), h('p', { class: 'desc' }, def.description)));
-    }
-    wrap.append(page(heading('What is wrong'), ul));
-  }
-
-  // Worn and held.
-  const slots = h('div', { class: 'slots five' });
+  // The paper doll: you in the middle, what you wear and hold around you.
+  const slots = h('div', { class: 'doll' });
   for (const sl of EQUIP_SLOTS) {
     const inst = c.equipment[sl];
     const def = inst ? content.items[inst.itemId] : undefined;
-    slots.append(slot({ tag: SLOT_TAGS[sl], ...(def ? { name: def.name, icon: itemIcon(def) as IconName } : {}), on: view.gearSelection === sl }, def ? () => ctx.setView({ gearSelection: view.gearSelection === sl ? null : sl }) : undefined));
+    const el = slot({ tag: SLOT_TAGS[sl], ...(def ? { name: def.name, icon: itemIcon(def) as IconName } : {}), on: view.gearSelection === sl }, def ? () => ctx.setView({ gearSelection: view.gearSelection === sl ? null : sl }) : undefined);
+    el.classList.add(`s-${sl}`);
+    slots.append(el);
   }
-  const gear = page(heading('What you have on you'), slots);
-  const pick = view.gearSelection as EquipSlot | null;
-  const inst = pick ? c.equipment[pick] : undefined;
-  const def = inst ? content.items[inst.itemId] : undefined;
-  if (pick && inst && def) {
-    const fitted = inst.mods?.length ? `Fitted: ${inst.mods.map((m) => content.items[m]?.name ?? m).join(', ')}.` : '';
-    gear.append(h('div', { class: 'detail' }, h('h4', {}, def.name), h('p', { class: 'desc' }, `${def.description} ${fitted}`.trim()), h('div', { class: 'acts' }, small('Put away', () => { ctx.view.gearSelection = null; ctx.apply(unequipSlot(s, pick, content)); }))));
-  } else gear.append(faint('Tap something you are wearing or holding to look at it.'));
-  wrap.append(gear);
+  slots.append(h('div', { class: 'doll-fig' }, portrait()));
+  wrap.append(page(slots, hearts));
+
+  // Injuries, conditions and traits as marks you can tap.
+  const marks = h('div', { class: 'marks' });
+  const mark = (key: string, ic: IconName, label: string, tone: string): void => {
+    const b = h('button', { class: `mk ${tone}${view.gearSelection === key ? ' on' : ''}`, title: label, 'aria-label': label }, icon(ic));
+    b.addEventListener('click', () => ctx.setView({ gearSelection: view.gearSelection === key ? null : key }));
+    marks.append(b);
+  };
+  for (const inj of c.injuries) mark(`inj:${inj.id}`, content.injuries[inj.id]?.bleed ? 'drop' : 'cross', content.injuries[inj.id]?.name ?? inj.id, inj.stabilized || inj.recovering !== null ? 'cool' : 'bad');
+  for (const k of c.conditions) if (k.revealed) mark(`cond:${k.id}`, 'alert', content.conditions[k.id]?.name ?? k.id, 'bad');
+  for (const t of c.traits) if (t.revealed) mark(`trait:${t.id}`, 'trait', content.traits[t.id]?.name ?? t.id, 'good');
+  if (marks.children.length) wrap.append(page(marks));
+
+  // Detail for whatever is tapped. Short, and only on request.
+  const sel = view.gearSelection;
+  if (sel) {
+    const box = h('div', { class: 'detail' });
+    if (sel.startsWith('inj:')) {
+      const inj = c.injuries.find((i) => i.id === sel.slice(4));
+      const def = inj ? content.injuries[inj.id] : undefined;
+      if (inj && def) {
+        const need = fieldNeed(s, content, inj.id);
+        const treatable = !inj.stabilized && inj.recovering === null && need !== null;
+        box.append(h('h4', {}, def.name), h('p', { class: 'desc' }, injuryState(inj, content)));
+        if (treatable) box.append(small('Bind it', () => ctx.apply(fieldTreatInjury(s, inj.id, content)), need.ok ? '' : 'off'));
+      }
+    } else if (sel.startsWith('trait:')) {
+      const def = content.traits[sel.slice(6)];
+      if (def) box.append(h('h4', {}, def.name), h('p', { class: 'desc' }, def.description));
+    } else if (sel.startsWith('cond:')) {
+      const def = content.conditions[sel.slice(5)];
+      if (def) box.append(h('h4', {}, def.name), h('p', { class: 'desc' }, def.description));
+    } else {
+      const inst = c.equipment[sel as EquipSlot];
+      const def = inst ? content.items[inst.itemId] : undefined;
+      if (inst && def) box.append(h('h4', {}, def.name), h('p', { class: 'desc' }, def.description), small('Put away', () => { ctx.view.gearSelection = null; ctx.apply(unequipSlot(s, sel as EquipSlot, content)); }));
+    }
+    if (box.children.length) wrap.append(page(box));
+  }
   return wrap;
 }

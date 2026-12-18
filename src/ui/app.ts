@@ -3,6 +3,7 @@
 import { clockOf } from '../core/time.js';
 import { loadContent } from '../content/index.js';
 import { diffNotices } from './settlement/model.js';
+import { diffFx, renderFx } from './fx.js';
 import { atRefuge, newGame } from '../state/game.js';
 import { catchUp as catchUpState } from '../state/live.js';
 import { loadGame, normalizeCodex, serializeGame } from '../state/persistence.js';
@@ -13,7 +14,6 @@ import { button, h, type Child } from './dom.js';
 import { renderDock } from './components/dock.js';
 import { icon } from './components/icons.js';
 import { chip, duration } from './components/ui.js';
-import { healthBar } from './components/vitals.js';
 import { renderCharacter } from './screens/character.js';
 import { renderInventory } from './screens/inventory.js';
 import { renderJournal } from './screens/journal.js';
@@ -21,8 +21,8 @@ import { renderRefuge } from './screens/refuge.js';
 import { renderStart } from './screens/start.js';
 import { renderWorld } from './screens/world.js';
 
-const SAVE_KEY = 'underdeep.save.v5';
-const OLDER_SAVE_KEYS = ['underdeep.save.v4', 'underdeep.save.v3', 'underdeep.save.v2'];
+const SAVE_KEY = 'underdeep.save.v6';
+const OLDER_SAVE_KEYS = ['underdeep.save.v5', 'underdeep.save.v4', 'underdeep.save.v3', 'underdeep.save.v2'];
 const CODEX_KEY = 'underdeep.codex.v2';
 
 export function start(root: HTMLElement): void {
@@ -30,7 +30,7 @@ export function start(root: HTMLElement): void {
   let state: GameState | null = null;
   let message = '';
   let confirmNew = false;
-  const view: ViewState = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, siteOpen: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
+  const view: ViewState = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
   const now = (): number => Date.now();
 
   // ---- storage (every call guarded; storage can be blocked) ------------------------------------
@@ -93,12 +93,13 @@ export function start(root: HTMLElement): void {
     view,
     now,
     commit: (next, scroll = false) => {
-      const startedScene = !s.encounter && !!next.encounter;
       noteChanges(s, next);
       state = next;
       message = '';
       confirmNew = false;
-      if (startedScene) view.tab = 'world';
+      view.fx = diffFx(s, next, content);
+      if (next.fight || next.engagement !== s.engagement) view.selected = null;
+      if (next.fight && !s.fight) view.tab = 'world';
       persist();
       render(scroll);
     },
@@ -130,7 +131,7 @@ export function start(root: HTMLElement): void {
   });
 
   const resetView = (): void => {
-    Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fightPanel: null, siteOpen: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' } satisfies ViewState);
+    Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' } satisfies ViewState);
   };
 
   const begin = (traitId: string): void => {
@@ -184,7 +185,7 @@ export function start(root: HTMLElement): void {
     time.setAttribute('title', clock.night ? 'Night in the Underdeep' : 'Daylight above, lamplight below');
     const full = slotsUsed(state.character) >= content.carrySlots;
     bar.append(
-      h('div', { class: 'chips' }, healthBar(state.character, true), time, chip('bag', `${slotsUsed(state.character)}/${content.carrySlots}`, full ? 'warn' : ''), chip('people', String(state.refuge.inhabitants.length))),
+      h('div', { class: 'chips' }, time, chip('bag', `${slotsUsed(state.character)}/${content.carrySlots}`, full ? 'warn' : '')),
       button(`menu-btn${confirmNew ? ' armed' : ''}`, pressNew, icon('book')),
     );
     const menu = bar.querySelector('.menu-btn');
@@ -206,8 +207,11 @@ export function start(root: HTMLElement): void {
     const parts: Child[] = [state && view.tab === 'refuge' ? null : topbar(), h('main', { class: 'stage' }, ...stage)];
     if (state) {
       const attention = !!state.engagement || !!state.fight || !!state.pendingReport || !!state.dead;
-      parts.push(renderDock(view.tab, (t) => ctxFor(state!).show(t), { world: attention && view.tab !== 'world' }, atRefuge(state, content) ? {} : { refuge: 'Only reachable from inside the Refuge' }));
+      parts.push(renderDock(view.tab, (t) => ctxFor(state!).show(t), { world: attention && view.tab !== 'world', character: state.character.injuries.length > 0 && view.tab !== 'character' }, atRefuge(state, content) ? {} : { refuge: 'Only reachable from inside the Refuge' }));
     }
+    const overlay = state ? renderFx(view.fx, content) : null;
+    view.fx = [];
+    if (overlay) parts.push(overlay);
     root.replaceChildren(...parts.filter((p): p is Node | string => Boolean(p)));
     if (scrollToNew) {
       const first = root.querySelector<HTMLElement>('[data-new]');
@@ -234,7 +238,7 @@ export function start(root: HTMLElement): void {
     state = next;
     persist();
     const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead || next.fight !== before.fight || next.character.health.current !== before.character.health.current;
-    if (fightChanged || !state.encounter || view.tab === 'refuge') render();
+    if (fightChanged || view.tab === 'refuge') render();
   };
 
   const tick = (): void => {

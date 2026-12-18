@@ -3,14 +3,14 @@ import type { Ctx } from '../context.js';
 import { discardItem, equipItem, fitRelic } from '../../state/game.js';
 import { equipped, slotsUsed } from '../../systems/inventory/inventory.js';
 import { itemIcon } from '../components/icons.js';
-import { faint, heading, hero, page, slot, small } from '../components/ui.js';
+import { page, slot, small } from '../components/ui.js';
 
 export function renderInventory(ctx: Ctx): HTMLElement {
   const { state: s, content, view } = ctx;
   const pack = s.character.inventory;
   const used = slotsUsed(s.character);
   const wrap = h('div', {});
-  wrap.append(hero('bag', 'Your pack', `${used} of ${content.carrySlots} places taken. What you wear or hold takes none.`));
+  void used;
 
   const grid = h('div', { class: 'slots' });
   for (let i = 0; i < content.carrySlots; i++) {
@@ -19,7 +19,7 @@ export function renderInventory(ctx: Ctx): HTMLElement {
     const sel = inst && view.packSelection === inst.itemId;
     grid.append(slot(inst && def ? { name: def.name, icon: itemIcon(def), qty: inst.quantity, on: !!sel } : {}, inst ? () => ctx.setView({ packSelection: sel ? null : inst.itemId }) : undefined));
   }
-  const box = page(heading('Carried'), grid);
+  const box = page(grid);
 
   // Things that can still take a relic.
   const sockets = [...equipped(s.character), ...pack].filter((i) => (content.items[i.itemId]?.sockets ?? 0) > (i.mods?.length ?? 0));
@@ -36,8 +36,7 @@ export function renderInventory(ctx: Ctx): HTMLElement {
       }
     }
     box.append(h('div', { class: 'detail' }, h('h4', {}, def.name + (inst.quantity > 1 ? `, ${count(inst.quantity)}` : '') + (inst.mods?.length ? ' (fitted)' : '')), h('p', { class: 'desc' }, def.description), actions));
-  } else box.append(faint(pack.length ? 'Tap something to look at it.' : 'Your pack is empty.'));
-  if (s.encounter || s.engagement) box.append(faint('You cannot rearrange your things in the middle of something.'));
+  }
   wrap.append(box);
   return wrap;
 }

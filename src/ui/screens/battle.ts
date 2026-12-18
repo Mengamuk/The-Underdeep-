@@ -1,90 +1,120 @@
-// The fight itself. The enemy's intention is shown before it lands; you choose; the result is shown at once.
+// The fight. Dense and tactical on purpose: both sides, what the creature is about to do, what you can do about it.
+// Nothing is narrated. What happened is shown: the creature shakes, you flinch, the screen flashes.
 import { fightAction, whyNot } from '../../state/live.js';
-import { conditionWords, FIGHT_ITEMS } from '../../systems/battle/battle.js';
+import { conditionPips, FIGHT_ITEMS } from '../../systems/battle/battle.js';
 import type { BattleAction, Intent } from '../../systems/battle/types.js';
+import { currentHex } from '../../state/game.js';
 import { countOf } from '../../systems/inventory/inventory.js';
-import { button, h } from '../dom.js';
+import { characterTags } from '../../systems/character/character.js';
+import * as Inv from '../../systems/inventory/inventory.js';
+import { svg, h, button } from '../dom.js';
 import type { Ctx } from '../context.js';
 import { icon, itemIcon, type IconName } from '../components/icons.js';
-import { injuryState, healthBar } from '../components/vitals.js';
-import { badge, faint, heading, page, tile } from '../components/ui.js';
+import { backdrop, lookOf, sprite, spriteForEnemy } from '../world/art.js';
 
-const INTENT_ICON: Record<Intent, IconName> = { charge: 'alert', lunge: 'alert', stalk: 'compass', guard: 'shield', ambush: 'skull', frenzy: 'flame', retreat: 'door' };
-const INTENT_TAG: Record<Intent, string> = { charge: 'Charging', lunge: 'Lunging', stalk: 'Circling', guard: 'On guard', ambush: 'Waiting', frenzy: 'Frenzied', retreat: 'Breaking off' };
-const CONDITION_PCT: Record<string, number> = { unhurt: 100, hurt: 70, 'badly hurt': 40, 'barely standing': 15 };
+const INTENT_ICON: Record<Intent, IconName> = { charge: 'rush', lunge: 'claw', stalk: 'eye', guard: 'shield', ambush: 'alert', frenzy: 'burst', retreat: 'door' };
+const DANGEROUS: Intent[] = ['charge', 'lunge', 'frenzy', 'ambush'];
+
+const FIGURE = '<circle cx="50" cy="26" r="11" fill="#e0c9a0"/><path d="M30 100V56q0-16 20-16t20 16v44z" fill="#4a6a4a"/><path d="M30 60h40" stroke="#2d2012" stroke-width="3"/><path d="M38 100V76 M62 100V76" stroke="#2d2012" stroke-width="5"/>';
+
+function arena(ctx: Ctx): SVGSVGElement {
+  const { state: s, content } = ctx;
+  const f = s.fight!;
+  const hex = currentHex(s, content);
+  const look = lookOf({ pois: (hex?.location?.pois ?? []).map((p) => p.id), salvage: (hex?.salvage ?? []).map((x) => x.item) });
+  const evs = f.events.map((e) => e.t);
+  const heavy = f.events.some((e) => e.t === 'hurt' && e.heavy);
+  const el = svg('svg', { viewBox: '0 0 360 200', class: 'arena', role: 'img', 'aria-label': content.enemies[f.enemyId]?.name ?? 'Fight', 'data-ev': `${evs.join(' ')}${heavy ? ' heavy' : ''}${f.ambushed ? ' ambushed' : ''}` });
+  el.append(backdrop(look, 360, 200));
+  const close = f.distance === 'close';
+  const px = close ? 138 : 72;
+  const ex = close ? 226 : 290;
+  const tags = characterTags(s.character, content);
+  const me = svg('g', { class: 'fighter me' });
+  const fig = svg('g', { transform: `translate(${px - 36} ${176 - 72}) scale(.72)` });
+  fig.innerHTML = FIGURE;
+  me.append(fig);
+  if (tags.has('lamp')) me.append(svg('circle', { cx: String(px + 24), cy: '120', r: '5', class: 'lamp-glow' }));
+  if (tags.has('blade')) me.append(svg('path', { d: `M${px + 22} 128l16-18`, class: 'blade' }));
+  if (f.dazzled > 0 || f.stunned > 0) el.setAttribute('data-foe', `${f.dazzled > 0 ? 'blind ' : ''}${f.stunned > 0 ? 'reel' : ''}`);
+  const foe = svg('g', { class: 'fighter foe' });
+  foe.append(sprite(spriteForEnemy(f.enemyId), ex, 178, 118));
+  el.append(me, foe);
+  // What it is about to do, as a symbol over its head.
+  const bub = svg('g', { class: `intent ${f.intent}${DANGEROUS.includes(f.intent) ? ' hot' : ''}`, transform: `translate(${ex - 16} 14)` });
+  bub.append(svg('circle', { cx: '16', cy: '16', r: '17' }));
+  const ic = icon(INTENT_ICON[f.intent]);
+  ic.setAttribute('x', '6');
+  ic.setAttribute('y', '6');
+  ic.setAttribute('width', '20');
+  ic.setAttribute('height', '20');
+  bub.append(ic);
+  const bt = svg('title', {});
+  bt.textContent = f.intent;
+  bub.append(bt);
+  el.append(bub);
+  // Its condition, in four pips.
+  const pips = conditionPips(f);
+  for (let i = 0; i < 4; i++) el.append(svg('rect', { class: `foe-pip${i < pips ? ' on' : ''}`, x: String(ex - 30 + i * 16), y: '186', width: '13', height: '6', rx: '2' }));
+  return el;
+}
 
 export function renderBattle(ctx: Ctx): HTMLElement {
   const { state: s, content, view } = ctx;
   const f = s.fight!;
-  const foe = content.enemies[f.enemyId]!;
-  const live = content.live[f.enemyId]!;
   const wrap = h('div', { class: 'battle' });
-  const cond = conditionWords(f);
+  wrap.append(arena(ctx));
 
-  // The enemy: who, how it is, and what it is about to do.
-  const enemyHp = h('div', { class: 'hp foe', role: 'img', 'aria-label': `The ${foe.name.toLowerCase()} is ${cond}` });
-  const fill = h('div', { class: 'hp-fill' });
-  fill.style.width = `${CONDITION_PCT[cond] ?? 100}%`;
-  enemyHp.append(h('div', { class: 'hp-track' }, fill), h('b', {}, cond));
-  const statuses: Node[] = [];
-  if (f.dazzled > 0) statuses.push(badge('Blinded', 'good'));
-  if (f.stunned > 0) statuses.push(badge('Reeling', 'good'));
-  const intent = h('div', { class: `intent ${f.intent}` }, icon(INTENT_ICON[f.intent]), h('div', {}, h('b', {}, INTENT_TAG[f.intent]), h('span', {}, live.tell[f.intent])));
-  wrap.append(
-    page(
-      h('div', { class: 'foe-head', title: foe.description }, icon('skull'), h('strong', {}, foe.name), h('span', {}, `Round ${f.round}`)),
-      enemyHp,
-      h('div', { class: 'status-row' }, ...statuses),
-      intent,
-      h('div', { class: `range ${f.distance}`, title: f.distance === 'close' ? 'Within reach of one another.' : 'Out of reach. Neither of you can strike.' }, h('span', {}, 'You'), h('i', {}), h('span', {}, foe.name.split(' ').pop()!), h('em', {}, f.distance === 'close' ? 'Close' : 'At a distance')),
-    ),
-  );
+  // Statuses on the creature, and the distance between you.
+  const stat = h('div', { class: 'stat-row' });
+  if (f.ambushed) stat.append(h('span', { class: 'bst bad', title: 'Ambushed' }, icon('alert')));
+  if (f.dazzled > 0) stat.append(h('span', { class: 'bst good', title: 'Blinded' }, icon('eye'), h('b', {}, '×')));
+  if (f.stunned > 0) stat.append(h('span', { class: 'bst good', title: 'Reeling' }, icon('burst')));
+  stat.append(h('span', { class: 'bst', title: f.distance === 'close' ? 'Close' : 'At a distance' }, icon(f.distance === 'close' ? 'sword' : 'compass')));
 
-  // What you can do.
-  const act = (a: BattleAction): void => {
-    view.fightPanel = null;
-    ctx.apply(fightAction(s, a, ctx.now(), content), true);
-  };
+  // You: health in hearts, injuries as marks.
+  const hp = s.character.health;
+  const hearts = Math.ceil(hp.max / 2);
+  const full = Math.ceil(hp.current / 2);
+  const mine = h('div', { class: 'me-row' });
+  const bar = h('div', { class: `hearts${hp.current <= hp.max * 0.35 ? ' crit' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(hp.max), 'aria-valuenow': String(hp.current), 'aria-label': 'Health' });
+  for (let i = 0; i < hearts; i++) bar.append(h('i', { class: i < full ? 'on' : '' }));
+  mine.append(bar);
+  const inj = h('div', { class: 'injs' });
+  for (const i of s.character.injuries) inj.append(h('span', { class: `inj${i.stabilized ? ' bound' : ''}`, title: content.injuries[i.id]?.name ?? i.id }, icon(content.injuries[i.id]?.bleed ? 'drop' : 'cross')));
+  mine.append(inj);
+  const gear = h('div', { class: 'gear-mini' });
+  for (const it of Inv.equipped(s.character)) gear.append(h('span', { class: 'gm', title: content.items[it.itemId]?.name ?? '' }, icon(itemIcon(content.items[it.itemId]!))));
+  mine.append(gear);
+  wrap.append(h('div', { class: 'tact-top' }, stat, mine));
+
+  const act = (a: BattleAction): void => ctx.apply(fightAction(s, a, ctx.now(), content), true);
   const tryIt = (a: BattleAction): void => {
     const why = whyNot(s, a, content);
-    if (why) ctx.say(why);
+    if (why) ctx.say(why.length > 28 ? 'Not now' : why);
     else act(a);
   };
-  const dis = (a: BattleAction): { disabled: boolean } => ({ disabled: whyNot(s, a, content) !== null });
-  const tiles = h('div', { class: 'tiles five' });
-  tiles.append(
-    tile('fight', 'sword', 'Attack', 'Strike it', () => tryIt({ kind: 'attack' }), dis({ kind: 'attack' })),
-    tile('ability', 'shield', 'Defend', 'Brace', () => tryIt({ kind: 'defend' })),
-    tile('wait', 'compass', f.distance === 'close' ? 'Back off' : 'Close in', 'Move', () => tryIt({ kind: 'reposition' })),
-    tile('item', 'flask', 'Item', 'Use a thing', () => ctx.setView({ fightPanel: view.fightPanel === 'item' ? null : 'item' }), { on: view.fightPanel === 'item' }),
-    tile('help', 'door', 'Escape', 'Break away', () => tryIt({ kind: 'escape' }), dis({ kind: 'escape' })),
-  );
-  const actions = page(tiles);
-  if (view.fightPanel === 'item') {
-    const sheet = h('div', { class: 'sheet' });
-    const usable = FIGHT_ITEMS.filter((id) => countOf(s.character, id) > 0 && content.items[id]);
-    for (const id of usable) {
-      const def = content.items[id]!;
-      const a: BattleAction = { kind: 'item', item: id };
-      const why = whyNot(s, a, content);
-      const b = button(`pick${why ? ' off' : ''}`, () => (why ? ctx.say(why) : act(a)), icon(itemIcon(def)), h('span', { class: 'pick-text' }, h('strong', {}, `${def.name} ×${countOf(s.character, id)}`), h('span', { class: 'desc' }, why ?? def.description)));
-      sheet.append(b);
-    }
-    if (usable.length === 0) sheet.append(faint('You have nothing here that would help.'));
-    actions.append(sheet);
-  }
-  wrap.append(actions);
-  // You.
-  const me = page(healthBar(s.character));
-  if (s.character.injuries.length) {
-    const chips = h('div', { class: 'chips-wrap' });
-    for (const inj of s.character.injuries) chips.append(badge(`${content.injuries[inj.id]?.name ?? inj.id} · ${injuryState(inj, content)}`, inj.stabilized ? 'cool' : 'wait'));
-    me.append(chips);
-  }
-  wrap.append(me);
+  const btn = (ic: IconName, label: string, a: BattleAction, tone = ''): HTMLButtonElement => {
+    const off = whyNot(s, a, content) !== null;
+    const b = button(`tbtn ${tone}${off ? ' off' : ''}`, () => tryIt(a), icon(ic), h('span', {}, label));
+    b.setAttribute('aria-label', label);
+    return b;
+  };
+  const close = f.distance === 'close';
+  wrap.append(h('div', { class: 'tact-acts' }, btn('sword', 'Strike', { kind: 'attack' }, 'hit'), btn('shield', 'Brace', { kind: 'defend' }), btn(close ? 'back' : 'rush', close ? 'Back off' : 'Close in', { kind: 'reposition' }), btn('door', 'Flee', { kind: 'escape' })));
 
-
-  // What just happened.
-  if (f.log.length) wrap.append(page(h('ul', { class: 'log' }, ...f.log.map((l) => h('li', {}, l)))));
+  const items = h('div', { class: 'tact-items' });
+  for (const id of FIGHT_ITEMS) {
+    const def = content.items[id];
+    if (!def) continue;
+    const n = countOf(s.character, id);
+    const a: BattleAction = { kind: 'item', item: id };
+    const b = button(`titem${n === 0 || whyNot(s, a, content) !== null ? ' off' : ''}`, () => tryIt(a), icon(itemIcon(def)), h('b', {}, `×${n}`));
+    b.setAttribute('aria-label', def.name);
+    b.setAttribute('title', def.name);
+    items.append(b);
+  }
+  void view;
+  wrap.append(items);
   return wrap;
 }

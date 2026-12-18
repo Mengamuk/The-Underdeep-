@@ -13,10 +13,10 @@ import * as Inv from '../src/systems/inventory/inventory.js';
 import { addInhabitant, createRefuge, spaceLeft } from '../src/systems/refuge/refuge.js';
 import { revealRegionMap, recordChange } from '../src/systems/world/world.js';
 import type { GameState, StepResult } from '../src/state/types.js';
-import { applyEffects, type Work } from '../src/systems/scene/effects.js';
-import { createEncounter } from '../src/systems/scene/scene.js';
+import { giveItem, type Work } from '../src/systems/rules/effects.js';
 import { deserializeGame, serializeGame } from '../src/state/persistence.js';
-import { at, carries, content, fresh, hasCondition, run } from './helpers.js';
+import { at, carries, content, fresh, hasCondition } from './helpers.js';
+import { useSiteAction } from '../src/state/expedition.js';
 
 const ok = (r: StepResult): GameState => {
   assert.ok(r.ok, r.ok ? '' : r.error);
@@ -64,7 +64,7 @@ describe('character and equipment', () => {
     const s = fresh();
     assert.equal(equipItem(s, 'crowbar', content).ok, false);
     assert.equal(equipItem(s, 'glimmer_tooth', content).ok, false);
-    const busy = { ...s, encounter: { defId: 'x', nodeId: 'y', vars: {}, used: [], log: [], report: { codex: [], items: [], traits: [], conditions: [] }, ended: null } };
+    const busy = { ...s, engagement: 'fight:x' };
     assert.equal(equipItem(busy, 'hatchet', content).ok, false);
   });
 
@@ -126,8 +126,8 @@ describe('character and equipment', () => {
     assert.equal(c.conditions.length, 0);
   });
 
-  it('encounters injure through conditions, and the injury is recorded in the journal', () => {
-    const s = run(fresh(), []);
+  it('conditions are recorded in the journal', () => {
+    const s = fresh();
     assert.equal(s.character.conditions.length, 0);
     const injured = structuredClone(s);
     injured.character.conditions.push({ id: 'old_wound', severity: 'minor', revealed: true, age: 0 });
@@ -153,14 +153,16 @@ describe('world: regions, locations and points of interest', () => {
     let s = fresh();
     assert.ok(atRefuge(s, content));
     s = ok(visitPoi(s, 'rubble_pile', content));
-    assert.ok(carries(s, 'scrap_iron') && s.note);
+    assert.ok(carries(s, 'scrap_iron'));
     assert.equal(visitPoi(s, 'rubble_pile', content).ok, false);
     assert.equal(Inv.countOf(s.character, 'salvaged_timber'), 2);
   });
 
   it('a lore point of interest writes to the journal once', () => {
-    let s = walk(fresh(), [1, -1]); // shard found on arrival
+    let s = walk(fresh(), [1, -1]);
     assert.ok(!s.codex.includes('humming_wall'));
+    assert.equal(visitPoi(s, 'humming_wall', content).ok, false, 'the burrow guards the hex until it is dealt with');
+    recordChange(s.world, 'cleared:gnawling_burrow');
     s = ok(visitPoi(s, 'humming_wall', content));
     assert.ok(s.codex.includes('humming_wall'));
     assert.equal(visitPoi(s, 'humming_wall', content).ok, false);
@@ -173,29 +175,28 @@ describe('world: regions, locations and points of interest', () => {
     revealRegionMap(s.world, content.world);
     assert.equal(hexState(s, content, home, { q: 1, r: -1 }), 'glimpsed');
     s = walk(s, [1, -1]);
-    assert.equal(hexState(s, content, home, { q: 1, r: -1 }), 'visited'); // the wall is still unread
-    s = ok(visitPoi(s, 'humming_wall', content));
-    assert.equal(hexState(s, content, home, { q: 1, r: -1 }), 'visited'); // the burrow is still a danger
+    assert.equal(hexState(s, content, home, { q: 1, r: -1 }), 'visited'); // the burrow is a danger and the wall unread
     recordChange(s.world, 'cleared:gnawling_burrow');
+    s = ok(visitPoi(s, 'humming_wall', content));
+    assert.equal(hexState(s, content, home, { q: 1, r: -1 }), 'visited'); // the shard is still lying there
+    s = ok(visitPoi(s, 'fallen_shard', content));
     assert.equal(hexState(s, content, home, { q: 1, r: -1 }), 'explored');
   });
 
   it('persistent world changes live in world state, and passages respect them', () => {
     let s = walk(fresh(), [-1, 0]);
-    s = { ...s, encounter: null };
     assert.equal(availableLinks(s, content).length, 0);
     s = structuredClone(s);
-    s.encounter = null;
     recordChange(s.world, 'lift_repaired');
     assert.deepEqual(availableLinks(s, content).map((l) => l.id), ['lift_up']);
   });
 
-  it('repairing the lift in the encounter opens the way to a second region and back', () => {
+  it('repairing the lift (a site you work, not a scene) opens the way to a second region and back', () => {
     let s = walk(fresh('tinkerer'), [-1, 0]);
-    assert.equal(s.encounter?.defId, 'silent_lift');
-    s = run(s, ['examine', 'repair']);
+    s.character.inventory.push({ itemId: 'brass_cog', quantity: 1 });
+    s = ok(useSiteAction(s, 'the_lift', 'repair_lift', content, 0));
     assert.equal(s.world.changes['lift_repaired'], 1);
-    s = { ...structuredClone(s), encounter: null };
+    assert.equal(Inv.countOf(s.character, 'brass_cog'), 0, 'the cog is used up');
     s = ok(useLink(s, 'lift_up', content));
     assert.equal(s.world.position.region, 'warm_reaches');
     assert.equal(s.world.regions['warm_reaches'], 'entered');
@@ -217,11 +218,9 @@ describe('world: regions, locations and points of interest', () => {
   it('shipped world data is valid and every hex can be reached', () => {
     assert.deepEqual(validateContent(content), []);
     const bad = structuredClone(buildContent());
-    bad.world.links.push({ id: 'x', from: { region: 'nowhere', hex: { q: 0, r: 0 } }, to: { region: 'warm_reaches', hex: { q: 0, r: 0 } }, label: '', text: '' });
-    bad.world.regions[0]!.hexes[1]!.location!.autoPoi = 'ghost';
+    bad.world.links.push({ id: 'x', from: { region: 'nowhere', hex: { q: 0, r: 0 } }, to: { region: 'warm_reaches', hex: { q: 0, r: 0 } }, label: '' });
     const problems = validateContent(bad).join('\n');
     assert.match(problems, /joins a hex that does not exist/);
-    assert.match(problems, /unknown autoPoi/);
   });
 });
 
@@ -252,7 +251,7 @@ describe('the Refuge', () => {
     s = ok(refugeWithdraw(s, 'scrap_iron', 1, content));
     assert.ok(carries(s, 'scrap_iron'));
     const away = walk(s, [1, 0]);
-    const parked = { ...structuredClone(away), encounter: null };
+    const parked = structuredClone(away);
     assert.equal(refugeWithdraw(parked, 'scrap_iron', 1, content).ok, false);
     assert.match((refugeWithdraw(parked, 'scrap_iron', 1, content) as { error: string }).error, /at the Refuge/);
   });
@@ -315,7 +314,7 @@ describe('the Refuge', () => {
     s = ok(refugeMake(s, 'tin_bell', content));
     const away = walk(s, [1, 0]);
     assert.equal(Inv.countIn(away.refuge.storage, 'bell'), 0);
-    const later = ok(advanceRefuge({ ...structuredClone(away), encounter: null }, 1, content));
+    const later = ok(advanceRefuge(structuredClone(away), 1, content));
     assert.equal(Inv.countIn(later.refuge.storage, 'bell'), 2);
   });
 
@@ -342,14 +341,14 @@ describe('the Refuge', () => {
   });
 });
 
-describe('combat and scenes stay apart', () => {
-  it('keeps combat out of the scene engine, and the scene engine out of combat', () => {
-    for (const f of readdirSync('src/systems/scene')) {
+describe('combat and rules stay apart', () => {
+  it('keeps combat out of the rules engine, and the rules engine out of combat', () => {
+    for (const f of readdirSync('src/systems/rules')) {
       if (!f.endsWith('.ts')) continue;
-      assert.ok(!/combat/i.test(readFileSync(`src/systems/scene/${f}`, 'utf8').replace(/\/\/.*$/gm, '')), `${f} mentions combat`);
+      assert.ok(!/combat/i.test(readFileSync(`src/systems/rules/${f}`, 'utf8').replace(/\/\/.*$/gm, '')), `${f} mentions combat`);
     }
     for (const f of readdirSync('src/systems/combat')) {
-      assert.ok(!/systems\/scene|\.\.\/scene/.test(readFileSync(`src/systems/combat/${f}`, 'utf8')), `${f} imports the scene engine`);
+      assert.ok(!/systems\/rules|\.\.\/rules/.test(readFileSync(`src/systems/combat/${f}`, 'utf8')), `${f} imports the rules engine`);
     }
   });
 });
@@ -394,14 +393,13 @@ describe('the pack has six places', () => {
     assert.equal(Inv.slotsUsed(s.character), 6);
   });
 
-  it('an item with no room stays behind, and the encounter says so', () => {
-    const s = createEncounter(fresh(), 'breathing_garden', content);
+  it('an item with no room stays behind', () => {
+    const s = fresh();
     fill(s, ['glimmer_shard', 'brass_cog']);
-    const w: Work = { state: s, content, enc: s.encounter };
-    applyEffects(w, [{ op: 'give', item: 'spore_pod' }, { op: 'give', item: 'bell' }]);
+    const w: Work = { state: s, content };
+    assert.equal(giveItem(w, 'spore_pod'), false);
+    assert.equal(giveItem(w, 'bell'), true);
     assert.ok(!carries(s, 'spore_pod') && Inv.countOf(s.character, 'bell') === 3);
-    assert.deepEqual(s.encounter!.report.left, ['spore_pod']);
-    assert.match(s.encounter!.log.at(-1)!.text, /pack is full/);
   });
 
   it('a found resource is not used up when there is no room for it', () => {
@@ -409,12 +407,10 @@ describe('the pack has six places', () => {
     fill(full, ['glimmer_shard', 'brass_cog']);
     full.world.position.hex = { q: 0, r: 0 };
     const r = visitPoi(full, 'rubble_pile', content); // needs two places; none free
-    const after = ok(r);
-    assert.ok(!carries(after, 'scrap_iron'));
-    assert.match(after.note, /pack is full/);
-    const still = visitPoi(after, 'rubble_pile', content);
-    assert.ok(still.ok); // still there to come back to
-    const cleared = ok(discardItem(ok(discardItem(after, 'glimmer_shard')), 'brass_cog'));
+    assert.equal(r.ok, false);
+    const still = visitPoi(full, 'rubble_pile', content);
+    assert.equal(still.ok, false);
+    const cleared = ok(discardItem(ok(discardItem(full, 'glimmer_shard')), 'brass_cog')); // still there to come back to
     assert.ok(carries(ok(visitPoi(cleared, 'rubble_pile', content)), 'scrap_iron'));
   });
 

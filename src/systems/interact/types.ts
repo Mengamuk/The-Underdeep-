@@ -21,10 +21,8 @@ export interface Hazard {
   chance: number;
   damage: number;
   injury?: string;
-  text: string;
-  /** Any of these removes the hazard, and `safeText` is told instead. */
+  /** Any of these removes the hazard. */
   avoid?: Cond[];
-  safeText?: string;
   /** When it goes wrong the attempt is broken off: nothing is gained and no deposit is used. */
   interrupts?: boolean;
 }
@@ -32,7 +30,7 @@ export interface Hazard {
 export interface ActionDef {
   id: string;
   label: string;
-  /** What the action is, shown before it is used. */
+  /** One short line, shown on a long press. */
   tip: string;
   req?: Requirement;
   /** Needs the location to have reached this stage. */
@@ -48,16 +46,16 @@ export interface ActionDef {
   /** A persistent change to the world. */
   change?: string;
   codex?: string;
-  /** Told when it works. */
-  text: string;
   /** If set, the action does not work (nothing is gained) but is still tried: it still costs a step. */
   fails?: boolean;
   /** Reveals the map of the region. */
   reveals?: boolean;
+  /** A trait the character takes from doing it. */
+  grants?: string;
+  /** Doing it may disturb something that lives here: a hidden hostile site wakes and the character is ambushed. Occasional, never certain. */
+  triggers?: { poi: string; chance: number };
 }
 
 export interface SiteDef {
-  /** What the character sees on finding it. */
-  discovery: string;
   actions: ActionDef[];
 }

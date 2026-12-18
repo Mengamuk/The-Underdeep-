@@ -8,8 +8,9 @@ import { canDo, playRound, startFight, type BattleDefs } from '../systems/battle
 import type { BattleAction, FightResult, LiveFight } from '../systems/battle/types.js';
 import type { EncounterOutcome, Band, EncounterRecord } from '../systems/combat/types.js';
 import { damage } from '../systems/health/health.js';
+import type { PoiDef } from '../systems/world/types.js';
 import * as World from '../systems/world/world.js';
-import { applyOutcome, DEAD, fail, settleEncounters, syncRefuge } from './game.js';
+import { applyOutcome, DEAD, fail, hostileCleared, openEncounter, settleEncounters, syncRefuge } from './game.js';
 import type { Content, GameState, StepResult } from './types.js';
 
 /** A fight left alone this long is settled for the player: they break away and are hurt doing it. */
@@ -35,32 +36,54 @@ export function whyNot(state: GameState, action: BattleAction, content: Content)
   return canDo(f, state.character, action, defsFor(state, f, content), content.enemies[f.enemyId]!.escapable ?? content.enemies[f.enemyId]!.tier < 2);
 }
 
-/** Step out of preparation and into the fight itself. */
-export function startLiveFight(state: GameState, nowMs: number, content: Content, inject?: Rng): StepResult {
-  if (state.dead) return fail(state, DEAD);
-  if (state.fight) return fail(state, 'You are already fighting.');
-  const settled = settleEncounters(state, nowMs, content);
-  const base = settled.state;
-  const rec = record(base);
-  if (!rec || rec.status !== 'preparing') return fail(state, 'There is nothing to fight.');
+/** Puts a live fight on the state for an encounter record that already exists. Works on the caller's copy. */
+function beginFight(next: GameState, rec: EncounterRecord, nowMs: number, content: Content, rng: Rng, ambushed: boolean): string | null {
   const hit = World.findPoi(content.world, rec.site.poiId);
   const combat = hit?.poi.combatId ? content.combats[hit.poi.combatId] : undefined;
   const enemyId = combat?.enemies[0]?.enemy;
-  if (!enemyId || !content.live[enemyId]) return fail(state, 'Nothing can be done about that.');
-  const next = clone(base);
+  if (!enemyId || !content.live[enemyId]) return 'Nothing can be done about that.';
   const me = rec.participants.find((p) => p.id === next.character.id);
   const ability = me?.readied.ability ? content.combat.abilities[me.readied.ability] : undefined;
-  const rng = inject ?? createRng(next.rngState);
-  next.fight = startFight(
-    { encounterId: rec.id, poiId: rec.site.poiId, enemyId, site: { region: rec.site.region, hex: { ...rec.site.hex } }, from: { region: rec.site.region, hex: { ...rec.site.hex } }, opener: Math.min(3, ability?.edge.strike ?? 0), now: nowMs },
+  const f = startFight(
+    { encounterId: rec.id, poiId: rec.site.poiId, enemyId, site: { region: rec.site.region, hex: { ...rec.site.hex } }, from: { region: rec.site.region, hex: { ...rec.site.hex } }, opener: ambushed ? 0 : Math.min(3, ability?.edge.strike ?? 0), now: nowMs },
     content.live[enemyId]!,
     rng,
   );
-  next.rngState = rng.getState();
+  if (ambushed) {
+    f.ambushed = true;
+    f.distance = 'close';
+  }
+  next.fight = f;
   // While it is being played, the deadline cannot take it out of the player's hands.
   next.encounters[rec.id]!.resolveAt = FAR_FUTURE;
-  next.note = '';
+  return null;
+}
+
+/** Step out of preparation and into the fight itself. */
+export function startLiveFight(state: GameState, nowMs: number, content: Content, inject?: Rng): StepResult {
+  if (state.dead) return fail(state, DEAD);
+  if (state.fight) return fail(state, 'Already fighting');
+  const settled = settleEncounters(state, nowMs, content);
+  const base = settled.state;
+  const rec = record(base);
+  if (!rec || rec.status !== 'preparing') return fail(state, 'Nothing to fight');
+  const next = clone(base);
+  const rng = inject ?? createRng(next.rngState);
+  const err = beginFight(next, next.encounters[rec.id]!, nowMs, content, rng, false);
+  if (err) return fail(state, err);
+  next.rngState = rng.getState();
   return { ok: true, state: next };
+}
+
+/**
+ * Something hidden here wakes and the character is caught with no chance to prepare. Works on the caller's copy.
+ * Does nothing when the thing is already dealt with or already awake.
+ */
+export function ambushNow(next: GameState, poi: PoiDef, nowMs: number, content: Content, rng: Rng): boolean {
+  if (!poi.combatId || hostileCleared(next, poi, nowMs) || World.poiProgress(next.world, poi.id).found) return false;
+  World.markPoi(next.world, poi.id, { found: true });
+  if (openEncounter(next, poi, nowMs, content) !== null) return false;
+  return beginFight(next, next.encounters[next.engagement!]!, nowMs, content, rng, true) === null;
 }
 
 export function fightAction(state: GameState, action: BattleAction, nowMs: number, content: Content, inject?: Rng): StepResult {
@@ -76,7 +99,7 @@ export function fightAction(state: GameState, action: BattleAction, nowMs: numbe
   if (report.result) {
     const loot = report.result === 'won' ? e.def.loot.filter((l) => chance(rng, l.chance)).map((l) => ({ item: l.item, qty: l.qty })) : [];
     next.rngState = rng.getState();
-    finish(next, report.result, report.lines, loot, nowMs, content);
+    finish(next, report.result, loot, nowMs, content);
   } else next.rngState = rng.getState();
   return { ok: true, state: next };
 }
@@ -93,7 +116,7 @@ function safeHex(state: GameState, content: Content, site: { region: string; hex
   return options[0] ?? entry;
 }
 
-function finish(next: GameState, result: FightResult, lines: string[], loot: { item: string; qty: number }[], nowMs: number, content: Content): void {
+function finish(next: GameState, result: FightResult, loot: { item: string; qty: number }[], nowMs: number, content: Content): void {
   const f = next.fight!;
   const rec = next.encounters[f.encounterId ?? '']!;
   const enemy = content.enemies[f.enemyId]!;
@@ -105,7 +128,6 @@ function finish(next: GameState, result: FightResult, lines: string[], loot: { i
 
   let band: Band;
   let world: EncounterOutcome['world'] = [];
-  const story = [...lines];
   switch (result) {
     case 'won':
       band = hp.current < hp.max * 0.4 ? 'costly_victory' : 'victory';
@@ -131,7 +153,6 @@ function finish(next: GameState, result: FightResult, lines: string[], loot: { i
     band,
     resolvedAt: nowMs,
     atNight: false,
-    story,
     results: { [me]: { fate, injuries: [], loot: result === 'won' ? loot : [], consumed: [], discoveries: result === 'won' && enemy.codex ? [enemy.codex] : [] } },
     world,
     appliedTo: [],
@@ -152,7 +173,7 @@ export function settleLiveFight(state: GameState, nowMs: number, content: Conten
   const e = enemyOf(next.fight!, content);
   const hurt = Math.min(e.live.damage, Math.max(0, next.character.health.current - 1));
   damage(next.character, hurt);
-  finish(next, 'fled', [`You were gone too long. The ${e.def.name.toLowerCase()} found you, and you only just got away.`], [], nowMs, content);
+  finish(next, 'fled', [], nowMs, content);
   return { ok: true, state: next };
 }
 

@@ -1,7 +1,7 @@
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-export const CURRENT_VERSION = 5;
+export const CURRENT_VERSION = 6;
 export const SAVE_FORMAT = 'underdeep-save';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -86,7 +86,19 @@ export const migrate4to5: Migration = (s) => ({
   world: { ...s.world, deposits: s.world?.deposits ?? {}, searched: s.world?.searched ?? {}, stages: s.world?.stages ?? {} },
 });
 
-export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5 };
+/**
+ * v6: the narrative scene engine is gone (no `encounter`, no `note`), fights carry events instead of a text log,
+ * and the places that used to be scripted scenes are ordinary sites. A save that was mid-scene is simply no longer in one.
+ */
+export const migrate5to6: Migration = (s) => {
+  const { encounter: _scene, note: _note, ...rest } = s;
+  void _scene;
+  void _note;
+  const fight = s.fight ? (() => { const { log: _log, ...f } = s.fight; void _log; return { ...f, ambushed: false, events: [] }; })() : null;
+  return { ...rest, version: 6, fight };
+};
+
+export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6 };
 
 export class MigrationError extends Error {}
 

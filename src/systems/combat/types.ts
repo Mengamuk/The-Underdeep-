@@ -158,7 +158,6 @@ export interface EncounterOutcome {
   band: Band;
   resolvedAt: number;
   atNight: boolean;
-  story: string[];
   results: Record<string, ParticipantResult>;
   world: WorldEffect[];
   /** Participants whose result has already been applied to their own save. */

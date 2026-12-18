@@ -5,7 +5,7 @@ import type { SiteDef } from '../interact/types.js';
 
 // ---- definitions (content) -------------------------------------------------------------------
 
-export type PoiKind = 'encounter' | 'resource' | 'lore' | 'refuge' | 'hostile' | 'site';
+export type PoiKind = 'resource' | 'lore' | 'refuge' | 'hostile' | 'site';
 
 /** A point of interest: one thing to do at a location. */
 export interface PoiDef {
@@ -13,13 +13,14 @@ export interface PoiDef {
   name: string;
   description: string;
   kind: PoiKind;
-  encounterId?: string; // kind: encounter
   yields?: ItemCost[]; // kind: resource (taken once)
   codex?: string; // kind: lore
   combatId?: string; // kind: hostile (a fight: prepared in the open, then played live or settled automatically)
   site?: SiteDef; // kind: site (an interactive location with actions, tools and stages)
-  text?: string; // what happens when it is used (resource, lore)
-  /** Not listed until found. */
+  /**
+   * Not listed until found. A hidden hostile site is a lurker: invisible, harmless, and cannot block searching,
+   * until something disturbs it.
+   */
   hidden?: boolean;
   requires?: Cond[];
 }
@@ -27,8 +28,6 @@ export interface PoiDef {
 export interface LocationDef {
   id: string;
   pois: PoiDef[];
-  /** Entered automatically the first time the hex is reached. */
-  autoPoi?: string;
 }
 
 /** Something found by searching an ordinary hex. */
@@ -61,6 +60,8 @@ export interface RegionHexDef {
   /** Hidden points of interest that a search reveals, in order: the nth search reveals the nth entry. */
   reveals?: string[];
   clues?: ClueDef[];
+  /** A search here may disturb a hidden hostile site. Occasional. */
+  ambush?: { poi: string; chance: number };
 }
 
 /** A region has its own hex map, and a position on the world map. */
@@ -79,7 +80,6 @@ export interface RegionLink {
   from: { region: string; hex: HexCoord };
   to: { region: string; hex: HexCoord };
   label: string;
-  text: string;
   requires?: Cond[];
 }
 

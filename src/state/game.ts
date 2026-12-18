@@ -2,9 +2,8 @@
 // and joining the systems together (scene, world, refuge, combat, equipment).
 import { createRng } from '../core/rng.js';
 import type { HexCoord } from '../core/hex.js';
-import { addTrait, giveItem, type Work } from '../systems/scene/effects.js';
-import { allHold, type EvalCtx } from '../systems/scene/conditions.js';
-import { createEncounter } from '../systems/scene/scene.js';
+import { addTrait, giveItem, type Work } from '../systems/rules/effects.js';
+import { allHold, type EvalCtx } from '../systems/rules/conditions.js';
 import { createCharacter, characterTags } from '../systems/character/character.js';
 import { addCondition } from '../systems/character/character.js';
 import { addEntry } from '../systems/codex/codex.js';
@@ -26,8 +25,8 @@ export const SAVE_VERSION = CURRENT_VERSION;
 
 export const fail = (state: GameState, error: string): StepResult => ({ ok: false, state, error });
 export const DEAD = 'Your story ends here.';
-/** Dead, mid-scene, or committed to a fight: nothing else can be done meanwhile. */
-const busy = (s: GameState): boolean => !!s.dead || !!s.encounter || !!s.engagement || !!s.fight;
+/** Dead, or committed to a fight: nothing else can be done meanwhile. */
+const busy = (s: GameState): boolean => !!s.dead || !!s.engagement || !!s.fight;
 
 /** `codex` carries discoveries over from earlier expeditions. */
 export function newGame(seed: number, startingTrait: string, content: Content, codex: string[] = []): GameState {
@@ -43,12 +42,10 @@ export function newGame(seed: number, startingTrait: string, content: Content, c
     pendingReport: null,
     fight: null,
     dead: null,
-    encounter: null,
     flags: {},
     codex: [...codex],
-    note: '',
   };
-  const w: Work = { state, content, enc: null };
+  const w: Work = { state, content };
   for (const s of content.startingItems) {
     giveItem(w, s.item, s.qty);
     if (s.equip) Inv.equip(state.character, s.item, content.items);
@@ -63,17 +60,9 @@ export const position = (s: GameState) => s.world.position;
 export const currentHex = (s: GameState, c: Content): RegionHexDef | undefined => World.hexAt(c.world, s.world.position.region, s.world.position.hex);
 export const currentRegion = (s: GameState, c: Content) => World.regionOf(c.world, s.world.position.region);
 
-const evalCtx = (state: GameState, content: Content): EvalCtx => ({ state, content, vars: {} });
+const evalCtx = (state: GameState, content: Content): EvalCtx => ({ state, content });
 
 // ---- points of interest ------------------------------------------------------------------------
-
-export function encounterAvailable(state: GameState, encounterId: string, content: Content): boolean {
-  const d = content.encounters[encounterId];
-  if (!d || state.encounter) return false;
-  if (d.replay === 'always') return true;
-  if (d.replay === 'until_success') return !(state.flags[`done_${d.id}`] ?? 0);
-  return !(state.flags[`visits_${d.id}`] ?? 0);
-}
 
 /** A hostile site is closed while its enemy is beaten. `nowMs` lets a timed clearing lapse; without it, any clearing counts. */
 export function hostileCleared(state: GameState, poi: PoiDef, nowMs?: number): boolean {
@@ -83,7 +72,6 @@ export function hostileCleared(state: GameState, poi: PoiDef, nowMs?: number): b
 export function poiDone(state: GameState, poi: PoiDef, content: Content, nowMs?: number): boolean {
   if (poi.kind === 'refuge') return false;
   if (poi.kind === 'hostile') return hostileCleared(state, poi, nowMs);
-  if (poi.kind === 'encounter') return !!poi.encounterId && !encounterAvailable({ ...state, encounter: null }, poi.encounterId, content);
   return World.poiProgress(state.world, poi.id).done;
 }
 
@@ -106,62 +94,46 @@ export function atRefuge(state: GameState, content: Content): boolean {
   return !!loc?.pois.some((p) => p.kind === 'refuge');
 }
 
-function useResource(next: GameState, poi: PoiDef, content: Content): void {
-  const w: Work = { state: next, content, enc: null };
+/** Pick up what lies in the open, or mark what can be read. Nothing is taken when the pack has no room. */
+function useObject(next: GameState, poi: PoiDef, content: Content): StepResult | null {
+  const w: Work = { state: next, content };
   const need = (poi.yields ?? []).filter((y) => !Inv.canCarry(next.character, y.item, content.carrySlots)).length;
   const free = content.carrySlots - Inv.slotsUsed(next.character);
-  if (poi.kind === 'resource' && need > free) {
-    next.note = 'Your pack is full. Leave something behind, or at the Refuge, and come back for this.';
-    return; // nothing is taken, and the find stays available
-  }
+  if (poi.kind === 'resource' && need > free) return fail(next, 'Pack full');
   for (const y of poi.yields ?? []) giveItem(w, y.item, y.qty);
   if (poi.codex) addEntry(next.codex, content.codex, poi.codex);
-  next.note = poi.text ?? '';
   World.markPoi(next.world, poi.id, { found: true, done: true, visits: World.poiProgress(next.world, poi.id).visits + 1 });
+  return null;
 }
 
-function enterPoi(next: GameState, poi: PoiDef, content: Content): GameState {
-  if (poi.kind === 'encounter' && poi.encounterId) {
-    World.markPoi(next.world, poi.id, { found: true, visits: World.poiProgress(next.world, poi.id).visits + 1 });
-    return createEncounter(next, poi.encounterId, content);
-  }
-  if (poi.kind === 'resource' || poi.kind === 'lore') useResource(next, poi, content);
-  return next;
-}
-
+/** Tap an object lying in the open: a find to pick up, or a mark to read. */
 export function visitPoi(state: GameState, poiId: string, content: Content): StepResult {
   const view = poiList(state, content).find((v) => v.poi.id === poiId);
-  if (!view) return fail(state, 'There is nothing like that here.');
-  if (state.encounter) return fail(state, 'You are in the middle of something.');
+  if (!view) return fail(state, 'Nothing here');
   if (state.dead) return fail(state, DEAD);
   if (view.poi.kind === 'refuge') return { ok: true, state };
-  if (view.poi.kind === 'hostile') return fail(state, 'That is not something to walk into. Prepare for it.');
-  if (!view.open) return fail(state, 'There is nothing more to do there.');
+  if (view.poi.kind !== 'resource' && view.poi.kind !== 'lore') return fail(state, 'Not that way');
+  if (!view.open) return fail(state, 'Nothing more');
+  // A guard on the hex has to be dealt with first; only a lurker that has not woken stays out of the way.
+  const here = World.locationAt(content.world, state.world.position.region, state.world.position.hex);
+  if (here?.pois.some((p) => p.kind === 'hostile' && (!p.hidden || World.poiProgress(state.world, p.id).found) && !hostileCleared(state, p))) return fail(state, 'Something is watching');
   const next = clone(state);
-  next.note = '';
-  return { ok: true, state: enterPoi(next, view.poi, content) };
+  const blocked = useObject(next, view.poi, content);
+  return blocked ? { ...blocked, state } : { ok: true, state: next };
 }
-
-/** Whether there is a scene to (re)enter at the current location. */
-export const sceneAvailable = (state: GameState, content: Content): boolean => poiList(state, content).some((v) => v.open && v.poi.kind === 'encounter');
 
 // ---- moving ------------------------------------------------------------------------------------
 
 export function moveTo(state: GameState, target: HexCoord, content: Content): StepResult {
   if (state.dead) return fail(state, DEAD);
-  if (state.encounter) return fail(state, 'You cannot leave while the situation is unresolved.');
-  if (state.engagement) return fail(state, 'You cannot leave while a fight is waiting on you.');
+  if (state.engagement || state.fight) return fail(state, 'A fight is waiting');
   const next = clone(state);
-  next.note = '';
   const r = World.travelTo(next.world, content.world, target);
   if (!r.ok) return fail(state, r.error);
-  return { ok: true, state: arrive(next, r.hex, r.first, content) };
+  return { ok: true, state: arrive(next) };
 }
 
-function arrive(next: GameState, hex: RegionHexDef, first: boolean, content: Content): GameState {
-  const loc = hex.location;
-  const auto = first && loc?.autoPoi ? loc.pois.find((p) => p.id === loc.autoPoi) : undefined;
-  if (auto && !poiDone(next, auto, content)) return enterPoi(next, auto, content);
+function arrive(next: GameState): GameState {
   return next;
 }
 
@@ -177,8 +149,7 @@ export function useLink(state: GameState, linkId: string, content: Content): Ste
   const next = clone(state);
   const r = World.travelLink(next.world, content.world, link);
   if (!r.ok) return fail(state, r.error);
-  next.note = link.text;
-  return { ok: true, state: arrive(next, r.hex, r.first, content) };
+  return { ok: true, state: arrive(next) };
 }
 
 /** Where the character has been and what is left to do there. */
@@ -292,29 +263,34 @@ const asWho = (state: GameState, content: Content) => ({
 
 const nearby = (state: GameState): { region: string; hex: HexCoord } => ({ region: state.world.position.region, hex: state.world.position.hex });
 
-/** Commit to a hostile site: starts a new encounter there, or joins one that is still being prepared. */
-export function startEncounter(state: GameState, poiId: string, nowMs: number, content: Content, stance?: Stance): StepResult {
-  if (busy(state)) return fail(state, state.dead ? DEAD : 'Not now.');
-  const settled = settleEncounters(state, nowMs, content);
-  const base = settled.state;
-  const h = hostileHere(base, poiId, content, nowMs);
-  if (typeof h === 'string') return fail(state, h);
-  const def = content.combats[h.poi.combatId!]!;
-  const next = clone(base);
-  next.note = '';
-  const id = fightId(poiId);
+/** Creates the shared record for a hostile site, or joins one still being prepared. Works on the caller's copy. */
+export function openEncounter(next: GameState, poi: PoiDef, nowMs: number, content: Content, stance?: Stance): string | null {
+  const def = content.combats[poi.combatId!]!;
+  const id = fightId(poi.id);
   const existing = next.encounters[id];
   if (existing && existing.status === 'preparing') {
     const r = Fight.join(existing, asWho(next, content), nearby(next), nowMs, content);
-    if (!r.ok) return fail(state, r.error);
+    if (!r.ok) return r.error;
   } else {
     const rng = createRng(next.rngState);
     const seed = Math.floor(rng.next() * 4294967296);
     next.rngState = rng.getState();
-    next.encounters[id] = Fight.createEncounter({ id, def, site: { ...nearby(next), poiId }, initiator: asWho(next, content), now: nowMs, seed, stance }, content);
+    next.encounters[id] = Fight.createEncounter({ id, def, site: { ...nearby(next), poiId: poi.id }, initiator: asWho(next, content), now: nowMs, seed, stance }, content);
   }
   next.engagement = id;
-  return { ok: true, state: next };
+  return null;
+}
+
+/** Commit to a hostile site: starts a new encounter there, or joins one that is still being prepared. */
+export function startEncounter(state: GameState, poiId: string, nowMs: number, content: Content, stance?: Stance): StepResult {
+  if (busy(state)) return fail(state, state.dead ? DEAD : 'Not now');
+  const settled = settleEncounters(state, nowMs, content);
+  const base = settled.state;
+  const h = hostileHere(base, poiId, content, nowMs);
+  if (typeof h === 'string') return fail(state, h);
+  const next = clone(base);
+  const err = openEncounter(next, h.poi, nowMs, content, stance);
+  return err ? fail(state, err) : { ok: true, state: next };
 }
 
 function mine(state: GameState): EncounterRecord | null {
@@ -387,8 +363,7 @@ export function applyOutcome(next: GameState, rec: EncounterRecord, content: Con
   const out = rec.outcome!;
   const me = next.character.id;
   const res = out.results[me];
-  const w: Work = { state: next, content, enc: null };
-  const notes = [...out.story];
+  const w: Work = { state: next, content };
   World.applyWorldEffects(next.world, out.world);
   if (res) {
     for (const c of res.consumed) Inv.take(next.character, c.item, c.qty);
@@ -398,11 +373,8 @@ export function applyOutcome(next: GameState, rec: EncounterRecord, content: Con
       next.character.equipment = {};
       next.world.caches.push({ id: `cache:${out.resolvedAt}:${me}`, region: rec.site.region, hex: { ...rec.site.hex }, from: next.character.name, items });
       next.dead = { region: rec.site.region, hex: { ...rec.site.hex }, at: out.resolvedAt };
-      notes.push('Everything you carried was left where you fell.');
     } else {
-      for (const l of res.loot) {
-        if (!giveItem(w, l.item, l.qty)) notes.push(`Your pack was full, so the ${content.items[l.item]?.name.toLowerCase() ?? l.item} stayed behind.`);
-      }
+      for (const l of res.loot) giveItem(w, l.item, l.qty);
       for (const i of res.injuries) addCondition(next.character, content, i.condition, i.severity);
     }
     for (const d of res.discoveries) addEntry(next.codex, content.codex, d);
@@ -410,7 +382,6 @@ export function applyOutcome(next: GameState, rec: EncounterRecord, content: Con
   out.appliedTo.push(me);
   next.engagement = null;
   next.pendingReport = rec.id;
-  next.note = notes.join(' ');
 }
 
 /** The player has read the aftermath. */
@@ -418,7 +389,6 @@ export function dismissReport(state: GameState): StepResult {
   if (!state.pendingReport) return { ok: true, state };
   const next = clone(state);
   next.pendingReport = null;
-  next.note = '';
   return { ok: true, state: next };
 }
 
@@ -440,7 +410,6 @@ export function lootCache(state: GameState, cacheId: string, content: Content): 
   }
   cache.items = left;
   if (left.length === 0) next.world.caches = next.world.caches.filter((c) => c.id !== cacheId);
-  next.note = left.length ? 'Your pack is full. The rest stays where it lies.' : '';
   return { ok: true, state: next };
 }
 

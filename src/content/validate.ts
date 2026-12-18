@@ -1,6 +1,6 @@
 // Content validation: malformed data must fail loudly at startup, not mid-game.
 import type { Content } from '../state/types.js';
-import type { Cond, Effect, EncounterDef, Outcome, Reaction } from '../systems/scene/types.js';
+import type { Cond } from '../core/cond.js';
 import { EQUIP_SLOTS } from '../systems/inventory/types.js';
 import { hexKey, isAdjacent } from '../core/hex.js';
 
@@ -16,37 +16,6 @@ export function validateContent(c: Content): string[] {
     else if (!('tag' in x) && !('flag' in x) && !('var' in x) && !('trait' in x) && !('item' in x) && !('world' in x) && !('condition' in x)) p.push(`${where}: malformed condition`);
   };
   const conds = (xs: Cond[] | undefined, where: string) => xs?.forEach((x) => cond(x, where));
-
-  const effects = (xs: Effect[] | undefined, where: string): void => {
-    for (const e of xs ?? []) {
-      if ((e.op === 'give' || e.op === 'take') && !c.items[e.item]) p.push(`${where}: unknown item "${e.item}"`);
-      if (e.op === 'swap' && (!c.items[e.from] || !c.items[e.to])) p.push(`${where}: swap uses unknown item`);
-      if ((e.op === 'trait' || e.op === 'dropTrait' || e.op === 'reveal') && !c.traits[e.id]) p.push(`${where}: unknown trait "${e.id}"`);
-      if ((e.op === 'condition' || e.op === 'cure') && !c.conditions[e.id]) p.push(`${where}: unknown condition "${e.id}"`);
-      if (e.op === 'codex' && !c.codex[e.id]) p.push(`${where}: unknown codex entry "${e.id}"`);
-    }
-  };
-
-  const outcomes = (list: Outcome[], d: EncounterDef, where: string): void => {
-    if (list.length === 0) p.push(`${where}: no outcomes`);
-    list.forEach((o, i) => {
-      conds(o.when, where);
-      o.chance?.mods?.forEach((m) => cond(m.when, where));
-      effects(o.fx, where);
-      if (o.goto && !d.nodes[o.goto]) p.push(`${where}: goes to unknown node "${o.goto}"`);
-      if (!o.text) p.push(`${where}: outcome ${i} has no text`);
-      if (o.chance && (o.chance.base < 0 || o.chance.base > 1)) p.push(`${where}: chance base out of range`);
-    });
-    const last = list[list.length - 1];
-    if (last && (last.when || last.chance)) p.push(`${where}: last outcome must be unconditional`);
-  };
-
-  const reactions = (rs: Reaction[] | undefined, d: EncounterDef, where: string, needsFallback: boolean): void => {
-    rs?.forEach((r, i) => {
-      conds(r.when, `${where}[${i}]`);
-      if (needsFallback) outcomes(r.outcomes, d, `${where}[${i}]`);
-    });
-  };
 
   for (const [k, t] of Object.entries(c.traits)) {
     if (t.id !== k) p.push(`trait "${k}" has mismatched id`);
@@ -76,33 +45,6 @@ export function validateContent(c: Content): string[] {
     if (i.category === 'relic' && !i.relic) p.push(`item "${k}" is a relic without relic effects`);
   }
 
-  for (const [k, d] of Object.entries(c.encounters)) {
-    if (d.id !== k) p.push(`encounter "${k}" has mismatched id`);
-    if (d.starts.length === 0) p.push(`encounter "${k}" has no starts`);
-    else if (d.starts[d.starts.length - 1]!.when) p.push(`encounter "${k}": last start must be unconditional`);
-    for (const s of d.starts) {
-      if (!d.nodes[s.node]) p.push(`encounter "${k}": start uses unknown node "${s.node}"`);
-      conds(s.when, `encounter "${k}" start`);
-      effects(s.fx, `encounter "${k}" start`);
-    }
-    for (const [nid, n] of Object.entries(d.nodes)) {
-      if (n.id !== nid) p.push(`encounter "${k}": node "${nid}" has mismatched id`);
-      if (n.options.length === 0) p.push(`encounter "${k}": node "${nid}" has no options`);
-      const seen = new Set<string>();
-      for (const o of n.options) {
-        const where = `encounter "${k}" / ${nid} / ${o.id}`;
-        if (seen.has(o.id)) p.push(`${where}: duplicate option id`);
-        seen.add(o.id);
-        conds(o.when, where);
-        outcomes(o.outcomes, d, where);
-      }
-      n.state?.forEach((s) => conds(s.when, `encounter "${k}" / ${nid} state`));
-    }
-    reactions(d.guards, d, `encounter "${k}" guards`, true);
-    reactions(d.reactions, d, `encounter "${k}" reactions`, true);
-    effects(d.endOfRound, `encounter "${k}" endOfRound`);
-  }
-
   validateWorld(c, p, cond);
   validateRefuge(c, p);
   validateCombat(c, p);
@@ -125,16 +67,13 @@ function validateWorld(c: Content, p: string[], cond: CondFn): void {
       keys.add(hexKey(h.coord));
       const loc = h.location;
       if (!loc) continue;
-      if (loc.autoPoi && !loc.pois.some((x) => x.id === loc.autoPoi)) p.push(`location "${loc.id}": unknown autoPoi`);
       for (const poi of loc.pois) {
         const where = `poi "${poi.id}"`;
         if (poiIds.has(poi.id)) p.push(`duplicate poi "${poi.id}"`);
         poiIds.add(poi.id);
         poi.requires?.forEach((x) => cond(x, where));
-        if (poi.kind === 'encounter' && (!poi.encounterId || !c.encounters[poi.encounterId])) p.push(`${where}: unknown encounter`);
         if (poi.kind === 'resource' && (!poi.yields?.length || poi.yields.some((y) => !c.items[y.item] || y.qty < 1))) p.push(`${where}: resource needs valid yields`);
         if (poi.kind === 'lore' && (!poi.codex || !c.codex[poi.codex])) p.push(`${where}: lore needs a codex entry`);
-        if ((poi.kind === 'resource' || poi.kind === 'lore') && !poi.text) p.push(`${where}: needs text`);
       }
     }
     if (!keys.has(hexKey(r.entry))) p.push(`region "${r.id}": entry is not one of its hexes`);

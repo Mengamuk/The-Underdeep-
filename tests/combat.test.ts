@@ -156,18 +156,6 @@ describe('resolution', () => {
     assert.ok(lost.world.every((w) => !w.change.startsWith('cleared')));
   });
 
-  it('narrates a lone explorer in the singular, and only blames the place when someone was unprepared', () => {
-    let story = '';
-    for (let seed = 0; seed < 300 && !story; seed++) {
-      const out = resolveEncounter(record('deep_lair', [who('a', ['clumsy'], 'Tamsin')], 20 * HOUR, { seed }), c, 20 * HOUR);
-      if (out.band === 'disaster') story = out.story.join(' ');
-    }
-    assert.match(story, /Tamsin was overrun/);
-    assert.doesNotMatch(story, /were overrun/);
-    const prepared = resolveEncounter(record('gnawling_den', [who('a', ['lamp', 'blade'])], MORNING, { seed: 1 }), c, MORNING);
-    assert.doesNotMatch(prepared.story.join(' '), /unprepared/);
-  });
-
   it('describes danger in words, never numbers', () => {
     const rec = record('deep_lair', [who('a', GEAR)]);
     assert.ok(['manageable', 'risky', 'deadly'].includes(assess(rec, c, MORNING).danger));
@@ -310,7 +298,6 @@ describe('in the game', () => {
     assert.equal(done.encounters['fight:den']!.status, 'resolved');
     assert.equal(Inv.countOf(done.character, 'bell'), bells - 1);
     assert.ok(done.codex.includes('gnawling'));
-    assert.ok(done.note.length > 0);
     assert.deepEqual(done.encounters['fight:den']!.outcome!.appliedTo, ['player']);
     // Settling again changes nothing.
     assert.deepEqual(ok(settleEncounters(done, MORNING + HOUR, c)), done);
@@ -355,7 +342,7 @@ describe('in the game', () => {
     const cache = d.world.caches[0]!;
     assert.ok(cache.items.some((i) => i.itemId === 'hatchet'));
     assert.ok(cache.items.some((i) => i.itemId === 'lamp'));
-    assert.ok(d.note.includes('left where you fell'));
+    assert.ok(d.dead);
     assert.equal(moveTo(d, { q: 1, r: 0 }, c).ok, false);
     assert.equal(startEncounter(d, 'den', 2 * DAY, c).ok, false);
     assert.deepEqual(cachesHere(d).map((k) => k.id), [cache.id]);
@@ -370,7 +357,7 @@ describe('in the game', () => {
     const full = structuredClone(s);
     full.character.inventory = ['bell', 'flare', 'rope', 'crowbar', 'a1', 'a2'].map((itemId) => ({ itemId, quantity: 1 }));
     const r = ok(lootCache(full, 'k', c));
-    assert.equal(r.note, 'Your pack is full. The rest stays where it lies.');
+    assert.ok(r.world.caches.some((c) => c.id === 'k' && c.items.length > 0), 'what does not fit stays in the cache');
     assert.equal(r.world.caches.length, 1);
     const empty = structuredClone(s);
     empty.character.inventory = [];
@@ -388,7 +375,7 @@ describe('in the game', () => {
       s.character.inventory = ['bell', 'flare', 'rope', 'crowbar', 'cracked_lamp', 'shed_scale'].map((itemId) => ({ itemId, quantity: 1 }));
       s = ok(startEncounter(s, 'den', MORNING, c, 'fight'));
       const done = ok(initiateEncounter(s, MORNING, c));
-      if (done.note.includes('stayed behind')) hit = done;
+      if (done.world.caches.length === 0 && done.character.inventory.length >= c.carrySlots) hit = done;
     }
     assert.ok(hit, 'a won fight with a full pack should leave loot behind');
     assert.ok(!carries(hit!, 'nest_down'));
@@ -419,7 +406,6 @@ describe('in the game', () => {
     assert.deepEqual(ok(deserializeGame(serializeGame(back), c) ? { ok: true, state: deserializeGame(serializeGame(back), c) } : { ok: false, state: back, error: '' }).pendingReport, 'fight:den');
     const read = ok(dismissReport(back));
     assert.equal(read.pendingReport, null);
-    assert.equal(read.note, '');
     assert.equal(dismissReport(read).state, read);
   });
 
