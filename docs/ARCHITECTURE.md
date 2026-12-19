@@ -13,7 +13,7 @@ src/
     scene/     the text-encounter engine: node -> option -> outcome -> guards -> reaction -> next node
     combat/    asynchronous combat: persistent encounter records, preparation and help (encounter.ts), pure automated
                resolution into graded outcomes (resolve.ts). No turns, no rounds, no grid.
-    refuge/    population, rooms, shared storage, jobs and the clock
+    refuge/    population, buildings and garrisons, infirmary beds, shared storage, jobs and the clock
     research/  research projects and production recipes (they queue Refuge jobs)
     codex/     persistent field-journal entries
   state/       GameState and Content types, orchestration (game.ts), persistence, migrations
@@ -64,7 +64,7 @@ Real time is settled in one place, `catchUp` in `ui/app.ts`: on load, when the p
 15 seconds it syncs the Refuge and settles any encounter that has come due. A fight decided while the player was away
 is shown as an aftermath ("While you were away") the next time the World screen opens, and the dock marks it.
 
-The Refuge's "skip ahead" control is for testing only and appears only when the page is opened with `#debug`.
+Beta-testing controls (skip time, bots) live in the owner's menu, see `docs/REFUGE_BUILDINGS.md`. Nothing for testing appears in the normal interface.
 
 ## The settlement screen (Refuge section)
 
@@ -73,8 +73,8 @@ The Refuge section is a settlement, built from modules in `src/ui/settlement/`:
 - `model.ts`: pure view-models drawn from real state (resource chips, building info, warnings, notices from comparing
   two states, the seven navigation destinations). No DOM, no invented data, covered by `tests/settlement.test.ts`.
 - `header.ts`: the resource header (shared stores, work under way, population, settings).
-- `scene.ts`: the illustrated scene. Each room is a separate tappable building, placed from its cell in the real layout.
-- `sheet.ts`: the contextual bottom sheet. Ruined, cleared and built rooms offer different actions; facilities offer their own.
+- `scene.ts`: the illustrated scene. Each building is a separate tappable object, placed from its cell in the real layout.
+- `sheet.ts`: the contextual bottom sheet. Unbuilt buildings offer Build; ones under construction or producing offer garrison; built ones offer what they do.
 - `nav.ts` and `panels.ts`: the navigation strip and the Buildings, Production, Research, Residents and Defense panels.
 - `screens/refuge.ts` only arranges these and forwards taps. Every action calls the same game functions as before.
 

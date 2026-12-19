@@ -1,6 +1,6 @@
 // The settlement's other destinations. Each is a plain scrolling panel built from the same game calls the
 // old Refuge screen used; none of them decides whether anything succeeds.
-import { advanceRefuge, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw } from '../../state/game.js';
+import { refugeAdmit, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw } from '../../state/game.js';
 import { refugeTreatInjury } from '../../state/expedition.js';
 import { countIn } from '../../systems/inventory/inventory.js';
 import * as Refuge from '../../systems/refuge/refuge.js';
@@ -10,8 +10,8 @@ import type { Ctx } from '../context.js';
 import { icon } from '../components/icons.js';
 import { ago, badge, duration, faint, heading, list, option, row, small } from '../components/ui.js';
 import { conditionChip, injuryState, refugeNeed } from '../components/vitals.js';
-import { buildingInfo, jobText } from './model.js';
-import { costText, debugOn } from './shared.js';
+import { buildingInfo, jobText, whoIs } from './model.js';
+import { costText } from './shared.js';
 
 const panel = (...kids: (Node | null)[]): HTMLElement => h('div', { class: 'st-panel' }, ...kids.filter((k): k is Node => !!k));
 const group = (title: string, ...kids: (Node | null)[]): HTMLElement => h('section', { class: 'st-group' }, heading(title), ...kids.filter((k): k is Node => !!k));
@@ -19,9 +19,12 @@ const group = (title: string, ...kids: (Node | null)[]): HTMLElement => h('secti
 export function renderBuildings(ctx: Ctx): HTMLElement {
   const { state: s, content } = ctx;
   const g = group('Buildings');
-  for (const room of s.refuge.rooms) {
-    const info = buildingInfo(s, content, room);
-    g.append(option(`${room.name}: ${info.condition.toLowerCase()}`, `${info.description} ${info.status}`, () => ctx.setView({ settlementView: 'overview', refugeRoom: room.id }), info.icon));
+  g.append(faint('Every building can be built from the start, and costs time only. Station people at one to build it faster or to make it work.'));
+  for (const bld of s.refuge.buildings) {
+    const info = buildingInfo(s, content, bld);
+    const o = option(`${info.title}: ${info.condition.toLowerCase()}`, `${info.effect} ${info.status}${bld.state === 'planned' ? ` ${info.buildNote}` : ''}`, () => ctx.setView({ settlementView: 'overview', refugeBuilding: bld.id }), info.icon);
+    if (bld.state === 'planned') o.classList.add('open-plot');
+    g.append(o);
   }
   g.append(faint('Tap a building to see it in the settlement.'));
   return panel(g);
@@ -34,10 +37,8 @@ export function renderProduction(ctx: Ctx): HTMLElement {
   if (r.jobs.length === 0) jobs.append(faint('Nothing is being made, studied or built.'));
   for (const j of r.jobs) {
     const left = Math.max(0, j.completesAt - r.clock);
-    const where = r.rooms.find((x) => x.id === j.roomId)?.name;
-    jobs.append(option(jobText(content, j), `${where ? `${where}. ` : ''}${left <= 1 ? 'Nearly done.' : 'Some way to go.'} The Refuge keeps its own time, whether or not you are here.`, () => ctx.setView({ settlementView: 'overview', refugeRoom: j.roomId ?? null }), 'gear'));
+    jobs.append(option(jobText(content, j), `${left <= 1 ? 'Nearly done.' : 'Some way to go.'} The Refuge keeps its own time, whether or not you are here.`, () => ctx.setView({ settlementView: 'overview', refugeBuilding: 'entrepot' }), 'gear'));
   }
-  if (debugOn()) jobs.append(small('Skip ahead (testing)', () => ctx.apply(advanceRefuge(s, 1, content))));
 
   const make = group('Making');
   for (const d of Object.values(content.recipes)) {
@@ -106,11 +107,15 @@ export function renderResidents(ctx: Ctx): HTMLElement {
   for (const p of r.inhabitants) {
     const traits = p.traits.map((t) => content.traits[t]?.name).filter(Boolean).join(', ');
     const job = p.assignment?.kind === 'job' ? r.jobs.find((j) => j.id === (p.assignment as { jobId: string }).jobId) : undefined;
-    const state = job ? 'working' : p.assignment?.kind === 'rest' ? 'resting' : 'free';
-    ul.append(row(p.name, [traits, job ? jobText(content, job) : ''].filter(Boolean).join('. ') || null, badge(state, job ? 'wait' : state === 'resting' ? 'cool' : 'good')));
+    const post = p.assignment?.kind === 'garrison' ? content.refuge.buildings[p.assignment.buildingId]?.name : null;
+    const state = job ? 'working' : post ? 'posted' : p.assignment?.kind === 'rest' ? 'resting' : 'free';
+    ul.append(row(p.name, [traits, job ? jobText(content, job) : '', post ? `Stationed at the ${post.toLowerCase()}` : ''].filter(Boolean).join('. ') || null, badge(state, job || post ? 'wait' : state === 'resting' ? 'cool' : 'good')));
   }
-  const care = group('Your care', careList(ctx), faint(Refuge.hasFacility(r, content.refuge, 'infirmary') ? 'The infirmary halves the time it takes.' : 'An infirmary would halve the time care takes.'));
-  return panel(care, group(`Who lives here (${r.inhabitants.length} of ${r.capacity})`, ul, faint('For now everyone shares the dorm. Houses of their own come later.')));
+  const healer = Refuge.healerOnDuty(r, content.refuge);
+  const beds = content.refuge.buildings.infirmary?.beds ?? 0;
+  const bedList = r.beds.map((id) => whoIs(s, id)).join(', ');
+  const care = group('Your care', careList(ctx), faint(healer ? 'The healer treats injuries for time alone.' : 'Without the infirmary and its healer, nobody can treat you.'), h('p', { class: 'st-faint' }, `Infirmary beds: ${r.beds.length} of ${beds}${bedList ? ` (${bedList})` : ''}. Rest in one to recover twice as fast.`), s.character.injuries.length || s.character.health.current < s.character.health.max ? small(r.beds.includes(s.character.id) ? 'Get up' : 'Take a bed', () => ctx.apply(refugeAdmit(s, content))) : null);
+  return panel(care, group(`Who lives here (${r.inhabitants.length} of ${Refuge.capacity(r, content.refuge)})`, ul, faint('Everyone sleeps in the bunks. Houses of their own come later.')));
 }
 
 /** There is no defence system yet. This shows what is real, the radio, and says plainly what is not. */

@@ -30,7 +30,6 @@ interface Spec {
   /** A creature hiding: it may come out when you search. Occasional. */
   lurks?: [string, number];
   special?: PoiDef;
-  limit?: number;
 }
 
 const SPECS: Spec[] = [
@@ -61,7 +60,6 @@ export const WILD_HEXES: RegionHexDef[] = SPECS.map((s): RegionHexDef => {
   if (s.special) pois.push(s.special);
   return hex(s.q, s.r, s.name, DESC[s.theme], {
     salvage: THEMES[s.theme],
-    searchLimit: s.limit ?? 2,
     ...(pois.length ? { location: { id: `wild_${id(s.q)}_${id(s.r)}`, pois } } : {}),
     ...(s.lurks ? { ambush: { poi: `lurk_${id(s.q)}_${id(s.r)}`, chance: s.lurks[1] } } : {}),
   });

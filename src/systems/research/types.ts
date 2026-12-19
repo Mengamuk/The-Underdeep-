@@ -8,7 +8,7 @@ export interface ResearchDef {
   cost: ItemCost[];
   /** Clock ticks. */
   duration: number;
-  /** A facility category that must exist in a built room. */
+  /** A building category that must stand. */
   facility?: string;
   /** Hidden until the Refuge has been shown this (a discovery key). Absent: known from the start. */
   discover?: string;
@@ -20,7 +20,7 @@ export interface RecipeDef {
   description: string;
   inputs: ItemCost[];
   outputs: ItemCost[];
-  /** A facility id that must exist in a built room. */
+  /** A building id or category that must stand. */
   facility: string | null;
   requiresResearch?: string;
   /** Hidden until the Refuge has been shown this (a discovery key). Absent: known from the start. */

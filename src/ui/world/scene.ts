@@ -1,13 +1,14 @@
 // The place you are standing in, drawn as a picture. Everything you can do here is an object in it:
 // tap the rubble to search, the creature to face it, the dome to work it. What an object needs is shown as the tool, not a sentence.
 import { cachesHere, availableLinks, currentHex, lootCache, poiList, startEncounter, useLink, visitPoi } from '../../state/game.js';
-import { cluesHere, depositLeft, searchesLeft, searchHere, siteActions, threatHere, useSiteAction } from '../../state/expedition.js';
+import { SEARCH_COOLDOWN_MS, cluesHere, depositLeft, searchHere, searchWait, siteActions, threatHere, useSiteAction } from '../../state/expedition.js';
 import type { ActionView } from '../../systems/interact/interact.js';
 import type { Cond } from '../../core/cond.js';
 import type { PoiDef } from '../../systems/world/types.js';
 import { svg, h, button } from '../dom.js';
 import type { Ctx } from '../context.js';
 import { icon, itemIcon, TOOL_ICON, type IconName } from '../components/icons.js';
+import { duration } from '../components/ui.js';
 import { backdrop, lookOf, sprite, spriteForEnemy, spriteForPoi } from './art.js';
 
 const W = 360;
@@ -28,6 +29,8 @@ interface Obj {
   pips?: { left: number; total: number } | null;
   glow?: boolean;
   tiny?: boolean;
+  /** One line on what tapping it does, shown in the key under the scene and as its tooltip. */
+  tip: string;
 }
 
 /** The icon for what a requirement asks for. */
@@ -68,6 +71,7 @@ function siteObj(ctx: Ctx, poi: PoiDef, threat: boolean): Obj {
     id: poi.id,
     art: spriteForPoi(poi.id),
     title: poi.name,
+    tip: live.length === 0 ? 'Nothing more to do here.' : ready ? 'Tap to see what you can do here. Some actions need a tool or a trait.' : 'Tap to see what it needs. Something you carry, or know, would open it.',
     big: true,
     dim: live.length === 0,
     locked: threat || (!ready && live.length > 0),
@@ -88,32 +92,42 @@ function objects(ctx: Ctx): Obj[] {
     if (poi.kind === 'hostile') {
       if (!open) continue;
       const enemy = content.combats[poi.combatId!]?.enemies[0]?.enemy ?? 'gnawling';
-      out.push({ id: poi.id, art: spriteForEnemy(enemy), title: content.enemies[enemy]?.name ?? 'Creature', big: true, danger: true, onTap: () => ctx.apply(startEncounter(s, poi.id, now, content), true) });
+      out.push({ id: poi.id, art: spriteForEnemy(enemy), title: content.enemies[enemy]?.name ?? 'Creature', tip: 'Face it. You can prepare first, call for help on the radio, or start the fight.', big: true, danger: true, onTap: () => ctx.apply(startEncounter(s, poi.id, now, content), true) });
     } else if (poi.kind === 'site') out.push(siteObj(ctx, poi, !!threat));
-    else if (poi.kind === 'refuge') out.push({ id: poi.id, art: 'door', title: poi.name, glow: true, onTap: () => ctx.show('refuge') });
-    else if (open) out.push({ id: poi.id, art: spriteForPoi(poi.id), title: poi.name, glow: !threat, locked: !!threat, onTap: () => (threat ? ctx.say('Not yet') : ctx.apply(visitPoi(s, poi.id, content), true)) });
+    else if (poi.kind === 'refuge') out.push({ id: poi.id, art: 'door', title: poi.name, tip: 'Go through the door into the Refuge.', glow: true, onTap: () => ctx.show('refuge') });
+    else if (open) out.push({ id: poi.id, art: spriteForPoi(poi.id), title: poi.name, tip: 'Go and look at it.', glow: !threat, locked: !!threat, onTap: () => (threat ? ctx.say('Not yet') : ctx.apply(visitPoi(s, poi.id, content), true)) });
   }
   const hex = currentHex(s, content);
   if (hex && (hex.salvage || hex.reveals)) {
-    const left = searchesLeft(s, content, ctx.now());
+    const wait = searchWait(s, content, now) ?? 0;
+    const ready = wait === 0;
     out.push({
       id: 'search',
-      art: left > 0 ? 'rubble' : 'searched',
+      art: ready ? 'rubble' : 'searched',
       title: 'Search',
-      dim: left === 0,
-      locked: !!threat && left > 0,
-      glow: left > 0 && !threat,
-      pips: left > 0 || hex.salvage ? { left, total: hex.searchLimit ?? 2 } : null,
-      onTap: () => (left > 0 ? ctx.apply(searchHere(s, content, now), true) : ctx.say('Picked clean')),
+      tip: ready
+        ? `Look through the rubble for scraps. It takes no time, but this spot then needs ${SEARCH_COOLDOWN_MS / 3600_000} hours before it can be searched again.`
+        : `Searched a moment ago. Ready again in ${duration(wait)}.`,
+      dim: !ready,
+      locked: !!threat && ready,
+      glow: ready && !threat,
+      onTap: () => ctx.apply(searchHere(s, content, now), true),
     });
   }
-  for (const k of cachesHere(s)) out.push({ id: k.id, art: 'cache', title: 'Belongings', glow: true, onTap: () => ctx.apply(lootCache(s, k.id, content)) });
-  for (const l of availableLinks(s, content)) out.push({ id: l.id, art: 'hatch', title: l.label, glow: true, onTap: () => ctx.apply(useLink(s, l.id, content), true) });
-  for (const c of cluesHere(s, content)) out.push({ id: `clue:${c.id}`, art: 'sign', title: c.text, tiny: true, glow: true, onTap: () => ctx.setView({ selected: ctx.view.selected === `clue:${c.id}` ? null : `clue:${c.id}` }) });
+  for (const k of cachesHere(s)) out.push({ id: k.id, art: 'cache', title: 'Belongings', tip: 'Take what you can carry from a fallen explorer\'s belongings.', glow: true, onTap: () => ctx.apply(lootCache(s, k.id, content)) });
+  for (const l of availableLinks(s, content)) out.push({ id: l.id, art: 'hatch', title: l.label, tip: `Take the way through to another region: ${l.label.toLowerCase()}.`, glow: true, onTap: () => ctx.apply(useLink(s, l.id, content), true) });
+  for (const c of cluesHere(s, content)) out.push({ id: `clue:${c.id}`, art: 'sign', title: c.text, tip: c.text, tiny: true, glow: true, onTap: () => ctx.setView({ selected: ctx.view.selected === `clue:${c.id}` ? null : `clue:${c.id}` }) });
   // The creature stands in the middle of the scene.
   const i = out.findIndex((o) => o.danger);
   if (i > 0) out.splice(Math.floor(out.length / 2), 0, ...out.splice(i, 1));
   return out;
+}
+
+/** A short key under the scene: what each thing here does when you tap it. */
+export function renderKey(ctx: Ctx): HTMLElement {
+  const key = h('ul', { class: 'scene-key', 'aria-label': 'What you can do here' });
+  for (const o of objects(ctx)) key.append(h('li', { class: o.danger ? 'danger' : '' }, h('b', {}, o.title.length > 28 ? 'A sign' : o.title), h('span', {}, o.tip)));
+  return key;
 }
 
 export function renderScene(ctx: Ctx): SVGSVGElement {
@@ -130,7 +144,7 @@ export function renderScene(ctx: Ctx): SVGSVGElement {
     const x = ((i + 1) * W) / (body.length + 1);
     const g = svg('g', { class: `obj${o.danger ? ' danger' : ''}${o.dim ? ' dim' : ''}${o.glow ? ' glow' : ''}${ctx.view.selected === o.id ? ' sel' : ''}`, role: 'button', tabindex: '0', 'aria-label': o.title });
     const t = svg('title', {});
-    t.textContent = o.title;
+    t.textContent = `${o.title}. ${o.tip}`;
     g.append(t);
     if (o.glow || o.danger) g.append(svg('ellipse', { class: 'halo', cx: String(x), cy: String(BASE - size * 0.3), rx: String(size * 0.58), ry: String(size * 0.5) }));
     g.append(sprite(o.art, x, BASE, size));

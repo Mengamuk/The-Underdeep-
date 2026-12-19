@@ -3,66 +3,61 @@ import type { RecipeDef, ResearchDef } from '../research/types.js';
 
 // ---- definitions (content) -------------------------------------------------------------------
 
-export type FacilityCategory = 'hearth' | 'dwelling' | 'storage' | 'workshop' | 'laboratory' | 'infirmary' | 'kitchen';
+export type BuildingCategory = 'storage' | 'dwelling' | 'infirmary' | 'production';
 
-export interface FacilityDef {
+/** A kind of building. There is one of each; all of them can be built from the first day. */
+export interface BuildingDef {
   id: string;
   name: string;
   description: string;
-  category: FacilityCategory;
-  cost: ItemCost[];
-  /** Clock ticks to build. */
-  buildTime: number;
-  requiresResearch?: string;
-}
-
-export type RoomCondition = 'ruined' | 'cleared' | 'built';
-
-export interface RoomDef {
-  id: string;
-  name: string;
-  description: string;
+  category: BuildingCategory;
+  /** Where it stands in the settlement picture. */
   cell: { x: number; y: number };
-  state: RoomCondition;
-  facility?: string;
+  /** Worker-ticks of labour to build it. Costs time only. */
+  buildTime: number;
+  /** How many people can be garrisoned here, to build it or to work it. */
+  slots: number;
+  /** Whether it already stands when the game begins. */
+  startsBuilt: boolean;
+  /** Dwelling: how many people can sleep here. */
+  housing?: number;
+  /** Infirmary: how many patients can rest here. */
+  beds?: number;
+  /** Production: one batch of this for every `every` worker-ticks of garrisoned labour. */
+  produces?: { item: string; qty: number; every: number };
 }
 
 export interface InhabitantDef {
   id: string;
   name: string;
   traits: string[];
+  /** The healer runs the infirmary and cannot be sent elsewhere. */
+  healer?: boolean;
 }
 
 export interface RefugeDef {
-  /** How many people the Refuge can hold to begin with. */
-  capacity: number;
   grid: { w: number; h: number };
-  rooms: RoomDef[];
+  buildings: Record<string, BuildingDef>;
   inhabitants: InhabitantDef[];
-  facilities: Record<string, FacilityDef>;
-  startingStorage: ItemCost[];
   /** Real time per clock tick, in milliseconds. A placeholder pace until the design sets one. */
   tickMs: number;
-  /** Ticks needed to clear a ruined room. */
-  repairTime: number;
 }
 
 // ---- state -------------------------------------------------------------------------------------
 
-export type JobKind = 'production' | 'research' | 'construction' | 'repair';
+export type JobKind = 'production' | 'research';
 
 export interface Job {
   id: string;
   kind: JobKind;
-  /** Facility id (construction), recipe id (production), research id (research), room id (repair). */
+  /** Recipe id (production) or research id (research). */
   ref: string;
-  roomId?: string;
   workers: string[];
   startedAt: number;
   completesAt: number;
 }
 
-export type Assignment = { kind: 'job'; jobId: string } | { kind: 'post'; roomId: string } | { kind: 'rest' };
+export type Assignment = { kind: 'job'; jobId: string } | { kind: 'garrison'; buildingId: string } | { kind: 'rest' };
 
 /** Inhabitants are lighter than player characters: traits and an assignment. */
 export interface Inhabitant {
@@ -72,21 +67,24 @@ export interface Inhabitant {
   assignment: Assignment | null;
 }
 
-export interface Room {
+export type BuildingState = 'planned' | 'building' | 'built';
+
+export interface Building {
   id: string;
-  name: string;
-  description: string;
-  cell: { x: number; y: number };
-  state: RoomCondition;
-  facility: string | null;
+  state: BuildingState;
+  /** Worker-ticks of building done, or of production banked towards the next batch. */
+  progress: number;
+  /** Who is garrisoned here: inhabitants, the player (`player`) and bots. */
+  garrison: string[];
 }
 
 export interface RefugeState {
   /** Abstract time. Whatever drives it (turns, expeditions, real time) is decided elsewhere. */
   clock: number;
-  capacity: number;
   inhabitants: Inhabitant[];
-  rooms: Room[];
+  buildings: Building[];
+  /** Who is resting in an infirmary bed. */
+  beds: string[];
   storage: ItemInstance[];
   jobs: Job[];
   research: { done: string[] };
@@ -103,3 +101,4 @@ export interface RefugeDefs {
   research: Record<string, ResearchDef>;
   recipes: Record<string, RecipeDef>;
 }
+

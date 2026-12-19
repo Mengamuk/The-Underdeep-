@@ -10,7 +10,7 @@ export function renderStart(content: Content, knownEntries: number, begin: (trai
   wrap.append(
     h('div', { class: 'crest' }, h('div', { class: 'medal' }, icon('gear')), h('h1', {}, 'Underdeep'), h('p', {}, 'A field journal from below the last lantern')),
     paper(
-      prose('Below the last lantern the world keeps going. Nobody maps it. Nobody comes back and agrees about it. You have a lamp, a coil of rope, a short list of things you do not know, and a blank journal.'),
+      prose('Below the last lantern the world keeps going. Nobody maps it. Nobody comes back and agrees about it. You have empty hands, a short list of things you do not know, and a blank journal.'),
       knownEntries ? h('p', { class: 'faint' }, 'Your earlier field notes are still in the back of the journal.') : null,
       h('h2', { class: 'ask' }, 'What are you, when you set out?'),
     ),

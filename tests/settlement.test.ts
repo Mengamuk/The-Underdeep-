@@ -1,7 +1,8 @@
 // The settlement screen's data layer: what the header, scene and sheet are told, drawn from real state only.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceRefuge, refugeRepair } from '../src/state/game.js';
+import { advanceRefuge, refugeBuild, refugeGarrison } from '../src/state/game.js';
+import { capacity } from '../src/systems/refuge/refuge.js';
 import { buildingInfo, diffNotices, NAV, resourceChips, summary, warnings } from '../src/ui/settlement/model.js';
 import { content, fresh } from './helpers.js';
 
@@ -20,46 +21,58 @@ test('resource chips are the real stored items, most plentiful first, and nothin
 
 test('the summary reports population, capacity and work from the Refuge', () => {
   const s = fresh();
-  const sum = summary(s);
+  const sum = summary(s, content);
   assert.equal(sum.population, s.refuge.inhabitants.length);
-  assert.equal(sum.capacity, s.refuge.capacity);
+  assert.equal(sum.capacity, capacity(s.refuge, content.refuge));
+  assert.equal(sum.capacity, 20);
   assert.equal(sum.jobs, 0);
 });
 
-test('a ruined room reads as ruined and a built one as in use', () => {
+test('an unbuilt building reads as open to build, and a built one as in use', () => {
   const s = fresh();
-  const ruined = s.refuge.rooms.find((r) => r.state === 'ruined')!;
-  const built = s.refuge.rooms.find((r) => r.state === 'built')!;
-  assert.equal(buildingInfo(s, content, ruined).step, 0);
+  const plot = s.refuge.buildings.find((b) => b.state === 'planned')!;
+  const built = s.refuge.buildings.find((b) => b.state === 'built')!;
+  assert.equal(buildingInfo(s, content, plot).step, 0);
+  assert.match(buildingInfo(s, content, plot).status, /can be built now/i);
   assert.equal(buildingInfo(s, content, built).step, 2);
-  assert.ok(buildingInfo(s, content, built).category);
-  assert.equal(buildingInfo(s, content, ruined).job, null);
+  assert.ok(buildingInfo(s, content, plot).buildNote.length > 0, 'it says how long building takes');
 });
 
-test('starting work on a room shows up as its job and status', () => {
+test('every building can be built from the start and says what it does', () => {
   const s = fresh();
-  s.world.position = { region: 'lantern_galleries', hex: { q: 0, r: 0 } } as typeof s.world.position;
-  const ruined = s.refuge.rooms.find((r) => r.state === 'ruined')!;
-  const r = refugeRepair(s, ruined.id, content);
+  for (const b of s.refuge.buildings) {
+    const info = buildingInfo(s, content, b);
+    assert.ok(info.effect.length > 0, b.id);
+    assert.ok(b.state === 'built' || b.state === 'planned', 'nothing is locked behind anything');
+  }
+  assert.equal(s.refuge.buildings.length, Object.keys(content.refuge.buildings).length);
+});
+
+test('starting a building shows its progress and who is stationed', () => {
+  const s = fresh();
+  const r = refugeBuild(s, 'farm', content);
   assert.ok(r.ok, r.ok ? '' : r.error);
   if (!r.ok) return;
-  const info = buildingInfo(r.state, content, r.state.refuge.rooms.find((x) => x.id === ruined.id)!);
-  assert.ok(info.job);
-  assert.match(info.status, /Clearing/);
+  const b = r.state.refuge.buildings.find((x) => x.id === 'farm')!;
+  const info = buildingInfo(r.state, content, b);
+  assert.equal(info.step, 1);
+  assert.match(info.status, /to go/);
+  assert.deepEqual(info.posted, []);
+  const g = refugeGarrison(r.state, 'farm', content);
+  assert.ok(g.ok);
+  if (g.ok) assert.deepEqual(buildingInfo(g.state, content, g.state.refuge.buildings.find((x) => x.id === 'farm')!).posted, ['You']);
 });
 
-test('finished work is noticed once, by comparing two states', () => {
+test('a finished building is noticed once, by comparing two states', () => {
   const before = fresh();
-  before.world.position = { region: 'lantern_galleries', hex: { q: 0, r: 0 } } as typeof before.world.position;
-  const ruined = before.refuge.rooms.find((r) => r.state === 'ruined')!;
-  const started = refugeRepair(before, ruined.id, content);
+  const started = refugeBuild(before, 'lumber_camp', content);
   assert.ok(started.ok);
   if (!started.ok) return;
   assert.deepEqual(diffNotices(before, started.state, content), []);
   const done = advanceRefuge(started.state, 50, content);
   assert.ok(done.ok);
   if (!done.ok) return;
-  assert.deepEqual(diffNotices(started.state, done.state, content), ['A room has been cleared.']);
+  assert.deepEqual(diffNotices(started.state, done.state, content), ['The lumber camp is finished.']);
   assert.deepEqual(diffNotices(done.state, done.state, content), []);
 });
 
@@ -67,5 +80,5 @@ test('warnings only mention things that are true', () => {
   const s = fresh();
   assert.ok(warnings(s, content).every((w) => w.text.length > 0));
   assert.ok(!warnings(s, content).some((w) => /radio/.test(w.text)), 'no call, no radio warning');
-  assert.ok(warnings(s, content).some((w) => /nothing to do/.test(w.text)), 'idle residents are noted');
+  assert.ok(warnings(s, content).some((w) => /nothing to do|shelves are empty/.test(w.text)), 'idle residents or empty shelves are noted');
 });

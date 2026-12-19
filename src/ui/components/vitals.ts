@@ -41,10 +41,9 @@ export function fieldNeed(state: GameState, content: Content, injuryId: string):
 
 export function refugeNeed(state: GameState, content: Content, injuryId: string): { ok: boolean; text: string } {
   const def = content.injuries[injuryId]!;
-  if (def.tier === 'grave' && !Refuge.hasFacility(state.refuge, content.refuge, 'infirmary')) return { ok: false, text: 'Needs an infirmary.' };
+  if (!Refuge.healerOnDuty(state.refuge, content.refuge)) return { ok: false, text: 'Needs the infirmary and its healer.' };
   const cost = refugeCost(def);
   const parts = cost.map((c) => `${c.qty} ${content.items[c.item]?.name.toLowerCase() ?? c.item}`);
   const ok = cost.every((c) => (state.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
-  const fast = Refuge.hasFacility(state.refuge, content.refuge, 'infirmary') ? ' The infirmary halves the time.' : '';
-  return { ok, text: (parts.length ? `Costs ${parts.join(' and ')} from the stores.` : def.tier === 'minor' ? 'Free. It only takes time.' : 'Costs nothing but time.') + fast };
+  return { ok, text: (parts.length ? `Costs ${parts.join(' and ')} from the stores, and time.` : 'The healer does this for time alone.') + ' A bed in the infirmary speeds recovery.' };
 }

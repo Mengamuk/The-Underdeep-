@@ -13,7 +13,7 @@ and how to report findings.
 
 - Four sections: Refuge, Character (which now holds the pack too), World, Journal (bottom navigation).
 - Discoveries: what you find only becomes knowledge when you bring it home. Research and recipes stay hidden until then.
-- Treatment: minor injuries are looked after for free from the start; serious ones need supplies; grave ones need an infirmary.
+- Treatment: the infirmary's healer treats injuries for time alone; grave ones also need supplies. Four beds speed recovery.
 - A visual, tap-to-interact world: each hex is an illustrated scene with objects you tap (a locked dome, a vein, a
   rubble heap to search, a creature standing guard). No menus of actions and no narration.
 - About 37 hexes in the home region. Most are plain and can be searched; about a third hold one special place that
@@ -22,7 +22,7 @@ and how to report findings.
   writing it down.
 - Asynchronous automated combat: encounters are persistent, have a preparation window and a nightfall deadline,
   and resolve on their own, including while the page is closed.
-- The Refuge: rooms, storage, research and crafting, running on real time.
+- The Refuge: six buildings (Entrepôt, Bunks, Infirmary, lumber camp, foundry, farm), garrisons, storage, research and crafting, running on real time.
 - Six pack places, a field journal and a field-notes codex.
 
 ## Commands

@@ -55,8 +55,6 @@ export interface RegionHexDef {
   location?: LocationDef;
   /** What searching turns up. Absent: nothing to find. */
   salvage?: SalvageEntry[];
-  /** How many times the hex can be searched before it is picked clean. Default 2. */
-  searchLimit?: number;
   /** Hidden points of interest that a search reveals, in order: the nth search reveals the nth entry. */
   reveals?: string[];
   clues?: ClueDef[];

@@ -1,20 +1,21 @@
 // The Refuge: the data model and its basic operations. This is deliberately not a simulation:
-// it holds people, rooms, storage and queued work, and completes work when the clock advances.
+// it holds people, buildings, storage and queued work, and completes work when the clock advances.
 // Functions mutate the RefugeState they are given; callers pass a copy.
-import { addTo, canCarry, countIn, removeFrom, spend } from '../inventory/inventory.js';
+import { addTo, canCarry, countIn, removeFrom } from '../inventory/inventory.js';
 import type { Loadout } from '../inventory/types.js';
-import type { Assignment, FacilityDef, Inhabitant, Job, JobKind, RefugeDef, RefugeDefs, RefugeState, Room } from './types.js';
+import type { Assignment, Building, Inhabitant, Job, JobKind, RefugeDef, RefugeDefs, RefugeState } from './types.js';
 
 export type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
 const OK: Result = { ok: true };
 
 export function createRefuge(def: RefugeDef): RefugeState {
+  const buildings: Building[] = Object.values(def.buildings).map((b) => ({ id: b.id, state: b.startsBuilt ? 'built' : 'planned', progress: 0, garrison: [] }));
   const r: RefugeState = {
     clock: 0,
-    capacity: def.capacity,
     inhabitants: def.inhabitants.map((i) => ({ id: i.id, name: i.name, traits: [...i.traits], assignment: null })),
-    rooms: def.rooms.map((x) => ({ id: x.id, name: x.name, description: x.description, cell: { ...x.cell }, state: x.state, facility: x.facility ?? null })),
+    buildings,
+    beds: [],
     storage: [],
     jobs: [],
     research: { done: [] },
@@ -22,43 +23,77 @@ export function createRefuge(def: RefugeDef): RefugeState {
     nextId: 1,
     lastSyncAt: null,
   };
-  for (const c of def.startingStorage) {
-    addTo(r.storage, c.item, c.qty);
-    r.discoveries.push(`item:${c.item}`);
-  }
   return r;
 }
 
-export const room = (r: RefugeState, id: string): Room | undefined => r.rooms.find((x) => x.id === id);
+export const building = (r: RefugeState, id: string): Building | undefined => r.buildings.find((x) => x.id === id);
 export const inhabitant = (r: RefugeState, id: string): Inhabitant | undefined => r.inhabitants.find((x) => x.id === id);
-export const spaceLeft = (r: RefugeState): number => r.capacity - r.inhabitants.length;
 
-/** Whether a facility of this id (or category) stands in a built room. */
+/** Whether a building of this id (or category) stands. */
 export function hasFacility(r: RefugeState, def: RefugeDef, idOrCategory: string): boolean {
-  return r.rooms.some((x) => {
-    if (x.state !== 'built' || !x.facility) return false;
-    return x.facility === idOrCategory || def.facilities[x.facility]?.category === idOrCategory;
-  });
+  return r.buildings.some((x) => x.state === 'built' && (x.id === idOrCategory || def.buildings[x.id]?.category === idOrCategory));
 }
+
+/** How many people the Refuge can house: the sleeping places in the bunks, if they stand. */
+export function capacity(r: RefugeState, def: RefugeDef): number {
+  return r.buildings.reduce((n, b) => n + (b.state === 'built' ? (def.buildings[b.id]?.housing ?? 0) : 0), 0);
+}
+export const spaceLeft = (r: RefugeState, def: RefugeDef): number => capacity(r, def) - r.inhabitants.length;
+
+/** The healer is on duty when the infirmary stands and somebody who can heal lives here. */
+export const healerOnDuty = (r: RefugeState, def: RefugeDef): boolean =>
+  hasFacility(r, def, 'infirmary') && def.inhabitants.some((d) => d.healer && inhabitant(r, d.id));
+
+export const bedCount = (def: RefugeDef): number => Object.values(def.buildings).reduce((n, b) => n + (b.beds ?? 0), 0);
 
 // ---- people ------------------------------------------------------------------------------------
 
-export function addInhabitant(r: RefugeState, who: { id: string; name: string; traits?: string[] }): Result {
-  if (spaceLeft(r) <= 0) return fail('The Refuge is full.');
+export function addInhabitant(r: RefugeState, def: RefugeDef, who: { id: string; name: string; traits?: string[] }): Result {
+  if (spaceLeft(r, def) <= 0) return fail('The bunks are full.');
   if (inhabitant(r, who.id)) return fail('They are already here.');
   r.inhabitants.push({ id: who.id, name: who.name, traits: [...(who.traits ?? [])], assignment: null });
   return OK;
 }
 
-export function assign(r: RefugeState, inhabitantId: string, a: Assignment | null): Result {
+/** Takes a person out of every garrison. Used when they set out, or are reassigned. */
+export function leaveGarrisons(r: RefugeState, who: string): void {
+  for (const b of r.buildings) b.garrison = b.garrison.filter((g) => g !== who);
+}
+
+/** Garrison somebody at a building, to build it or to work it. They can only be in one place. */
+export function garrison(r: RefugeState, def: RefugeDef, who: string, buildingId: string): Result {
+  const b = building(r, buildingId);
+  const d = def.buildings[buildingId];
+  if (!b || !d) return fail('There is no such building.');
+  if (b.state === 'planned') return fail('Nothing is being built there yet.');
+  if (b.garrison.includes(who)) return OK;
+  if (d.slots <= 0) return fail('Nobody can be stationed there.');
+  if (b.garrison.length >= d.slots) return fail('Every post there is taken.');
+  const person = inhabitant(r, who);
+  if (person && def.inhabitants.find((x) => x.id === who)?.healer) return fail('They are needed in the infirmary.');
+  leaveGarrisons(r, who);
+  b.garrison.push(who);
+  if (person) person.assignment = { kind: 'garrison', buildingId };
+  return OK;
+}
+
+export function ungarrison(r: RefugeState, who: string): void {
+  leaveGarrisons(r, who);
+  const person = inhabitant(r, who);
+  if (person?.assignment?.kind === 'garrison') person.assignment = null;
+}
+
+export function assign(r: RefugeState, def: RefugeDef, inhabitantId: string, a: Assignment | null): Result {
   const who = inhabitant(r, inhabitantId);
   if (!who) return fail('Nobody here by that name.');
+  if (def.inhabitants.find((x) => x.id === inhabitantId)?.healer && a) return fail('They are needed in the infirmary.');
+  if (a?.kind === 'garrison') return garrison(r, def, inhabitantId, a.buildingId);
   if (a?.kind === 'job') {
     const job = r.jobs.find((j) => j.id === a.jobId);
     if (!job) return fail('There is no such work.');
     if (!job.workers.includes(who.id)) job.workers.push(who.id);
   }
-  if (a?.kind === 'post' && !room(r, a.roomId)) return fail('There is no such room.');
+  if (who.assignment?.kind === 'garrison') leaveGarrisons(r, who.id);
   // Leaving a job removes the worker from it.
   if (who.assignment?.kind === 'job') {
     const old = who.assignment;
@@ -68,6 +103,19 @@ export function assign(r: RefugeState, inhabitantId: string, a: Assignment | nul
   who.assignment = a;
   return OK;
 }
+
+// ---- beds ------------------------------------------------------------------------------------------
+
+export function admit(r: RefugeState, def: RefugeDef, who: string): Result {
+  if (!hasFacility(r, def, 'infirmary')) return fail('There is no infirmary yet.');
+  if (r.beds.includes(who)) return OK;
+  if (r.beds.length >= bedCount(def)) return fail('Every bed is taken.');
+  r.beds.push(who);
+  return OK;
+}
+export const discharge = (r: RefugeState, who: string): void => {
+  r.beds = r.beds.filter((b) => b !== who);
+};
 
 // ---- storage ---------------------------------------------------------------------------------------
 
@@ -87,40 +135,71 @@ export function withdraw(r: RefugeState, to: Loadout, itemId: string, qty = 1, l
   return OK;
 }
 
+// ---- construction ------------------------------------------------------------------------------------
+
+/** Begin building. Costs time only: it goes at one worker-tick a tick, and every garrisoned pair of hands adds one more. */
+export function startConstruction(r: RefugeState, def: RefugeDef, buildingId: string): Result {
+  const b = building(r, buildingId);
+  const d = def.buildings[buildingId];
+  if (!b || !d) return fail('There is no such building.');
+  if (b.state === 'built') return fail('It already stands.');
+  if (b.state === 'building') return fail('Work has already begun there.');
+  b.state = 'building';
+  b.progress = 0;
+  return OK;
+}
+
+/** Progress per tick for a building under construction. */
+export const buildRate = (b: Building): number => 1 + b.garrison.length;
+
+/** Advance a single building by whole or partial ticks. Returns the ids of buildings finished. */
+function advanceBuilding(r: RefugeState, def: RefugeDef, b: Building, ticksIn: number): boolean {
+  const d = def.buildings[b.id];
+  if (!d) return false;
+  let ticks = ticksIn;
+  let finished = false;
+  if (b.state === 'building') {
+    const rate = buildRate(b);
+    const need = (d.buildTime - b.progress) / rate;
+    if (ticks < need) {
+      b.progress += ticks * rate;
+      return false;
+    }
+    ticks -= need;
+    b.state = 'built';
+    b.progress = 0;
+    finished = true;
+  }
+  if (b.state === 'built' && d.produces && b.garrison.length > 0 && ticks > 0) {
+    b.progress += ticks * b.garrison.length;
+    const batches = Math.floor(b.progress / d.produces.every);
+    if (batches > 0) {
+      addTo(r.storage, d.produces.item, batches * d.produces.qty);
+      b.progress -= batches * d.produces.every;
+    }
+  }
+  return finished;
+}
+
 // ---- work ------------------------------------------------------------------------------------------
 
-function queue(r: RefugeState, kind: JobKind, ref: string, duration: number, roomId?: string): Job {
-  const job: Job = { id: `job${r.nextId++}`, kind, ref, workers: [], startedAt: r.clock, completesAt: r.clock + duration, ...(roomId ? { roomId } : {}) };
+export function queue(r: RefugeState, kind: JobKind, ref: string, duration: number): Job {
+  const job: Job = { id: `job${r.nextId++}`, kind, ref, workers: [], startedAt: r.clock, completesAt: r.clock + duration };
   r.jobs.push(job);
   return job;
 }
 
-export const busy = (r: RefugeState, roomId: string): boolean => r.jobs.some((j) => j.roomId === roomId);
-
-export function startRepair(r: RefugeState, defs: RefugeDefs, roomId: string): Result {
-  const x = room(r, roomId);
-  if (!x) return fail('There is no such room.');
-  if (x.state !== 'ruined') return fail('It does not need repairing.');
-  if (busy(r, roomId)) return fail('Work is already under way there.');
-  queue(r, 'repair', roomId, defs.refuge.repairTime, roomId);
-  return OK;
+export interface Advanced {
+  jobs: Job[];
+  built: string[];
 }
 
-export function startConstruction(r: RefugeState, defs: RefugeDefs, roomId: string, facilityId: string): Result {
-  const x = room(r, roomId);
-  const f: FacilityDef | undefined = defs.refuge.facilities[facilityId];
-  if (!x || !f) return fail('There is no such room or facility.');
-  if (x.state !== 'cleared') return fail(x.state === 'ruined' ? 'The room must be cleared first.' : 'The room is already in use.');
-  if (busy(r, roomId)) return fail('Work is already under way there.');
-  if (f.requiresResearch && !r.research.done.includes(f.requiresResearch)) return fail('Nobody here knows how to build that yet.');
-  if (!spend(r.storage, f.cost)) return fail('The storerooms do not hold what that needs.');
-  queue(r, 'construction', facilityId, f.buildTime, roomId);
-  return OK;
-}
-
-/** Advance the clock and finish whatever work is due. Returns the jobs that finished. */
-export function advance(r: RefugeState, defs: RefugeDefs, ticks: number): Job[] {
-  r.clock += Math.max(0, ticks);
+/** Advance the clock and finish whatever work is due. Returns the jobs and buildings that finished. */
+export function advance(r: RefugeState, defs: RefugeDefs, ticks: number): Advanced {
+  const t = Math.max(0, ticks);
+  r.clock += t;
+  const built: string[] = [];
+  for (const b of r.buildings) if (advanceBuilding(r, defs.refuge, b, t)) built.push(b.id);
   const due = r.jobs.filter((j) => j.completesAt <= r.clock);
   for (const job of due) {
     complete(r, defs, job);
@@ -130,20 +209,11 @@ export function advance(r: RefugeState, defs: RefugeDefs, ticks: number): Job[] 
       if (who?.assignment?.kind === 'job' && who.assignment.jobId === job.id) who.assignment = null;
     }
   }
-  return due;
+  return { jobs: due, built };
 }
 
 function complete(r: RefugeState, defs: RefugeDefs, job: Job): void {
-  if (job.kind === 'repair') {
-    const x = room(r, job.ref);
-    if (x) x.state = 'cleared';
-  } else if (job.kind === 'construction') {
-    const x = job.roomId ? room(r, job.roomId) : undefined;
-    if (x) {
-      x.state = 'built';
-      x.facility = job.ref;
-    }
-  } else if (job.kind === 'research') {
+  if (job.kind === 'research') {
     if (!r.research.done.includes(job.ref)) r.research.done.push(job.ref);
   } else {
     for (const o of defs.recipes[job.ref]?.outputs ?? []) addTo(r.storage, o.item, o.qty);

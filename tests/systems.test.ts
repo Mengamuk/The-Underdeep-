@@ -5,17 +5,17 @@ import { buildContent } from '../src/content/index.js';
 import { validateContent } from '../src/content/validate.js';
 import { createRng, scriptedRng } from '../src/core/rng.js';
 import {
-  advanceRefuge, atRefuge, discardItem, syncRefuge, availableLinks, equipItem, fitRelic, hexState, moveTo, refugeAssign, refugeBuild, refugeDeposit,
-  refugeMake, refugeRepair, refugeStudy, refugeWithdraw, unequipSlot, useLink, visitPoi,
+  advanceRefuge, atRefuge, discardItem, syncRefuge, availableLinks, equipItem, fitRelic, hexState, moveTo, refugeAssign, refugeBuild, refugeDeposit, refugeGarrison,
+  refugeMake, refugeStudy, refugeWithdraw, unequipSlot, useLink, visitPoi,
 } from '../src/state/game.js';
 import { addCondition, ageCharacter, characterTags, createCharacter } from '../src/systems/character/character.js';
 import * as Inv from '../src/systems/inventory/inventory.js';
-import { addInhabitant, createRefuge, spaceLeft } from '../src/systems/refuge/refuge.js';
+import { addInhabitant, capacity, createRefuge, spaceLeft } from '../src/systems/refuge/refuge.js';
 import { revealRegionMap, recordChange } from '../src/systems/world/world.js';
 import type { GameState, StepResult } from '../src/state/types.js';
 import { giveItem, type Work } from '../src/systems/rules/effects.js';
 import { deserializeGame, serializeGame } from '../src/state/persistence.js';
-import { at, carries, content, fresh, hasCondition } from './helpers.js';
+import { at, bare, carries, content, fresh, hasCondition } from './helpers.js';
 import { useSiteAction } from '../src/state/expedition.js';
 
 const ok = (r: StepResult): GameState => {
@@ -225,20 +225,39 @@ describe('world: regions, locations and points of interest', () => {
 });
 
 describe('the Refuge', () => {
-  it('starts with a capacity of 20, a few people, rooms and shared storage', () => {
+  it('starts with the Entrepôt, bunks and infirmary built, a healer, and nothing on the shelves', () => {
     const r = createRefuge(content.refuge);
-    assert.equal(r.capacity, 20);
-    assert.ok(r.inhabitants.length > 0 && r.rooms.length > 0 && r.storage.length > 0);
-    assert.equal(spaceLeft(r), 20 - r.inhabitants.length);
+    assert.deepEqual(r.buildings.filter((b) => b.state === 'built').map((b) => b.id).sort(), ['bunks', 'entrepot', 'infirmary']);
+    assert.deepEqual(r.buildings.filter((b) => b.state === 'planned').map((b) => b.id).sort(), ['farm', 'foundry', 'lumber_camp']);
+    assert.equal(capacity(r, content.refuge), 20);
+    assert.equal(spaceLeft(r, content.refuge), 20 - r.inhabitants.length);
+    assert.ok(r.inhabitants.some((p) => p.id === 'ode'));
+    assert.equal(r.storage.length, 0);
     assert.deepEqual(JSON.parse(JSON.stringify(r)), r);
   });
 
-  it('refuses newcomers once full, and duplicates', () => {
+  it('a new game starts with an empty pack, nothing equipped and empty shelves', () => {
+    const s = bare();
+    assert.deepEqual(s.character.inventory, []);
+    assert.deepEqual(Object.values(s.character.equipment).filter(Boolean), []);
+    assert.deepEqual(s.refuge.storage, []);
+    assert.deepEqual(s.refuge.discoveries, []);
+    assert.deepEqual(content.startingItems, []);
+  });
+
+  it('the Entrepôt is the renamed storehouse', () => {
+    assert.equal(content.refuge.buildings['entrepot']!.name, 'Entrepôt');
+    assert.ok(!JSON.stringify(content.refuge).includes('Storeroom'));
+  });
+
+  it('housing comes from the bunks: refuses newcomers once full, and duplicates', () => {
     const r = createRefuge(content.refuge);
-    assert.equal(addInhabitant(r, { id: 'mossa', name: 'Again' }).ok, false);
-    for (let i = 0; spaceLeft(r) > 0; i++) assert.ok(addInhabitant(r, { id: `n${i}`, name: `N${i}` }).ok);
+    assert.equal(addInhabitant(r, content.refuge, { id: 'mossa', name: 'Again' }).ok, false);
+    for (let i = 0; spaceLeft(r, content.refuge) > 0; i++) assert.ok(addInhabitant(r, content.refuge, { id: `n${i}`, name: `N${i}` }).ok);
     assert.equal(r.inhabitants.length, 20);
-    assert.equal(addInhabitant(r, { id: 'late', name: 'Late' }).ok, false);
+    assert.equal(addInhabitant(r, content.refuge, { id: 'late', name: 'Late' }).ok, false);
+    r.buildings.find((b) => b.id === 'bunks')!.state = 'planned';
+    assert.equal(capacity(r, content.refuge), 0, 'without bunks nobody can live here');
   });
 
   it('shared storage can only be used at the Refuge', () => {
@@ -256,61 +275,72 @@ describe('the Refuge', () => {
     assert.match((refugeWithdraw(parked, 'scrap_iron', 1, content) as { error: string }).error, /at the Refuge/);
   });
 
-  it('repair, then construction, complete as the clock advances', () => {
-    let s = ok(visitPoi(fresh(), 'rubble_pile', content));
-    s = ok(refugeDeposit(s, 'scrap_iron', 2, content));
-    s = ok(refugeDeposit(s, 'salvaged_timber', 2, content));
-    assert.equal(refugeBuild(s, 'bunkroom', 'workshop', content).ok, false); // ruined
-    s = ok(refugeRepair(s, 'bunkroom', content));
-    assert.equal(refugeRepair(s, 'bunkroom', content).ok, false); // already being repaired
+  it('construction costs time only, and finishes as the clock advances', () => {
+    let s = bare();
+    assert.equal(s.refuge.storage.length, 0, 'nothing to spend, and nothing is asked for');
+    assert.equal(refugeBuild(s, 'entrepot', content).ok, false); // already stands
+    assert.equal(refugeBuild(s, 'nowhere', content).ok, false);
+    s = ok(refugeBuild(s, 'lumber_camp', content));
+    assert.equal(refugeBuild(s, 'lumber_camp', content).ok, false); // already under way
+    const time = content.refuge.buildings['lumber_camp']!.buildTime;
+    s = ok(advanceRefuge(s, time - 1, content));
+    assert.equal(s.refuge.buildings.find((b) => b.id === 'lumber_camp')!.state, 'building');
     s = ok(advanceRefuge(s, 1, content));
-    assert.equal(s.refuge.rooms.find((r) => r.id === 'bunkroom')!.state, 'ruined');
-    s = ok(advanceRefuge(s, 1, content));
-    assert.equal(s.refuge.rooms.find((r) => r.id === 'bunkroom')!.state, 'cleared');
-    const before = Inv.countIn(s.refuge.storage, 'salvaged_timber');
-    s = ok(refugeBuild(s, 'old_workroom', 'workshop', content));
-    assert.equal(Inv.countIn(s.refuge.storage, 'salvaged_timber'), before - 2); // cost is spent up front
-    s = ok(advanceRefuge(s, 3, content));
-    const room = s.refuge.rooms.find((r) => r.id === 'old_workroom')!;
-    assert.deepEqual([room.state, room.facility], ['built', 'workshop']);
-    assert.equal(s.refuge.jobs.length, 0);
+    assert.equal(s.refuge.buildings.find((b) => b.id === 'lumber_camp')!.state, 'built');
   });
 
-  it('will not build without the materials', () => {
-    const s = fresh();
-    s.refuge.storage = [];
-    const r = refugeBuild(s, 'old_workroom', 'workshop', content);
-    assert.ok(!r.ok && /do not hold/.test(r.error));
+  it('being garrisoned at a building under construction speeds it up', () => {
+    const time = content.refuge.buildings['foundry']!.buildTime;
+    let alone = ok(refugeBuild(fresh(), 'foundry', content));
+    let crew = ok(refugeBuild(fresh(), 'foundry', content));
+    crew = ok(refugeGarrison(crew, 'foundry', content));
+    crew = ok(refugeAssign(crew, 'mossa', { kind: 'garrison', buildingId: 'foundry' }, content));
+    crew = ok(refugeAssign(crew, 'pell', { kind: 'garrison', buildingId: 'foundry' }, content));
+    alone = ok(advanceRefuge(alone, Math.ceil(time / 4), content));
+    crew = ok(advanceRefuge(crew, Math.ceil(time / 4), content));
+    assert.equal(alone.refuge.buildings.find((b) => b.id === 'foundry')!.state, 'building');
+    assert.equal(crew.refuge.buildings.find((b) => b.id === 'foundry')!.state, 'built', 'four pairs of hands finish it sooner');
   });
 
-  it('research needs a study, and unlocks building and production', () => {
+  it('production only runs while somebody is garrisoned, in step with their time', () => {
+    let s = ok(refugeBuild(bare(), 'lumber_camp', content));
+    s = ok(advanceRefuge(s, content.refuge.buildings['lumber_camp']!.buildTime, content));
+    const every = content.refuge.buildings['lumber_camp']!.produces!.every;
+    s = ok(advanceRefuge(s, every * 3, content));
+    assert.equal(Inv.countIn(s.refuge.storage, 'salvaged_timber'), 0, 'an empty camp makes nothing');
+    s = ok(refugeGarrison(s, 'lumber_camp', content));
+    s = ok(advanceRefuge(s, every * 2, content));
+    assert.equal(Inv.countIn(s.refuge.storage, 'salvaged_timber'), 2);
+    s = ok(refugeAssign(s, 'mossa', { kind: 'garrison', buildingId: 'lumber_camp' }, content));
+    s = ok(advanceRefuge(s, every, content));
+    assert.equal(Inv.countIn(s.refuge.storage, 'salvaged_timber'), 4, 'two workers make two in the same time');
+  });
+
+  it('garrison limits and rules are respected', () => {
+    let s = ok(refugeBuild(fresh(), 'farm', content));
+    assert.equal(refugeAssign(s, 'ode', { kind: 'garrison', buildingId: 'farm' }, content).ok, false, 'the healer stays at the infirmary');
+    assert.equal(refugeGarrison(s, 'lumber_camp', content).ok, false, 'nothing is being built there');
+    assert.equal(refugeGarrison(s, 'entrepot', content).ok, false, 'nobody is stationed at storage');
+    s = ok(refugeGarrison(s, 'farm', content));
+    const away = walk(s, [1, 0]);
+    assert.ok(!away.refuge.buildings.find((b) => b.id === 'farm')!.garrison.includes('player'), 'setting out takes you off your post');
+    assert.equal(refugeGarrison(away, 'farm', content).ok, false, 'only at the Refuge');
+  });
+
+  it('research needs the Entrepôt, and unlocks production', () => {
     let s = ok(visitPoi(fresh(), 'rubble_pile', content));
     s = ok(refugeDeposit(s, 'scrap_iron', 2, content));
-    s = ok(refugeDeposit(s, 'salvaged_timber', 2, content));
-    assert.equal(refugeStudy(s, 'salvage_craft', content).ok, false); // nowhere to study
-    s = ok(refugeBuild(s, 'side_gallery', 'study', content));
-    s = ok(advanceRefuge(s, 2, content));
-    assert.equal(refugeBuild(s, 'old_workroom', 'bunks', content).ok, false); // nobody knows how yet
     s = ok(refugeStudy(s, 'salvage_craft', content));
     assert.equal(refugeStudy(s, 'salvage_craft', content).ok, false);
     assert.equal(refugeStudy(s, 'glimmer_study', content).ok, false); // builds on something unlearned
     s = ok(advanceRefuge(s, 2, content));
     assert.deepEqual(s.refuge.research.done, ['salvage_craft']);
-    assert.equal(refugeMake(s, 'tin_bell', content).ok, false); // no workshop yet
   });
 
-  it('a workshop turns stored materials into goods while the player is away', () => {
-    let s = ok(visitPoi(fresh(), 'rubble_pile', content));
-    s = ok(refugeDeposit(s, 'scrap_iron', 2, content));
-    s = ok(refugeDeposit(s, 'salvaged_timber', 2, content));
-    s = ok(refugeBuild(s, 'side_gallery', 'study', content));
-    s = ok(advanceRefuge(s, 2, content));
-    s = ok(refugeStudy(s, 'salvage_craft', content));
-    s = ok(advanceRefuge(s, 2, content));
-    // materials are spent; bring more by hand
-    s.refuge.storage.push({ itemId: 'salvaged_timber', quantity: 2 }, { itemId: 'scrap_iron', quantity: 2 });
-    s = ok(refugeBuild(s, 'old_workroom', 'workshop', content));
-    s = ok(advanceRefuge(s, 3, content));
+  it('the Entrepôt turns stored materials into goods while the player is away', () => {
+    let s = fresh();
+    s.refuge.research.done.push('salvage_craft');
+    s.refuge.storage.push({ itemId: 'scrap_iron', quantity: 2 });
     s = ok(refugeMake(s, 'tin_bell', content));
     const away = walk(s, [1, 0]);
     assert.equal(Inv.countIn(away.refuge.storage, 'bell'), 0);
@@ -319,25 +349,30 @@ describe('the Refuge', () => {
   });
 
   it('inhabitants can be assigned to work and are freed when it finishes', () => {
-    let s = ok(refugeRepair(fresh(), 'bunkroom', content));
+    let s = fresh();
+    s.refuge.research.done.push('salvage_craft');
+    s.refuge.storage.push({ itemId: 'scrap_iron', quantity: 1 });
+    s = ok(refugeMake(s, 'tin_bell', content));
     const jobId = s.refuge.jobs[0]!.id;
     s = ok(refugeAssign(s, 'mossa', { kind: 'job', jobId }, content));
     assert.deepEqual(s.refuge.jobs[0]!.workers, ['mossa']);
     assert.equal(refugeAssign(s, 'nobody', { kind: 'rest' }, content).ok, false);
-    assert.equal(refugeAssign(s, 'mossa', { kind: 'post', roomId: 'nowhere' }, content).ok, false);
+    assert.equal(refugeAssign(s, 'mossa', { kind: 'garrison', buildingId: 'nowhere' }, content).ok, false);
     s = ok(advanceRefuge(s, 2, content));
     assert.equal(s.refuge.inhabitants.find((i) => i.id === 'mossa')!.assignment, null);
   });
 
-  it('validates research, recipes and facilities', () => {
+  it('validates research, recipes and buildings', () => {
     const bad = structuredClone(buildContent());
     bad.research['salvage_craft']!.requires = ['glimmer_study'];
     bad.recipes['tin_bell']!.facility = 'ghost';
-    bad.refuge.rooms.push({ id: 'dup', name: '', description: '', cell: { x: 0, y: 0 }, state: 'ruined' });
+    bad.refuge.buildings['farm']!.cell = { ...bad.refuge.buildings['foundry']!.cell };
+    bad.refuge.buildings['foundry']!.produces = undefined;
     const problems = validateContent(bad).join('\n');
     assert.match(problems, /depends on itself/);
-    assert.match(problems, /unknown facility "ghost"/);
-    assert.match(problems, /two rooms in cell/);
+    assert.match(problems, /unknown building "ghost"/);
+    assert.match(problems, /two buildings in cell/);
+    assert.match(problems, /needs a valid product/);
   });
 });
 
@@ -458,9 +493,9 @@ describe('the Refuge keeps real time', () => {
 
   it('work finishes while the player is away', () => {
     let s = ok(syncRefuge(fresh(), 0, content));
-    s = ok(refugeRepair(s, 'bunkroom', content));
-    s = ok(syncRefuge(s, tick * 2, content));
-    assert.equal(s.refuge.rooms.find((r) => r.id === 'bunkroom')!.state, 'cleared');
+    s = ok(refugeBuild(s, 'lumber_camp', content));
+    s = ok(syncRefuge(s, tick * content.refuge.buildings['lumber_camp']!.buildTime, content));
+    assert.equal(s.refuge.buildings.find((b) => b.id === 'lumber_camp')!.state, 'built');
   });
 
   it('a v3 save written before the clock existed still loads', () => {

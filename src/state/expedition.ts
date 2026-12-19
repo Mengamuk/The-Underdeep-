@@ -45,12 +45,14 @@ export function threatHere(state: GameState, content: Content, nowMs?: number): 
   return loc?.pois.find((p) => p.kind === 'hostile' && (!p.hidden || World.poiProgress(state.world, p.id).found) && !hostileCleared(state, p, nowMs)) ?? null;
 }
 
-/** A hex slowly gives something new: one search comes back for every this long since the last one. */
+/** After a search, a hex has to settle for this long before it can be searched again. The first search there is instant. */
+export const SEARCH_COOLDOWN_MS = 2 * 3600_000;
+/** Searching a hex over and over finds less each time, and what it gave comes back slowly: one search's worth every this long. */
 export const SEARCH_REGEN_MS = 12 * 3600_000;
 /** Each search in a row finds less than the one before. */
 export const SEARCH_DECAY = 0.6;
 
-/** How many searches have been used here, counting the ones that have come back with time. */
+/** How many searches count against this hex right now, with the ones that have come back over time taken off. */
 function usedSearches(state: GameState, key: string, nowMs?: number): number {
   const used = state.world.searched[key] ?? 0;
   const at = state.world.searchedAt?.[key];
@@ -58,10 +60,13 @@ function usedSearches(state: GameState, key: string, nowMs?: number): number {
   return Math.max(0, used - Math.floor(Math.max(0, nowMs - at) / SEARCH_REGEN_MS));
 }
 
-export function searchesLeft(state: GameState, content: Content, nowMs?: number): number {
+/** Milliseconds until this hex can be searched again: 0 when it can be searched now, null when there is nothing to search. */
+export function searchWait(state: GameState, content: Content, nowMs: number): number | null {
   const hex = currentHex(state, content);
-  if (!hex?.salvage && !hex?.reveals) return 0;
-  return Math.max(0, (hex.searchLimit ?? 2) - usedSearches(state, hexKey(state), nowMs));
+  if (!hex?.salvage && !hex?.reveals) return null;
+  const at = state.world.searchedAt?.[hexKey(state)];
+  if (at === undefined) return 0;
+  return Math.max(0, at + SEARCH_COOLDOWN_MS - nowMs);
 }
 
 export function searchHere(state: GameState, content: Content, nowMs: number, inject?: Rng): StepResult {
@@ -70,7 +75,9 @@ export function searchHere(state: GameState, content: Content, nowMs: number, in
   const hex = currentHex(state, content);
   if (!hex) return fail(state, 'Nothing here');
   if (threatHere(state, content, nowMs)) return fail(state, 'Something is watching');
-  if (searchesLeft(state, content, nowMs) <= 0) return fail(state, 'Picked clean');
+  const wait = searchWait(state, content, nowMs);
+  if (wait === null) return fail(state, 'Nothing to search here');
+  if (wait > 0) return fail(state, `Searched a moment ago. Try again in ${Math.ceil(wait / 60_000)} minutes`);
   const next = clone(state);
   const key = hexKey(next);
   const n = usedSearches(next, key, nowMs) + 1;
@@ -193,18 +200,18 @@ export function fieldTreatInjury(state: GameState, injuryId: string, content: Co
   return { ok: true, state: next };
 }
 
-/** Proper care at the Refuge: supplies from the shared stores, then time. An infirmary halves the time. */
+/** Care from the healer at the infirmary. The basics cost time only; a grave injury also takes supplies from the stores. */
 export function refugeTreatInjury(state: GameState, injuryId: string, content: Content): StepResult {
   if (state.dead) return fail(state, 'Your story ends here.');
   if (!atRefuge(state, content)) return fail(state, 'Not at the Refuge');
   if (busy(state)) return fail(state, 'Not now');
   const next = clone(state);
-  const faster = Refuge.hasFacility(next.refuge, content.refuge, 'infirmary');
+  if (!Refuge.healerOnDuty(next.refuge, content.refuge)) return fail(state, 'There is no healer on duty. The infirmary must stand.');
   const r = refugeTreat(next.character, next.refuge.storage, content.injuries, injuryId, (cost) => {
     for (const c of cost) if ((next.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) < c.qty) return false;
     for (const c of cost) Inv.removeFrom(next.refuge.storage, c.item, c.qty);
     return true;
-  }, faster);
+  });
   if (!r.ok) return fail(state, r.error);
   return { ok: true, state: next };
 }

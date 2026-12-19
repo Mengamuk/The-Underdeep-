@@ -4,7 +4,7 @@ import { createRng, scriptedRng, type Rng } from '../src/core/rng.js';
 import { validateSurvival } from '../src/content/validate-survival.js';
 import { clone } from '../src/core/clone.js';
 import { atRefuge, dismissReport, moveTo, refugeBuild, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw, startEncounter, syncRefuge, advanceRefuge, visitPoi } from '../src/state/game.js';
-import { cluesHere, depositLeft, fieldTreatInjury, refugeTreatInjury, searchHere, searchesLeft, siteActions, threatHere, useSiteAction } from '../src/state/expedition.js';
+import { cluesHere, depositLeft, fieldTreatInjury, refugeTreatInjury, searchHere, searchWait, siteActions, threatHere, useSiteAction } from '../src/state/expedition.js';
 import { ABANDON_MS, catchUp, fightAction, settleLiveFight, startLiveFight, whyNot } from '../src/state/live.js';
 import { CURRENT_VERSION, migrate4to5 } from '../src/state/migrations.js';
 import { deserializeGame, loadGame, serializeGame } from '../src/state/persistence.js';
@@ -119,14 +119,14 @@ describe('health and injuries', () => {
     assert.ok(tags.has('no_climb') && tags.has('dazed') && tags.has('hobbled') && tags.has('weakened'));
   });
 
-  it('refuge recovery is gradual, not instant, and costs supplies and time', () => {
+  it('refuge recovery is gradual, not instant, and costs time', () => {
     let s = fresh();
     s.character.health.current = 8;
     addInjury(s.character, content.injuries, 'fracture');
     const stock = Inv.countIn(s.refuge.storage, 'bandage');
     s = ok(refugeTreatInjury(s, 'fracture', content));
-    assert.equal(Inv.countIn(s.refuge.storage, 'bandage'), stock - 1);
-    assert.equal(s.character.injuries[0]!.recovering, content.injuries.fracture!.refuge.ticks, 'no infirmary: full time');
+    assert.equal(Inv.countIn(s.refuge.storage, 'bandage'), stock, 'the healer asks for time only');
+    assert.equal(s.character.injuries[0]!.recovering, content.injuries.fracture!.refuge.ticks, 'not in a bed: full time');
     // Not healed yet.
     recover(s.character, content.injuries, 2);
     assert.equal(s.character.injuries.length, 1);
@@ -135,17 +135,14 @@ describe('health and injuries', () => {
     assert.equal(s.character.injuries.length, 0);
   });
 
-  it('an infirmary halves recovery time, and care needs supplies in the stores', () => {
+  it('grave care needs supplies in the stores, and takes the full time', () => {
     let s = fresh();
     s.refuge.storage = [];
-    addInjury(s.character, content.injuries, 'fracture');
-    bad(refugeTreatInjury(s, 'fracture', content), /stores cannot cover/);
-    s.refuge.storage.push({ itemId: 'bandage', quantity: 2 }, { itemId: 'salvaged_timber', quantity: 4 }, { itemId: 'scrap_iron', quantity: 1 });
-    s = ok(refugeBuild(s, 'side_gallery', 'infirmary', content));
-    s = ok(advanceRefuge(s, 3, content));
-    assert.ok(s.refuge.rooms.find((r) => r.id === 'side_gallery')!.facility === 'infirmary');
-    const t = ok(refugeTreatInjury(s, 'fracture', content));
-    assert.equal(t.character.injuries[0]!.recovering, Math.ceil(content.injuries.fracture!.refuge.ticks / 2));
+    addInjury(s.character, content.injuries, 'infection');
+    bad(refugeTreatInjury(s, 'infection', content), /stores cannot cover/);
+    s.refuge.storage.push({ itemId: 'bandage', quantity: 2 });
+    s = ok(refugeTreatInjury(s, 'infection', content));
+    assert.equal(s.character.injuries[0]!.recovering, content.injuries.infection!.refuge.ticks);
   });
 
   it('care is only given at the Refuge', () => {
@@ -302,23 +299,17 @@ describe('the live fight engine', () => {
 
 // ------------------------------------------------------------------------------------------------------------------------
 describe('searching and enemy-blocked hexes', () => {
-  it('ordinary hexes can be searched a limited number of times, then are picked clean', () => {
+  it('the first search of a hex is instant, then it needs two hours before it can be searched again', () => {
     let s = go(fresh(), -1, 0);
     s = go(s, -2, 0);
-    assert.equal(searchesLeft(s, content), 2);
+    assert.equal(searchWait(s, content, MORNING), 0);
     s = ok(searchHere(s, content, MORNING, seq(0)));
-    s = ok(searchHere(s, content, MORNING, seq(0)));
-    assert.equal(searchesLeft(s, content), 0);
-    bad(searchHere(s, content, MORNING), /picked clean/i);
-  });
-
-  it('what searching finds is persistent, and finite', () => {
-    let s = go(fresh(), -1, 0);
-    s = go(s, -2, 0);
-    s = ok(searchHere(s, content, MORNING, seq(0)));
-    const back = deserializeGame(serializeGame(s), content);
-    assert.equal(back.world.searched['lantern_galleries:-2,0'], 1);
-    assert.equal(searchesLeft(back, content), 1);
+    assert.equal(searchWait(s, content, MORNING), 2 * HOUR);
+    bad(searchHere(s, content, MORNING + 119 * 60_000), /Try again in 1 minutes/i);
+    assert.equal(searchWait(s, content, MORNING + HOUR), HOUR);
+    assert.equal(searchWait(s, content, MORNING + 2 * HOUR), 0);
+    s = ok(searchHere(s, content, MORNING + 2 * HOUR, seq(0)));
+    assert.equal(searchWait(s, content, MORNING + 2 * HOUR), 2 * HOUR, 'and the wait starts over');
   });
 
   it('a hostile creature blocks searching until it is dealt with, and clearing it does not use up the hex', () => {
@@ -332,7 +323,7 @@ describe('searching and enemy-blocked hexes', () => {
     assert.ok(!s.dead);
     s = ok(dismissReport(s));
     assert.equal(threatHere(s, content, MORNING), null);
-    assert.equal(searchesLeft(s, content), 1, 'the hex still has its own finds');
+    assert.equal(searchWait(s, content, MORNING), 0, 'the hex has not been searched yet, so it can be now');
     ok(searchHere(s, content, MORNING, seq(0)));
   });
 
@@ -883,9 +874,6 @@ describe('the whole loop', () => {
     s = ok(visitPoi(s, 'rubble_pile', content));
     s = ok(refugeDeposit(s, 'salvaged_timber', 2, content));
     s = ok(refugeDeposit(s, 'scrap_iron', 2, content));
-    s = ok(refugeBuild(s, 'old_workroom', 'workshop', content));
-    s = ok(refugeBuild(s, 'side_gallery', 'study', content));
-    s = ok(advanceRefuge(s, 4, content));
     s = ok(refugeStudy(s, 'salvage_craft', content));
     s = ok(advanceRefuge(s, 3, content));
     const timber = Inv.countIn(s.refuge.storage, 'salvaged_timber');

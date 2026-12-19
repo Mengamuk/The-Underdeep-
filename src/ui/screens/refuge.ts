@@ -32,7 +32,7 @@ export function renderRefuge(ctx: Ctx): HTMLElement {
   const openCalls = Object.values(s.encounters).some((e) => e.call && e.status === 'preparing');
   const nav = renderNav(current, { defense: openCalls }, (id) => {
     if (id === 'map') ctx.show('world');
-    else ctx.setView({ settlementView: id, refugeRoom: id === 'overview' ? view.refugeRoom : null });
+    else ctx.setView({ settlementView: id, refugeBuilding: id === 'overview' ? view.refugeBuilding : null });
   });
   return h('div', { class: 'st' }, renderHeader(ctx, ctx.settings), toasts, h('div', { class: 'st-body' }, body), nav);
 }

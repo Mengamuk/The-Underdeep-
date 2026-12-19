@@ -399,7 +399,6 @@ export const NEW_HEXES: RegionHexDef[] = [
   hex(-1, -1, 'The Collapsed Rotunda', 'A round chamber under a fall of rock. The ceiling was once a perfect dome.', {
     location: { id: 'collapsed_rotunda', pois: [OBSERVATORY, lurker('lurk_rotunda', 'gnawling_den')] },
     salvage: salv(['scrap_iron', 0.4, 1]),
-    searchLimit: 2,
     reveals: ['rotunda_dome'],
   }),
   hex(2, -1, 'The Vein Chamber', 'The walls are ribbed with blue light, like the inside of a lantern.', { location: { id: 'vein_chamber', pois: [VEINS, lurker('lurk_veins', 'gnawling_den')] } }),
@@ -407,7 +406,6 @@ export const NEW_HEXES: RegionHexDef[] = [
   hex(-2, 1, 'The Drowned Steps', 'Stairs leading down into black, still water.', {
     location: { id: 'drowned_steps', pois: [ARCHIVE] },
     salvage: salv(['bandage', 0.25, 1], ['scrap_iron', 0.3, 1]),
-    searchLimit: 2,
     reveals: ['archive_door'],
   }),
   hex(-2, 0, 'The Dripping Landing', 'A wet ledge under a ceiling that never stops weeping.', { salvage: salv(['scrap_iron', 0.5, 1], ['salvaged_timber', 0.3, 1]), location: { id: 'dripping_landing', pois: [lurker('lurk_m2_0', 'gnawling_den')] }, ambush: { poi: 'lurk_m2_0', chance: 0.2 } }),
@@ -416,7 +414,6 @@ export const NEW_HEXES: RegionHexDef[] = [
   hex(2, 0, 'The Narrow Gut', 'A tunnel so tight your pack scrapes both walls.', {
     salvage: salv(['scrap_iron', 0.3, 1]),
     reveals: ['gut_bones'],
-    searchLimit: 2,
     location: { id: 'narrow_gut', pois: [BURIED_BONES, lurker('lurk_bones', 'gnawling_den')] },
     clues: [clue('gut_gardens', 1, 1, 'Cool, damp air drifts up from the south-west, and it smells sweet. A great hollow, with growing things.', [NOT_DAZED])],
   }),
@@ -433,11 +430,10 @@ export const HEX_ADDONS: Record<string, Partial<RegionHexDef>> = {
   '-1,0': {
     clues: [clue('shaft_rotunda', -1, -1, 'Chips of white plaster and brass filings lie in the dust, fallen from somewhere to the north.', [{ any: [{ trait: 'keen_eyed' }, { trait: 'tinkerer' }] }, NOT_DAZED])],
   },
-  '-1,1': { salvage: salv(['scrap_iron', 0.3, 1], ['brass_cog', 0.1, 1]), searchLimit: 2 },
-  '0,1': { salvage: salv(['salvaged_timber', 0.4, 1]), searchLimit: 1 },
+  '-1,1': { salvage: salv(['scrap_iron', 0.3, 1], ['brass_cog', 0.1, 1]) },
+  '0,1': { salvage: salv(['salvaged_timber', 0.4, 1]) },
   '1,-1': {
     salvage: salv(['glimmer_shard', 0.2, 1]),
-    searchLimit: 1,
     clues: [clue('run_veins', 2, -1, 'The hum in the east wall is louder, and not entirely the note of crystal. Something dense lies that way.', [{ any: [{ trait: 'keen_eyed' }, { tag: 'glow' }] }, NOT_DAZED])],
   },
 };

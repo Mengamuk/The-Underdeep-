@@ -20,7 +20,7 @@ export type FightPanel = 'ability' | 'item' | 'help' | null;
 export interface ViewState {
   tab: Tab;
   worldView: 'region' | 'world';
-  refugeRoom: string | null;
+  refugeBuilding: string | null;
   settlementView: SettlementView;
   /** Short notices of things that happened in the Refuge, shown briefly and then dropped. */
   notices: Notice[];

@@ -2,12 +2,12 @@
 
 Build under test: current `main`. Open `standalone/underdeep.html`, or run `npm run serve`.
 Saves live in the browser's local storage; the book icon (tap twice) starts a new journal and keeps field notes.
-Add `#debug` to the address to show a "Skip ahead (testing)" button in the Refuge.
+Nothing for testing is shown to normal players. The owner's simulation menu is described in `docs/REFUGE_BUILDINGS.md`.
 
 ## What to try
 
 1. **Explore.** Pick a trait and tap hexes on the little map. In each scene tap objects: a padlock or a tool badge
-   means you are missing something and can come back. Tap the rubble to search; it runs out.
+   means you are missing something and can come back. Tap the rubble to search: the first search of a hex is instant, then it needs two hours before it can be searched again. The key under the scene says what each option does.
 2. **Guards and ambushes.** A creature standing in a hex blocks searching and looting until you deal with it.
    A hidden one can wake while you dig or search (occasionally). Check that the rules hold and that the odds feel fair.
 3. **Combat.** Visit the three hostile sites (Crystal Run burrow, The Ridge ledge, the Warm Gallery lair).
@@ -41,11 +41,11 @@ questions in docs/COMBAT_ARCHITECTURE_REVIEW.md (night rule, death cost, rescue)
 
 Please try this loop, and report where it feels wrong, unfair or confusing:
 
-1. At the Refuge, take **bandages** and the **pickaxe** from the stores (Inventory or the Refuge). The pack holds 6 stacks, so choose.
+1. You start with an empty pack and empty shelves. Search hexes (instant the first time) and bring what you find back to the Entrepôt. Build the **lumber camp** and **foundry** (time only) and station yourself and residents there to produce timber and iron.
 2. Go to the **Silent Shaft**, then north-west to **The Collapsed Rotunda**. Tap **Search this place**. Something buried turns up that you cannot work without a shovel. Leave it.
 3. Go to **Crystal Run** (east of camp). A creature blocks searching. Tap its entry, then **Fight**, and play the fight: watch its tell, then attack, defend, back off, use a flare or bell, or escape. Check whether getting hurt feels fair.
-4. Go home. In the Refuge, open **Residents** to treat injuries (it costs supplies and time), and build an **infirmary** to halve that time.
-5. Build the workshop and study, research *Working with salvage*, craft a **shovel**, then return to the rotunda and dig.
+4. Go home. The infirmary stands from the start: in **Residents**, treat injuries (the healer only costs time, grave ones also need supplies) and take a **bed** (four) to recover twice as fast.
+5. Research *Working with salvage* at the Entrepôt, craft a **shovel**, then return to the rotunda and dig.
 6. Try the other locations: **Vein Chamber** (pickaxe), **Hanging Gardens** (rope, a hook, a specimen kit), **Drowned Steps** and the archive (a light, a crowbar, a core and a cog).
 
 Known gaps: no equipment repair, balance is a first guess, only four special locations. See `docs/SURVIVAL_MILESTONE.md`.

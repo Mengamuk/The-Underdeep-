@@ -18,6 +18,7 @@ export const ITEMS: ItemDef[] = [
   { id: 'shed_scale', name: 'Shed scale', description: 'A plate the size of a saucer, dark and tough as horn.', category: 'material', tags: ['tough'] },
   { id: 'salvaged_timber', name: 'Salvaged timber', description: 'Grey, dry, and still straight. Somebody built with this once.', category: 'material', tags: ['timber'] },
   { id: 'scrap_iron', name: 'Scrap iron', description: 'Bent bars and flat plate, rusted to the colour of old blood.', category: 'material', tags: ['metal'] },
+  { id: 'root_grain', name: 'Root grain', description: 'Pale, nutty seed from the terraces. It keeps well.', category: 'material', tags: ['food'] },
   // ---- survival kit ----
   { id: 'bandage', name: 'Bandage', description: 'Clean linen and a pin. It will not mend anything, but it will hold it together.', category: 'consumable', tags: ['bandage'] },
   { id: 'shovel', name: 'Shovel', description: 'A narrow spade with a brass-bound edge. Made for digging where it is cramped.', category: 'tool', tags: ['dig'] },

@@ -9,7 +9,7 @@ import { resourceChips, summary } from './model.js';
 export function renderHeader(ctx: Ctx, onSettings: () => void): HTMLElement {
   const { state, content } = ctx;
   const c = clockOf(ctx.now(), content.combat.dayCycle);
-  const sum = summary(state);
+  const sum = summary(state, content);
   const clock = h('div', { class: 'st-clock', 'data-clock': '', title: c.night ? 'Night in the Underdeep' : 'Daylight above, lamplight below' }, icon(c.night ? 'moon' : 'sun'), h('span', {}, `${String(c.hours).padStart(2, '0')}:${String(c.minutes).padStart(2, '0')}`));
   const title = h('div', { class: 'st-name' }, h('strong', {}, 'The Refuge'), clock);
 

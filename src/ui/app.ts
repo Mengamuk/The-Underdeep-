@@ -18,6 +18,7 @@ import { renderCharacter } from './screens/character.js';
 import { renderJournal } from './screens/journal.js';
 import { renderRefuge } from './screens/refuge.js';
 import { renderStart } from './screens/start.js';
+import { OWNER_FLAG, OWNER_PASSPHRASE, ownerFromAddress, renderAdmin, renderUnlock, type SimStep } from './admin.js';
 import { renderWorld } from './screens/world.js';
 
 const SAVE_KEY = 'underdeep.save.v6';
@@ -29,8 +30,12 @@ export function start(root: HTMLElement): void {
   let state: GameState | null = null;
   let message = '';
   let confirmNew = false;
-  const view: ViewState = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
+  const view: ViewState = { tab: 'world', worldView: 'region', refugeBuilding: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
   const now = (): number => Date.now();
+  // The owner's simulation menu: unlocked by address or once on this device; never shown to anyone else.
+  let owner = ownerFromAddress();
+  let adminPanel: 'closed' | 'unlock' | 'menu' = 'closed';
+  let hotspotTaps = 0;
 
   // ---- storage (every call guarded; storage can be blocked) ------------------------------------
   const read = (key: string): string | null => {
@@ -48,6 +53,7 @@ export function start(root: HTMLElement): void {
       /* the game still works without storage */
     }
   };
+  owner = owner || read(OWNER_FLAG) === '1';
   const savedCodex = (): string[] => {
     try {
       return normalizeCodex(JSON.parse(read(CODEX_KEY) ?? '[]'), content);
@@ -130,7 +136,7 @@ export function start(root: HTMLElement): void {
   });
 
   const resetView = (): void => {
-    Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' } satisfies ViewState);
+    Object.assign(view, { tab: 'world', worldView: 'region', refugeBuilding: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' } satisfies ViewState);
   };
 
   const begin = (traitId: string): void => {
@@ -207,6 +213,41 @@ export function start(root: HTMLElement): void {
       const attention = !!state.engagement || !!state.fight || !!state.pendingReport || !!state.dead;
       parts.push(renderDock(view.tab, (t) => ctxFor(state!).show(t), { world: attention && view.tab !== 'world', character: state.character.injuries.length > 0 && view.tab !== 'character' }, atRefuge(state, content) ? {} : { refuge: 'Only reachable from inside the Refuge' }));
     }
+    if (!owner && state) {
+      // A hidden corner: five quick taps ask for the owner's passphrase.
+      const spot = h('div', { class: 'owner-spot', 'aria-hidden': 'true' });
+      spot.addEventListener('click', () => {
+        hotspotTaps += 1;
+        window.setTimeout(() => (hotspotTaps = 0), 3000);
+        if (hotspotTaps >= 5) {
+          hotspotTaps = 0;
+          adminPanel = 'unlock';
+          render();
+        }
+      });
+      parts.push(spot);
+    }
+    if (owner && state) {
+      const gear = button('owner-btn', () => {
+        adminPanel = adminPanel === 'menu' ? 'closed' : 'menu';
+        render();
+      }, icon('cog'));
+      gear.setAttribute('aria-label', 'Owner menu');
+      gear.setAttribute('title', 'Owner menu: speed up the simulation');
+      parts.push(gear);
+    }
+    if (adminPanel === 'unlock' && !owner) {
+      parts.push(renderUnlock((phrase) => {
+        if (phrase !== OWNER_PASSPHRASE) return false;
+        owner = true;
+        write(OWNER_FLAG, '1');
+        adminPanel = 'menu';
+        render();
+        return true;
+      }, () => { adminPanel = 'closed'; render(); }));
+    } else if (adminPanel === 'menu' && owner && state) {
+      parts.push(renderAdmin(state, content, now(), runSim, () => { adminPanel = 'closed'; render(); }));
+    }
     const overlay = state ? renderFx(view.fx, content) : null;
     view.fx = [];
     if (overlay) parts.push(overlay);
@@ -237,6 +278,19 @@ export function start(root: HTMLElement): void {
     persist();
     const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead || next.fight !== before.fight || next.character.health.current !== before.character.health.current;
     if (fightChanged || view.tab === 'refuge') render();
+  };
+
+  /** Apply an owner step, then let everything that runs on real time catch up with it. */
+  const runSim = (step: SimStep): void => {
+    if (!state) return;
+    const t = now();
+    const r = step(state, t);
+    if (!r.ok) return;
+    const before = state;
+    state = catchUpState(r.state, t, content);
+    noteChanges(before, state);
+    persist();
+    render();
   };
 
   const tick = (): void => {

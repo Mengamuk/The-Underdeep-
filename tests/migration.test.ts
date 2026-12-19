@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { createRng } from '../src/core/rng.js';
+import { capacity } from '../src/systems/refuge/refuge.js';
 import { availableLinks, moveTo, useLink } from '../src/state/game.js';
 import { CURRENT_VERSION, migrateState } from '../src/state/migrations.js';
 import { deserializeGame, loadGame, normalizeCodex, serializeGame } from '../src/state/persistence.js';
@@ -33,7 +34,7 @@ describe('migration from the v2 prototype save (real fixtures written by the v2 
     assert.deepEqual(s.character.conditions, []);
     assert.deepEqual(at(s), { q: 0, r: 0 });
     assert.equal(s.world.position.region, 'lantern_galleries');
-    assert.equal(s.refuge.capacity, 20);
+    assert.equal(capacity(s.refuge, content.refuge), 20);
     assert.ok(report.repaired.includes('refuge'));
     assert.equal(s.engagement, null);
     assert.deepEqual(s.encounters, {});
@@ -130,7 +131,14 @@ describe('migration from v3 (real fixtures written by the v3 build)', () => {
       assert.deepEqual({ ...s.character, health: undefined, injuries: undefined }, { ...before.character, health: undefined, injuries: undefined });
       assert.deepEqual(s.character.health, { current: 20, max: 20 });
       assert.deepEqual(s.character.injuries, []);
-      assert.deepEqual({ ...s.refuge, discoveries: undefined }, { ...before.refuge, discoveries: undefined }); // discoveries are new in v7
+      // The Refuge keeps what it held; its rooms become buildings (v9) and discoveries are new (v7).
+      assert.deepEqual(s.refuge.storage, before.refuge.storage);
+      assert.deepEqual(s.refuge.research, before.refuge.research);
+      assert.equal(s.refuge.clock, before.refuge.clock);
+      assert.deepEqual(s.refuge.buildings.filter((b) => b.state === 'built').map((b) => b.id).sort(), ['bunks', 'entrepot', 'infirmary']);
+      assert.ok(s.refuge.inhabitants.some((p) => p.id === 'ode'), 'the healer joins');
+      assert.ok(!('rooms' in s.refuge) && !('capacity' in s.refuge));
+      assert.deepEqual(s.bots.list, []);
       assert.deepEqual(s.world.position, before.world.position);
     }
   });

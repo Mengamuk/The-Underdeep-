@@ -107,40 +107,40 @@ function validateWorld(c: Content, p: string[], cond: CondFn): void {
 function validateRefuge(c: Content, p: string[]): void {
   const r = c.refuge;
   if (!(r.tickMs > 0)) p.push('refuge tickMs must be positive');
-  if (r.capacity < 1) p.push('refuge capacity must be positive');
-  if (r.inhabitants.length > r.capacity) p.push('refuge starts over capacity');
   const cells = new Set<string>();
-  const roomIds = new Set<string>();
-  for (const x of r.rooms) {
-    const k = `${x.cell.x},${x.cell.y}`;
-    if (cells.has(k)) p.push(`refuge: two rooms in cell ${k}`);
-    cells.add(k);
-    if (roomIds.has(x.id)) p.push(`refuge: duplicate room "${x.id}"`);
-    roomIds.add(x.id);
-    if (x.cell.x < 0 || x.cell.y < 0 || x.cell.x >= r.grid.w || x.cell.y >= r.grid.h) p.push(`refuge: room "${x.id}" is outside the grid`);
-    if (x.state === 'built' && (!x.facility || !r.facilities[x.facility])) p.push(`refuge: built room "${x.id}" needs a known facility`);
-    if (x.state !== 'built' && x.facility) p.push(`refuge: room "${x.id}" has a facility but is not built`);
+  let housing = 0;
+  for (const [k, b] of Object.entries(r.buildings)) {
+    if (b.id !== k) p.push(`building "${k}" has mismatched id`);
+    const cell = `${b.cell.x},${b.cell.y}`;
+    if (cells.has(cell)) p.push(`refuge: two buildings in cell ${cell}`);
+    cells.add(cell);
+    if (b.cell.x < 0 || b.cell.y < 0 || b.cell.x >= r.grid.w || b.cell.y >= r.grid.h) p.push(`refuge: building "${k}" is outside the grid`);
+    if (!(b.buildTime >= 0) || (!b.startsBuilt && b.buildTime <= 0)) p.push(`building "${k}" needs a positive build time`);
+    if (b.slots < 0) p.push(`building "${k}" has negative slots`);
+    if (b.category === 'production') {
+      if (!b.produces || !c.items[b.produces.item] || b.produces.qty < 1 || !(b.produces.every > 0)) p.push(`building "${k}" needs a valid product`);
+      if (b.slots < 1) p.push(`building "${k}" produces but has no posts`);
+    } else if (b.produces) p.push(`building "${k}" produces but is not a production building`);
+    if (b.startsBuilt) housing += b.housing ?? 0;
   }
+  if (r.inhabitants.length > housing) p.push('refuge starts over its housing');
+  if (!Object.values(r.buildings).some((b) => b.category === 'storage' && b.startsBuilt)) p.push('refuge needs a storage building from the start');
+  if (r.inhabitants.some((i) => i.healer) && !Object.values(r.buildings).some((b) => b.category === 'infirmary')) p.push('refuge has a healer but no infirmary');
   for (const i of r.inhabitants) for (const t of i.traits) if (!c.traits[t]) p.push(`refuge: inhabitant "${i.id}" has unknown trait "${t}"`);
+  if (c.startingItems.length) p.push('nothing is carried at the start');
   const cost = (list: { item: string; qty: number }[], where: string) => list.forEach((x) => { if (!c.items[x.item] || x.qty < 1) p.push(`${where}: bad item cost "${x.item}"`); });
-  for (const [k, f] of Object.entries(r.facilities)) {
-    if (f.id !== k) p.push(`facility "${k}" has mismatched id`);
-    cost(f.cost, `facility "${k}"`);
-    if (f.requiresResearch && !c.research[f.requiresResearch]) p.push(`facility "${k}" requires unknown research`);
-  }
-  cost(r.startingStorage, 'refuge storage');
-  const categories = new Set(Object.values(r.facilities).map((f) => f.category as string));
+  const categories = new Set(Object.values(r.buildings).map((f) => f.category as string));
   for (const [k, d] of Object.entries(c.research)) {
     if (d.id !== k) p.push(`research "${k}" has mismatched id`);
     cost(d.cost, `research "${k}"`);
     for (const q of d.requires) if (!c.research[q]) p.push(`research "${k}" requires unknown "${q}"`);
-    if (d.facility && !categories.has(d.facility)) p.push(`research "${k}" needs unknown facility category "${d.facility}"`);
+    if (d.facility && !categories.has(d.facility)) p.push(`research "${k}" needs unknown building category "${d.facility}"`);
   }
   for (const [k, d] of Object.entries(c.recipes)) {
     if (d.id !== k) p.push(`recipe "${k}" has mismatched id`);
     cost(d.inputs, `recipe "${k}" inputs`);
     cost(d.outputs, `recipe "${k}" outputs`);
-    if (d.facility && !r.facilities[d.facility]) p.push(`recipe "${k}" needs unknown facility "${d.facility}"`);
+    if (d.facility && !r.buildings[d.facility] && !categories.has(d.facility)) p.push(`recipe "${k}" needs unknown building "${d.facility}"`);
     if (d.requiresResearch && !c.research[d.requiresResearch]) p.push(`recipe "${k}" requires unknown research`);
   }
   // Research may not depend on itself.

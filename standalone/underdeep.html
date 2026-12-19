@@ -342,7 +342,7 @@ h3 { font: 700 9px var(--ui); text-transform: uppercase; letter-spacing: .14em; 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 /* ---- World: a small map above, the place you stand in below ---------------------------------------- */
-.wv { display: flex; flex-direction: column; gap: 6px; height: calc(100dvh - 118px); min-height: 380px; }
+.wv { display: flex; flex-direction: column; gap: 6px; height: calc(100dvh - 150px); min-height: 360px; }
 .wv-map { flex: 0 0 auto; display: grid; place-items: center; padding: 4px; border-radius: 12px; border: 2px solid var(--brass-dim); background: linear-gradient(180deg, #241a10, #1a130c); }
 .wv-map .map { width: 100%; height: auto; max-height: 27dvh; }
 .wv-map.big .map { max-height: 55dvh; }
@@ -441,16 +441,15 @@ body[data-section="refuge"] .stage { padding: 0 0 calc(62px + env(safe-area-inse
 .bld-tag { align-self: center; max-width: 118%; margin-top: 3px; padding: 1px 6px; font: 700 9px/1.25 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(20, 14, 9, .82); border: 1px solid var(--brass-dim); border-radius: 6px; }
 .bld.built .bld-window { background: var(--amber); box-shadow: 0 0 8px 2px rgba(255, 178, 62, .8); }
 .bld.built { filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .55)) drop-shadow(0 0 8px rgba(255, 178, 62, .35)); }
-.bld.cleared .bld-walls { border-style: dashed; border-color: var(--moss); opacity: .9; }
-.bld.cleared .bld-roof { opacity: .5; }
-.bld.ruined { --roof: #5b5346; --wall: #3b362d; filter: saturate(.4) drop-shadow(0 6px 5px rgba(0, 0, 0, .55)); }
-.bld.ruined .bld-roof { clip-path: polygon(6% 100%, 30% 40%, 42% 62%, 58% 10%, 94% 100%); }
-.bld.ruined .bld-walls { border-style: dotted; }
-.bld.ruined .bld-walls .icon { color: var(--rust); }
+.bld.planned .bld-walls { border-style: dashed; border-color: var(--moss); opacity: .75; }
+.bld.planned .bld-roof { opacity: .35; }
+.bld.planned { filter: saturate(.55) drop-shadow(0 6px 5px rgba(0, 0, 0, .55)); }
+.bld.building .bld-walls { border-style: dashed; border-color: var(--amber); }
+.bld.building .bld-roof { opacity: .6; }
 .bld.sel { filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 10px var(--brass-hi)); z-index: 2; }
 .bld.sel .bld-tag { background: var(--brass); color: #1b1209; border-color: var(--brass-hi); }
-.bld.cat-hearth { --roof: #b5532f; --wall: #6b4328; } .bld.cat-storage { --roof: #8a6a3a; --wall: #5c4730; } .bld.cat-workshop { --roof: #5d7f8f; --wall: #3f5560; }
-.bld.cat-laboratory { --roof: #4c8f86; --wall: #2f5a58; } .bld.cat-dwelling { --roof: #7a9a55; --wall: #4d6238; } .bld.cat-infirmary { --roof: #a8564f; --wall: #6a3a38; } .bld.cat-kitchen { --roof: #c79a45; --wall: #75592b; }
+.bld.cat-storage { --roof: #8a6a3a; --wall: #5c4730; } .bld.cat-production { --roof: #5d7f8f; --wall: #3f5560; }
+.bld.cat-dwelling { --roof: #7a9a55; --wall: #4d6238; } .bld.cat-infirmary { --roof: #a8564f; --wall: #6a3a38; } .bld.cat-kitchen { --roof: #c79a45; --wall: #75592b; }
 .bld-job { position: absolute; top: -4px; right: -2px; width: 18px; height: 18px; display: grid; place-items: center; color: #1b1209; background: var(--amber); border: 1px solid #5a4320; border-radius: 50%; }
 .bld-job .icon { width: 12px; height: 12px; animation: turn 6s linear infinite; }
 
@@ -619,6 +618,25 @@ body[data-section="refuge"] .stage { padding: 0 0 calc(62px + env(safe-area-inse
 .arena.me-hurt .fighter.me { filter: saturate(.6) sepia(.25); transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(-3deg); }
 .arena.me-dire .fighter.me { filter: saturate(.35) sepia(.4) drop-shadow(0 0 4px var(--rust)); transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(-8deg); animation: sway 1.6s ease-in-out infinite; }
 @keyframes sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(-4deg); } }
+
+/* ---- what each thing in the scene does, and the owner's simulation menu ---- */
+.scene-key { flex: none; list-style: none; margin: 0; padding: 0 4px; display: grid; gap: 1px; max-height: 58px; overflow-y: auto; }
+.scene-key li { display: flex; gap: 6px; align-items: baseline; font: 400 9px/1.3 var(--ui); color: var(--muted); }
+.scene-key li b { flex: none; min-width: 52px; color: var(--paper); font-weight: 700; }
+.scene-key li.danger b { color: var(--rust); }
+.open-plot .opt-label { color: var(--moss); }
+.owner-spot { position: fixed; top: 0; left: 0; width: 34px; height: 34px; z-index: 40; }
+.owner-btn { position: fixed; bottom: 98px; right: 6px; z-index: 41; opacity: .85; width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; color: var(--amber); background: rgba(0, 0, 0, .55); border: 1px solid var(--amber); border-radius: 8px; }
+.owner-btn .icon { width: 14px; height: 14px; }
+.admin { position: fixed; z-index: 60; left: 8px; right: 8px; top: 8px; max-height: 70dvh; overflow-y: auto; padding: 8px 10px; display: grid; gap: 6px; background: linear-gradient(180deg, var(--stone-3), var(--stone-2)); border: 1px solid var(--amber); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); font: 400 10px/1.35 var(--ui); color: var(--paper); }
+.admin-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+.admin-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.admin-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.admin .mini { min-height: 26px; padding: 2px 8px; font: 700 10px var(--ui); color: #1b1209; background: var(--brass); border: 1px solid var(--brass-hi); border-radius: 7px; cursor: pointer; touch-action: manipulation; }
+.admin-list, .admin-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.admin-list li { display: flex; justify-content: space-between; gap: 6px; }
+.admin-log li { color: var(--muted); } .admin-log time { color: var(--brass-hi); }
+.owner-input { min-height: 30px; padding: 2px 8px; font: 400 12px var(--ui); color: var(--paper); background: rgba(0, 0, 0, .4); border: 1px solid var(--brass-dim); border-radius: 8px; }
 
 </style>
 <div id="app"></div>
@@ -845,15 +863,7 @@ function buildContent() {
             'creature:deep_stalker': 'deep_stalker',
         },
         startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
-        startingItems: [
-            { item: 'hatchet', qty: 1, equip: true },
-            { item: 'crowbar', qty: 1 },
-            { item: 'rope', qty: 1 },
-            { item: 'scarf', qty: 1, equip: true },
-            { item: 'lamp', qty: 1, equip: true },
-            { item: 'bell', qty: 2 },
-            { item: 'flare', qty: 1 },
-        ],
+        startingItems: [],
     };
 }
 function loadContent() {
@@ -942,6 +952,7 @@ const ITEMS = [
     { id: 'shed_scale', name: 'Shed scale', description: 'A plate the size of a saucer, dark and tough as horn.', category: 'material', tags: ['tough'] },
     { id: 'salvaged_timber', name: 'Salvaged timber', description: 'Grey, dry, and still straight. Somebody built with this once.', category: 'material', tags: ['timber'] },
     { id: 'scrap_iron', name: 'Scrap iron', description: 'Bent bars and flat plate, rusted to the colour of old blood.', category: 'material', tags: ['metal'] },
+    { id: 'root_grain', name: 'Root grain', description: 'Pale, nutty seed from the terraces. It keeps well.', category: 'material', tags: ['food'] },
     // ---- survival kit ----
     { id: 'bandage', name: 'Bandage', description: 'Clean linen and a pin. It will not mend anything, but it will hold it together.', category: 'consumable', tags: ['bandage'] },
     { id: 'shovel', name: 'Shovel', description: 'A narrow spade with a brass-bound edge. Made for digging where it is cramped.', category: 'tool', tags: ['dig'] },
@@ -1047,68 +1058,87 @@ const LIVE_ENEMIES = {
 Object.assign(__exports, { BATTLE_RULES, LIVE_ENEMIES });
 };
 __defs["content/refuge"] = function (__exports, __req) {
-/** The Refuge's starting layout. Inhabitants here are placeholders until the design names them. */
+/**
+ * The Refuge's buildings. Every one can be built from the first day and costs time only: no materials.
+ * Nobody sleeps in the open, so the bunks are what set how many people can live here.
+ * Inhabitants here are placeholders until the design names them.
+ */
 const REFUGE = {
-    capacity: 20,
     grid: { w: 3, h: 2 },
     tickMs: 10 * 60 * 1000,
-    repairTime: 2,
-    startingStorage: [
-        { item: 'salvaged_timber', qty: 3 },
-        { item: 'scrap_iron', qty: 3 },
-        { item: 'bandage', qty: 3 },
-        { item: 'pickaxe', qty: 1 },
-    ],
-    rooms: [
-        { id: 'storeroom', name: 'The Storeroom', description: 'Dry shelves and a door that shuts.', cell: { x: 0, y: 0 }, state: 'built', facility: 'storeroom' },
-        { id: 'hearth_room', name: 'The Hearth', description: 'Where everyone ends up, eventually.', cell: { x: 1, y: 0 }, state: 'built', facility: 'hearth' },
-        { id: 'bunkroom', name: 'The collapsed bunkroom', description: 'Bunks under a fall of rock.', cell: { x: 2, y: 0 }, state: 'ruined' },
-        { id: 'old_workroom', name: 'The old workroom', description: 'A bench, a vice, a floor swept clean by somebody long gone.', cell: { x: 0, y: 1 }, state: 'cleared' },
-        { id: 'flooded_cellar', name: 'The flooded cellar', description: 'Black water to the third stair.', cell: { x: 1, y: 1 }, state: 'ruined' },
-        { id: 'side_gallery', name: 'The side gallery', description: 'Quiet, dry, and big enough for a long table.', cell: { x: 2, y: 1 }, state: 'cleared' },
-    ],
-    inhabitants: [
-        { id: 'mossa', name: 'Mossa Quill', traits: ['tinkerer'] },
-        { id: 'pell', name: 'Odd Pellam', traits: ['keen_eyed'] },
-        { id: 'brin', name: 'Brin', traits: ['soft_footed'] },
-    ],
-    facilities: {
-        hearth: { id: 'hearth', name: 'Hearth', description: 'Warmth, and a place to be counted.', category: 'hearth', cost: [], buildTime: 0 },
-        storeroom: { id: 'storeroom', name: 'Storeroom', description: 'Shared shelves.', category: 'storage', cost: [], buildTime: 0 },
-        workshop: {
-            id: 'workshop',
-            name: 'Workshop',
-            description: 'A bench, tools, and room to make a mess.',
-            category: 'workshop',
-            cost: [{ item: 'salvaged_timber', qty: 2 }, { item: 'scrap_iron', qty: 1 }],
-            buildTime: 3,
-        },
-        study: {
-            id: 'study',
-            name: 'Study',
-            description: 'A table, a lamp, and a rule that nobody talks.',
-            category: 'laboratory',
-            cost: [{ item: 'salvaged_timber', qty: 2 }],
-            buildTime: 2,
-        },
-        infirmary: {
-            id: 'infirmary',
-            name: 'Infirmary',
-            description: 'A clean cot, a basin and shelves of linen. Care here takes half the time.',
-            category: 'infirmary',
-            cost: [{ item: 'salvaged_timber', qty: 2 }, { item: 'bandage', qty: 1 }],
-            buildTime: 2,
+    buildings: {
+        entrepot: {
+            id: 'entrepot',
+            name: 'Entrepôt',
+            description: 'Dry shelves and a door that shuts. Everything the settlement owns is kept here, and small jobs are done on its long table.',
+            category: 'storage',
+            cell: { x: 0, y: 0 },
+            buildTime: 0,
+            slots: 0,
+            startsBuilt: true,
         },
         bunks: {
             id: 'bunks',
             name: 'Bunks',
-            description: 'Somewhere to sleep that is not the floor.',
+            description: 'Rows of cots. Everyone sleeps here, up to twenty.',
             category: 'dwelling',
-            cost: [{ item: 'salvaged_timber', qty: 3 }],
-            buildTime: 3,
-            requiresResearch: 'salvage_craft',
+            cell: { x: 1, y: 0 },
+            buildTime: 0,
+            slots: 0,
+            startsBuilt: true,
+            housing: 20,
+        },
+        infirmary: {
+            id: 'infirmary',
+            name: 'Infirmary',
+            description: 'A clean cot, a basin and shelves of linen. The healer sees to the basics here, and four beds speed recovery.',
+            category: 'infirmary',
+            cell: { x: 2, y: 0 },
+            buildTime: 0,
+            slots: 0,
+            startsBuilt: true,
+            beds: 4,
+        },
+        lumber_camp: {
+            id: 'lumber_camp',
+            name: 'Lumber camp',
+            description: 'Saws, sawhorses and stacks of grey boards. Produces timber while people are stationed here.',
+            category: 'production',
+            cell: { x: 0, y: 1 },
+            buildTime: 6,
+            slots: 4,
+            startsBuilt: false,
+            produces: { item: 'salvaged_timber', qty: 1, every: 3 },
+        },
+        foundry: {
+            id: 'foundry',
+            name: 'Foundry',
+            description: 'A small furnace and an anvil. Produces iron while people are stationed here.',
+            category: 'production',
+            cell: { x: 1, y: 1 },
+            buildTime: 9,
+            slots: 4,
+            startsBuilt: false,
+            produces: { item: 'scrap_iron', qty: 1, every: 4 },
+        },
+        farm: {
+            id: 'farm',
+            name: 'Farm',
+            description: 'Terraced beds under crystal light. Produces grain while people are stationed here.',
+            category: 'production',
+            cell: { x: 2, y: 1 },
+            buildTime: 8,
+            slots: 4,
+            startsBuilt: false,
+            produces: { item: 'root_grain', qty: 1, every: 3 },
         },
     },
+    inhabitants: [
+        { id: 'ode', name: 'Ode Marrow', traits: [], healer: true },
+        { id: 'mossa', name: 'Mossa Quill', traits: ['tinkerer'] },
+        { id: 'pell', name: 'Odd Pellam', traits: ['keen_eyed'] },
+        { id: 'brin', name: 'Brin', traits: ['soft_footed'] },
+    ],
 };
 
 Object.assign(__exports, { REFUGE });
@@ -1122,7 +1152,7 @@ const RESEARCH = [
         requires: [],
         cost: [{ item: 'scrap_iron', qty: 1 }],
         duration: 2,
-        facility: 'laboratory',
+        facility: 'storage',
     },
     {
         id: 'glimmer_study',
@@ -1132,7 +1162,7 @@ const RESEARCH = [
         requires: ['salvage_craft'],
         cost: [{ item: 'glimmer_shard', qty: 1 }],
         duration: 3,
-        facility: 'laboratory',
+        facility: 'storage',
     },
 ];
 const RECIPES = [
@@ -1142,7 +1172,7 @@ const RECIPES = [
         description: 'Two bells from a scrap of plate.',
         inputs: [{ item: 'scrap_iron', qty: 1 }],
         outputs: [{ item: 'bell', qty: 2 }],
-        facility: 'workshop',
+        facility: 'storage',
         requiresResearch: 'salvage_craft',
         duration: 1,
     },
@@ -1152,7 +1182,7 @@ const RECIPES = [
         description: 'Crystal, iron and patience, packed into a tube.',
         inputs: [{ item: 'glimmer_shard', qty: 1 }, { item: 'scrap_iron', qty: 1 }],
         outputs: [{ item: 'flare', qty: 1 }],
-        facility: 'workshop',
+        facility: 'storage',
         requiresResearch: 'glimmer_study',
         duration: 2,
     },
@@ -1172,7 +1202,7 @@ const RECIPES = [
         description: 'Plate hammered flat on a timber haft.',
         inputs: [{ item: 'scrap_iron', qty: 2 }, { item: 'salvaged_timber', qty: 1 }],
         outputs: [{ item: 'shovel', qty: 1 }],
-        facility: 'workshop',
+        facility: 'storage',
         requiresResearch: 'salvage_craft',
         duration: 2,
     },
@@ -1183,7 +1213,7 @@ const RECIPES = [
         description: 'Iron claws, and a cog for the swivel.',
         inputs: [{ item: 'scrap_iron', qty: 2 }, { item: 'brass_cog', qty: 1 }],
         outputs: [{ item: 'grappling_hook', qty: 1 }],
-        facility: 'workshop',
+        facility: 'storage',
         requiresResearch: 'salvage_craft',
         duration: 2,
     },
@@ -1194,7 +1224,7 @@ const RECIPES = [
         description: 'Jars, cork, wax and a pair of long tongs.',
         inputs: [{ item: 'salvaged_timber', qty: 1 }, { item: 'bandage', qty: 1 }, { item: 'scrap_iron', qty: 1 }],
         outputs: [{ item: 'specimen_kit', qty: 1 }],
-        facility: 'workshop',
+        facility: 'storage',
         requiresResearch: 'salvage_craft',
         duration: 2,
     },
@@ -1588,7 +1618,6 @@ const NEW_HEXES = [
     hex(-1, -1, 'The Collapsed Rotunda', 'A round chamber under a fall of rock. The ceiling was once a perfect dome.', {
         location: { id: 'collapsed_rotunda', pois: [OBSERVATORY, lurker('lurk_rotunda', 'gnawling_den')] },
         salvage: salv(['scrap_iron', 0.4, 1]),
-        searchLimit: 2,
         reveals: ['rotunda_dome'],
     }),
     hex(2, -1, 'The Vein Chamber', 'The walls are ribbed with blue light, like the inside of a lantern.', { location: { id: 'vein_chamber', pois: [VEINS, lurker('lurk_veins', 'gnawling_den')] } }),
@@ -1596,7 +1625,6 @@ const NEW_HEXES = [
     hex(-2, 1, 'The Drowned Steps', 'Stairs leading down into black, still water.', {
         location: { id: 'drowned_steps', pois: [ARCHIVE] },
         salvage: salv(['bandage', 0.25, 1], ['scrap_iron', 0.3, 1]),
-        searchLimit: 2,
         reveals: ['archive_door'],
     }),
     hex(-2, 0, 'The Dripping Landing', 'A wet ledge under a ceiling that never stops weeping.', { salvage: salv(['scrap_iron', 0.5, 1], ['salvaged_timber', 0.3, 1]), location: { id: 'dripping_landing', pois: [lurker('lurk_m2_0', 'gnawling_den')] }, ambush: { poi: 'lurk_m2_0', chance: 0.2 } }),
@@ -1605,7 +1633,6 @@ const NEW_HEXES = [
     hex(2, 0, 'The Narrow Gut', 'A tunnel so tight your pack scrapes both walls.', {
         salvage: salv(['scrap_iron', 0.3, 1]),
         reveals: ['gut_bones'],
-        searchLimit: 2,
         location: { id: 'narrow_gut', pois: [BURIED_BONES, lurker('lurk_bones', 'gnawling_den')] },
         clues: [clue('gut_gardens', 1, 1, 'Cool, damp air drifts up from the south-west, and it smells sweet. A great hollow, with growing things.', [NOT_DAZED])],
     }),
@@ -1621,11 +1648,10 @@ const HEX_ADDONS = {
     '-1,0': {
         clues: [clue('shaft_rotunda', -1, -1, 'Chips of white plaster and brass filings lie in the dust, fallen from somewhere to the north.', [{ any: [{ trait: 'keen_eyed' }, { trait: 'tinkerer' }] }, NOT_DAZED])],
     },
-    '-1,1': { salvage: salv(['scrap_iron', 0.3, 1], ['brass_cog', 0.1, 1]), searchLimit: 2 },
-    '0,1': { salvage: salv(['salvaged_timber', 0.4, 1]), searchLimit: 1 },
+    '-1,1': { salvage: salv(['scrap_iron', 0.3, 1], ['brass_cog', 0.1, 1]) },
+    '0,1': { salvage: salv(['salvaged_timber', 0.4, 1]) },
     '1,-1': {
         salvage: salv(['glimmer_shard', 0.2, 1]),
-        searchLimit: 1,
         clues: [clue('run_veins', 2, -1, 'The hum in the east wall is louder, and not entirely the note of crystal. Something dense lies that way.', [{ any: [{ trait: 'keen_eyed' }, { tag: 'glow' }] }, NOT_DAZED])],
     },
 };
@@ -2010,42 +2036,47 @@ function validateRefuge(c, p) {
     const r = c.refuge;
     if (!(r.tickMs > 0))
         p.push('refuge tickMs must be positive');
-    if (r.capacity < 1)
-        p.push('refuge capacity must be positive');
-    if (r.inhabitants.length > r.capacity)
-        p.push('refuge starts over capacity');
     const cells = new Set();
-    const roomIds = new Set();
-    for (const x of r.rooms) {
-        const k = `${x.cell.x},${x.cell.y}`;
-        if (cells.has(k))
-            p.push(`refuge: two rooms in cell ${k}`);
-        cells.add(k);
-        if (roomIds.has(x.id))
-            p.push(`refuge: duplicate room "${x.id}"`);
-        roomIds.add(x.id);
-        if (x.cell.x < 0 || x.cell.y < 0 || x.cell.x >= r.grid.w || x.cell.y >= r.grid.h)
-            p.push(`refuge: room "${x.id}" is outside the grid`);
-        if (x.state === 'built' && (!x.facility || !r.facilities[x.facility]))
-            p.push(`refuge: built room "${x.id}" needs a known facility`);
-        if (x.state !== 'built' && x.facility)
-            p.push(`refuge: room "${x.id}" has a facility but is not built`);
+    let housing = 0;
+    for (const [k, b] of Object.entries(r.buildings)) {
+        if (b.id !== k)
+            p.push(`building "${k}" has mismatched id`);
+        const cell = `${b.cell.x},${b.cell.y}`;
+        if (cells.has(cell))
+            p.push(`refuge: two buildings in cell ${cell}`);
+        cells.add(cell);
+        if (b.cell.x < 0 || b.cell.y < 0 || b.cell.x >= r.grid.w || b.cell.y >= r.grid.h)
+            p.push(`refuge: building "${k}" is outside the grid`);
+        if (!(b.buildTime >= 0) || (!b.startsBuilt && b.buildTime <= 0))
+            p.push(`building "${k}" needs a positive build time`);
+        if (b.slots < 0)
+            p.push(`building "${k}" has negative slots`);
+        if (b.category === 'production') {
+            if (!b.produces || !c.items[b.produces.item] || b.produces.qty < 1 || !(b.produces.every > 0))
+                p.push(`building "${k}" needs a valid product`);
+            if (b.slots < 1)
+                p.push(`building "${k}" produces but has no posts`);
+        }
+        else if (b.produces)
+            p.push(`building "${k}" produces but is not a production building`);
+        if (b.startsBuilt)
+            housing += b.housing ?? 0;
     }
+    if (r.inhabitants.length > housing)
+        p.push('refuge starts over its housing');
+    if (!Object.values(r.buildings).some((b) => b.category === 'storage' && b.startsBuilt))
+        p.push('refuge needs a storage building from the start');
+    if (r.inhabitants.some((i) => i.healer) && !Object.values(r.buildings).some((b) => b.category === 'infirmary'))
+        p.push('refuge has a healer but no infirmary');
     for (const i of r.inhabitants)
         for (const t of i.traits)
             if (!c.traits[t])
                 p.push(`refuge: inhabitant "${i.id}" has unknown trait "${t}"`);
+    if (c.startingItems.length)
+        p.push('nothing is carried at the start');
     const cost = (list, where) => list.forEach((x) => { if (!c.items[x.item] || x.qty < 1)
         p.push(`${where}: bad item cost "${x.item}"`); });
-    for (const [k, f] of Object.entries(r.facilities)) {
-        if (f.id !== k)
-            p.push(`facility "${k}" has mismatched id`);
-        cost(f.cost, `facility "${k}"`);
-        if (f.requiresResearch && !c.research[f.requiresResearch])
-            p.push(`facility "${k}" requires unknown research`);
-    }
-    cost(r.startingStorage, 'refuge storage');
-    const categories = new Set(Object.values(r.facilities).map((f) => f.category));
+    const categories = new Set(Object.values(r.buildings).map((f) => f.category));
     for (const [k, d] of Object.entries(c.research)) {
         if (d.id !== k)
             p.push(`research "${k}" has mismatched id`);
@@ -2054,15 +2085,15 @@ function validateRefuge(c, p) {
             if (!c.research[q])
                 p.push(`research "${k}" requires unknown "${q}"`);
         if (d.facility && !categories.has(d.facility))
-            p.push(`research "${k}" needs unknown facility category "${d.facility}"`);
+            p.push(`research "${k}" needs unknown building category "${d.facility}"`);
     }
     for (const [k, d] of Object.entries(c.recipes)) {
         if (d.id !== k)
             p.push(`recipe "${k}" has mismatched id`);
         cost(d.inputs, `recipe "${k}" inputs`);
         cost(d.outputs, `recipe "${k}" outputs`);
-        if (d.facility && !r.facilities[d.facility])
-            p.push(`recipe "${k}" needs unknown facility "${d.facility}"`);
+        if (d.facility && !r.buildings[d.facility] && !categories.has(d.facility))
+            p.push(`recipe "${k}" needs unknown building "${d.facility}"`);
         if (d.requiresResearch && !c.research[d.requiresResearch])
             p.push(`recipe "${k}" requires unknown research`);
     }
@@ -2200,7 +2231,6 @@ const WILD_HEXES = SPECS.map((s) => {
         pois.push(s.special);
     return hex(s.q, s.r, s.name, DESC[s.theme], {
         salvage: THEMES[s.theme],
-        searchLimit: s.limit ?? 2,
         ...(pois.length ? { location: { id: `wild_${id(s.q)}_${id(s.r)}`, pois } } : {}),
         ...(s.lurks ? { ambush: { poi: `lurk_${id(s.q)}_${id(s.r)}`, chance: s.lurks[1] } } : {}),
     });
@@ -2517,11 +2547,13 @@ function threatHere(state, content, nowMs) {
     const loc = World.locationAt(content.world, state.world.position.region, state.world.position.hex);
     return loc?.pois.find((p) => p.kind === 'hostile' && (!p.hidden || World.poiProgress(state.world, p.id).found) && !hostileCleared(state, p, nowMs)) ?? null;
 }
-/** A hex slowly gives something new: one search comes back for every this long since the last one. */
+/** After a search, a hex has to settle for this long before it can be searched again. The first search there is instant. */
+const SEARCH_COOLDOWN_MS = 2 * 3600000;
+/** Searching a hex over and over finds less each time, and what it gave comes back slowly: one search's worth every this long. */
 const SEARCH_REGEN_MS = 12 * 3600000;
 /** Each search in a row finds less than the one before. */
 const SEARCH_DECAY = 0.6;
-/** How many searches have been used here, counting the ones that have come back with time. */
+/** How many searches count against this hex right now, with the ones that have come back over time taken off. */
 function usedSearches(state, key, nowMs) {
     const used = state.world.searched[key] ?? 0;
     const at = state.world.searchedAt?.[key];
@@ -2529,11 +2561,15 @@ function usedSearches(state, key, nowMs) {
         return used;
     return Math.max(0, used - Math.floor(Math.max(0, nowMs - at) / SEARCH_REGEN_MS));
 }
-function searchesLeft(state, content, nowMs) {
+/** Milliseconds until this hex can be searched again: 0 when it can be searched now, null when there is nothing to search. */
+function searchWait(state, content, nowMs) {
     const hex = currentHex(state, content);
     if (!hex?.salvage && !hex?.reveals)
+        return null;
+    const at = state.world.searchedAt?.[hexKey(state)];
+    if (at === undefined)
         return 0;
-    return Math.max(0, (hex.searchLimit ?? 2) - usedSearches(state, hexKey(state), nowMs));
+    return Math.max(0, at + SEARCH_COOLDOWN_MS - nowMs);
 }
 function searchHere(state, content, nowMs, inject) {
     var _a;
@@ -2546,8 +2582,11 @@ function searchHere(state, content, nowMs, inject) {
         return fail(state, 'Nothing here');
     if (threatHere(state, content, nowMs))
         return fail(state, 'Something is watching');
-    if (searchesLeft(state, content, nowMs) <= 0)
-        return fail(state, 'Picked clean');
+    const wait = searchWait(state, content, nowMs);
+    if (wait === null)
+        return fail(state, 'Nothing to search here');
+    if (wait > 0)
+        return fail(state, `Searched a moment ago. Try again in ${Math.ceil(wait / 60000)} minutes`);
     const next = clone(state);
     const key = hexKey(next);
     const n = usedSearches(next, key, nowMs) + 1;
@@ -2686,7 +2725,7 @@ function fieldTreatInjury(state, injuryId, content) {
         return fail(state, r.error);
     return { ok: true, state: next };
 }
-/** Proper care at the Refuge: supplies from the shared stores, then time. An infirmary halves the time. */
+/** Care from the healer at the infirmary. The basics cost time only; a grave injury also takes supplies from the stores. */
 function refugeTreatInjury(state, injuryId, content) {
     if (state.dead)
         return fail(state, 'Your story ends here.');
@@ -2695,7 +2734,8 @@ function refugeTreatInjury(state, injuryId, content) {
     if (busy(state))
         return fail(state, 'Not now');
     const next = clone(state);
-    const faster = Refuge.hasFacility(next.refuge, content.refuge, 'infirmary');
+    if (!Refuge.healerOnDuty(next.refuge, content.refuge))
+        return fail(state, 'There is no healer on duty. The infirmary must stand.');
     const r = refugeTreat(next.character, next.refuge.storage, content.injuries, injuryId, (cost) => {
         for (const c of cost)
             if ((next.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) < c.qty)
@@ -2703,13 +2743,13 @@ function refugeTreatInjury(state, injuryId, content) {
         for (const c of cost)
             Inv.removeFrom(next.refuge.storage, c.item, c.qty);
         return true;
-    }, faster);
+    });
     if (!r.ok)
         return fail(state, r.error);
     return { ok: true, state: next };
 }
 
-Object.assign(__exports, { die, threatHere, SEARCH_REGEN_MS, SEARCH_DECAY, searchesLeft, searchHere, cluesHere, depositLeft, siteActions, useSiteAction, fieldTreatInjury, refugeTreatInjury });
+Object.assign(__exports, { die, threatHere, SEARCH_COOLDOWN_MS, SEARCH_REGEN_MS, SEARCH_DECAY, searchWait, searchHere, cluesHere, depositLeft, siteActions, useSiteAction, fieldTreatInjury, refugeTreatInjury });
 };
 __defs["state/game"] = function (__exports, __req) {
 // Run-level operations: starting an expedition, moving, visiting points of interest,
@@ -2727,6 +2767,8 @@ const Research = __req("systems/research/research");
 const Fight = __req("systems/combat/encounter");
 const { assess } = __req("systems/combat/resolve");
 const World = __req("systems/world/world");
+const { emptyBots } = __req("systems/bots/types");
+const Bots = __req("systems/bots/bots");
 const { CURRENT_VERSION } = __req("state/migrations");
 const { clone } = __req("core/clone");
 const SAVE_VERSION = CURRENT_VERSION;
@@ -2744,6 +2786,7 @@ function newGame(seed, startingTrait, content, codex = []) {
         character: createCharacter('player', 'Tamsin Vale'),
         world: World.createWorldState(content.world),
         refuge: Refuge.createRefuge(content.refuge),
+        bots: emptyBots(seed),
         engagement: null,
         encounters: {},
         pendingReport: null,
@@ -2863,7 +2906,22 @@ function bringHome(next, content) {
 }
 function arrive(next, content) {
     bringHome(next, content);
+    // Setting out takes you off any post and out of your bed.
+    if (!atRefuge(next, content)) {
+        Refuge.ungarrison(next.refuge, next.character.id);
+        Refuge.discharge(next.refuge, next.character.id);
+    }
     return next;
+}
+/** Time passing at the Refuge: you mend, twice as fast in an infirmary bed, and leave the bed once you are well. */
+function restAtRefuge(next, content, ticks) {
+    if (!atRefuge(next, content) || next.dead)
+        return;
+    const inBed = next.refuge.beds.includes(next.character.id);
+    recover(next.character, content.injuries, ticks, inBed);
+    const c = next.character;
+    if (inBed && c.injuries.length === 0 && c.health.current >= c.health.max)
+        Refuge.discharge(next.refuge, c.id);
 }
 function availableLinks(state, content) {
     const { region, hex } = state.world.position;
@@ -2932,11 +2990,16 @@ function refugeStep(state, content, needsPresence, op) {
 }
 const refugeDeposit = (s, itemId, qty, c) => refugeStep(s, c, true, (n) => Refuge.deposit(n.refuge, n.character, itemId, qty));
 const refugeWithdraw = (s, itemId, qty, c) => refugeStep(s, c, true, (n) => Refuge.withdraw(n.refuge, n.character, itemId, qty, c.carrySlots));
-const refugeRepair = (s, roomId, c) => refugeStep(s, c, false, (n) => Refuge.startRepair(n.refuge, c, roomId));
-const refugeBuild = (s, roomId, facilityId, c) => refugeStep(s, c, false, (n) => Refuge.startConstruction(n.refuge, c, roomId, facilityId));
+const refugeBuild = (s, buildingId, c) => refugeStep(s, c, false, (n) => Refuge.startConstruction(n.refuge, c.refuge, buildingId));
+/** Station yourself at a building: to hurry its construction along, or to work it. Only possible while you are at the Refuge. */
+const refugeGarrison = (s, buildingId, c) => refugeStep(s, c, true, (n) => Refuge.garrison(n.refuge, c.refuge, n.character.id, buildingId));
+const refugeUngarrison = (s, c) => refugeStep(s, c, true, (n) => (Refuge.ungarrison(n.refuge, n.character.id), { ok: true }));
+/** Take a bed in the infirmary. Recovery there goes twice as fast. */
+const refugeAdmit = (s, c) => refugeStep(s, c, true, (n) => Refuge.admit(n.refuge, c.refuge, n.character.id));
+const refugeDischarge = (s, c) => refugeStep(s, c, true, (n) => (Refuge.discharge(n.refuge, n.character.id), { ok: true }));
 const refugeStudy = (s, researchId, c) => refugeStep(s, c, false, (n) => Research.startResearch(n.refuge, c, researchId));
 const refugeMake = (s, recipeId, c) => refugeStep(s, c, false, (n) => Research.startProduction(n.refuge, c, recipeId));
-const refugeAssign = (s, who, a, c) => refugeStep(s, c, false, (n) => Refuge.assign(n.refuge, who, a));
+const refugeAssign = (s, who, a, c) => refugeStep(s, c, false, (n) => Refuge.assign(n.refuge, c.refuge, who, a));
 /**
  * The Refuge runs on real time. `nowMs` is injected (never read from a clock here), so this stays pure.
  * The first call only starts the clock; later calls advance it by the whole ticks that have passed.
@@ -2952,9 +3015,7 @@ function syncRefuge(state, nowMs, content) {
     if (ticks <= 0)
         return { ok: true, state };
     const next = clone(state);
-    Refuge.advance(next.refuge, content, ticks);
-    if (atRefuge(next, content) && !next.dead)
-        recover(next.character, content.injuries, ticks, Refuge.hasFacility(next.refuge, content.refuge, 'infirmary'));
+    runTime(next, content, last, ticks);
     next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
     return { ok: true, state: next };
 }
@@ -2962,9 +3023,35 @@ function syncRefuge(state, nowMs, content) {
 function advanceRefuge(state, ticks, content) {
     const next = clone(state);
     Refuge.advance(next.refuge, content, ticks);
-    if (atRefuge(next, content) && !next.dead)
-        recover(next.character, content.injuries, ticks, Refuge.hasFacility(next.refuge, content.refuge, 'infirmary'));
+    restAtRefuge(next, content, ticks);
     return { ok: true, state: next };
+}
+/**
+ * Whole ticks of Refuge time starting at wall-clock `from`, with the bots acting at their own times in between,
+ * so a long absence still plays out in order: who was posted where, and when, decides what got built or made.
+ */
+function runTime(next, content, from, ticks) {
+    const step = content.refuge.tickMs;
+    const end = from + ticks * step;
+    let cur = from;
+    const defs = { refuge: content.refuge, world: content.world };
+    for (let guard = 0; guard < 5000; guard++) {
+        const bot = next.bots.list.length ? Bots.nextDue(next.bots, end) : null;
+        if (!bot)
+            break;
+        const k = Math.floor((bot.nextAt - cur) / step);
+        if (k > 0) {
+            Refuge.advance(next.refuge, content, k);
+            restAtRefuge(next, content, k);
+            cur += k * step;
+        }
+        Bots.act(next.bots, bot, next, defs);
+    }
+    const left = Math.round((end - cur) / step);
+    if (left > 0) {
+        Refuge.advance(next.refuge, content, left);
+        restAtRefuge(next, content, left);
+    }
 }
 // ---- asynchronous combat -------------------------------------------------------------------------------
 // A hostile site becomes a shared EncounterRecord. The character prepares, may call for help, and the fight is
@@ -3144,7 +3231,7 @@ function lootCache(state, cacheId, content) {
     return { ok: true, state: next };
 }
 
-Object.assign(__exports, { SAVE_VERSION, fail, DEAD, newGame, position, currentHex, currentRegion, hostileCleared, poiDone, poiList, atRefuge, visitPoi, moveTo, bringHome, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, openEncounter, startEncounter, prepareEncounter, setStance, callForHelp, initiateEncounter, withdrawFromEncounter, dangerOf, settleEncounters, applyOutcome, dismissReport, cachesHere, lootCache });
+Object.assign(__exports, { SAVE_VERSION, fail, DEAD, newGame, position, currentHex, currentRegion, hostileCleared, poiDone, poiList, atRefuge, visitPoi, moveTo, bringHome, restAtRefuge, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeBuild, refugeGarrison, refugeUngarrison, refugeAdmit, refugeDischarge, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, openEncounter, startEncounter, prepareEncounter, setStance, callForHelp, initiateEncounter, withdrawFromEncounter, dangerOf, settleEncounters, applyOutcome, dismissReport, cachesHere, lootCache });
 };
 __defs["state/live"] = function (__exports, __req) {
 // Playing a fight. A live fight settles the same encounter record the asynchronous system created,
@@ -3347,7 +3434,7 @@ __defs["state/migrations"] = function (__exports, __req) {
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-const CURRENT_VERSION = 8;
+const CURRENT_VERSION = 9;
 const SAVE_FORMAT = 'underdeep-save';
 // ---- frozen facts about the v2 prototype -------------------------------------------------------
 const V2_REGION = 'lantern_galleries';
@@ -3462,7 +3549,25 @@ const migrate7to8 = (s) => {
     const fight = s.fight ? (() => { const { distance: _d, ...f } = s.fight; void _d; return { ...f, clock: { you: 0, foe: 0 } }; })() : null;
     return { ...s, version: 8, fight };
 };
-const MIGRATIONS = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6, 6: migrate6to7, 7: migrate7to8 };
+/**
+ * v9: buildings replace the room slots. The three starting buildings stand, the three new ones are open to build,
+ * and a healer joins the residents. Whatever was stored stays. Work on old rooms is dropped, and nobody keeps a post.
+ */
+const migrate8to9 = (s) => {
+    const bots = { rngState: ((s.rngState ?? 1) ^ 0x9e3779b9) >>> 0, list: [], log: [] };
+    if (!s.refuge)
+        return { ...s, version: 9, bots };
+    const { rooms: _rooms, capacity: _cap, ...rest } = s.refuge;
+    void _rooms;
+    void _cap;
+    const stand = (id, built) => ({ id, state: built ? 'built' : 'planned', progress: 0, garrison: [] });
+    const people = (rest.inhabitants ?? []).map((p) => ({ ...p, assignment: p.assignment?.kind === 'job' ? p.assignment : null }));
+    if (!people.some((p) => p.id === 'ode'))
+        people.unshift({ id: 'ode', name: 'Ode Marrow', traits: [], assignment: null });
+    const jobs = (rest.jobs ?? []).filter((j) => j.kind === 'production' || j.kind === 'research').map(({ roomId: _r, ...j }) => { void _r; return j; });
+    return { ...s, version: 9, bots, refuge: { ...rest, inhabitants: people, jobs, beds: [], buildings: [stand('entrepot', true), stand('bunks', true), stand('infirmary', true), stand('lumber_camp', false), stand('foundry', false), stand('farm', false)] } };
+};
+const MIGRATIONS = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6, 6: migrate6to7, 7: migrate7to8, 8: migrate8to9 };
 class MigrationError extends Error {
 }
 /** Runs every migration from `version` up to the current one. */
@@ -3481,10 +3586,11 @@ function migrateState(version, state) {
     return s;
 }
 
-Object.assign(__exports, { CURRENT_VERSION, SAVE_FORMAT, LEGACY_CODEX_IDS, migrate2to3, migrate3to4, migrate4to5, migrate5to6, migrate6to7, migrate7to8, MIGRATIONS, MigrationError, migrateState });
+Object.assign(__exports, { CURRENT_VERSION, SAVE_FORMAT, LEGACY_CODEX_IDS, migrate2to3, migrate3to4, migrate4to5, migrate5to6, migrate6to7, migrate7to8, migrate8to9, MIGRATIONS, MigrationError, migrateState });
 };
 __defs["state/persistence"] = function (__exports, __req) {
 const { CURRENT_VERSION, LEGACY_CODEX_IDS, MigrationError, SAVE_FORMAT, migrateState } = __req("state/migrations");
+const { emptyBots } = __req("systems/bots/types");
 const { createRefuge } = __req("systems/refuge/refuge");
 const { EQUIP_SLOTS } = __req("systems/inventory/types");
 const { createWorldState, hexAt } = __req("systems/world/world");
@@ -3593,6 +3699,10 @@ function loadGame(json, content) {
     }
     if (!Array.isArray(state.finds))
         state.finds = [];
+    if (!isObj(state.bots) || !Array.isArray(state.bots.list))
+        state.bots = emptyBots(state.rngState ?? 1);
+    if (isObj(state.refuge) && (!Array.isArray(state.refuge.buildings) || !Array.isArray(state.refuge.beds)))
+        state.refuge = undefined; // a half-converted Refuge is rebuilt
     if (!isObj(state.refuge)) {
         state.refuge = createRefuge(content.refuge);
         report.repaired.push('refuge');
@@ -3614,6 +3724,50 @@ function deserializeGame(json, content) {
 }
 
 Object.assign(__exports, { SaveError, serializeGame, normalizeCodex, loadGame, deserializeGame });
+};
+__defs["state/sim"] = function (__exports, __req) {
+// Owner-only controls for speeding up a beta-test simulation. None of this is part of the game rules: it only
+// moves clocks and adds or removes bots. The page offers it only when opened with the owner's address.
+const Bots = __req("systems/bots/bots");
+const { clone } = __req("core/clone");
+/**
+ * Makes `ms` of time pass: every stored wall-clock time moves back by that much, so the normal catch-up
+ * (Refuge clock, bots, search cooldowns) does the rest the next time the game syncs.
+ */
+function skipTime(state, ms) {
+    const next = clone(state);
+    if (next.refuge.lastSyncAt != null)
+        next.refuge.lastSyncAt -= ms;
+    for (const b of next.bots.list) {
+        b.nextAt -= ms;
+        if (b.postUntil !== undefined)
+            b.postUntil -= ms;
+        if (b.hurtUntil !== undefined)
+            b.hurtUntil -= ms;
+    }
+    for (const k of Object.keys(next.world.searchedAt ?? {}))
+        next.world.searchedAt[k] -= ms;
+    return { ok: true, state: next };
+}
+function addBots(state, count, nowMs) {
+    const next = clone(state);
+    Bots.spawnBots(next.bots, count, nowMs);
+    return { ok: true, state: next };
+}
+function removeBots(state) {
+    const next = clone(state);
+    Bots.clearBots(next.bots, next);
+    return { ok: true, state: next };
+}
+/** Make every bot act at its next opportunity, instead of after its usual pause. */
+function wakeBots(state, nowMs) {
+    const next = clone(state);
+    for (const b of next.bots.list)
+        b.nextAt = Math.min(b.nextAt, nowMs);
+    return { ok: true, state: next };
+}
+
+Object.assign(__exports, { skipTime, addBots, removeBots, wakeBots });
 };
 __defs["state/types"] = function (__exports, __req) {
 
@@ -3900,6 +4054,165 @@ Object.assign(__exports, { FIGHT_ITEMS, conditionPips, startFight, canDo, speedO
 __defs["systems/battle/types"] = function (__exports, __req) {
 
 Object.assign(__exports, {  });
+};
+__defs["systems/bots/bots"] = function (__exports, __req) {
+// The bot simulation. Pure: time and randomness are injected, and everything a bot touches is passed in.
+// Bots behave like people, not schedulers: after each thing they do they pause for a human-sized while,
+// now and then they wander off for hours, and they never act the moment they could.
+const { chance, createRng, randInt } = __req("core/rng");
+const { addTo } = __req("systems/inventory/inventory");
+const Refuge = __req("systems/refuge/refuge");
+const { hexRef } = __req("systems/world/world");
+const MIN = 60000;
+const LOG_LIMIT = 40;
+/** Two hours between searches of the same hex, as for any explorer. */
+const BOT_SEARCH_COOLDOWN_MS = 2 * 60 * MIN;
+const NAMES = ['Wick', 'Tarn', 'Ivo', 'Sable', 'Rue', 'Corm', 'Dell', 'Fenn', 'Maro', 'Pip', 'Lark', 'Orrin'];
+/** A human-sized pause: usually a few minutes to most of an hour, sometimes much longer. */
+function pause(rng) {
+    if (chance(rng, 0.15))
+        return randInt(rng, 90, 240) * MIN; // gone for a while
+    return randInt(rng, 4, 45) * MIN;
+}
+function spawnBots(bots, count, nowMs) {
+    const rng = createRng(bots.rngState);
+    for (let i = 0; i < count; i++) {
+        const used = new Set(bots.list.map((b) => b.name));
+        const name = NAMES.find((n) => !used.has(n)) ?? `Bot ${bots.list.length + 1}`;
+        bots.list.push({ id: `bot${bots.list.length + 1}_${randInt(rng, 100, 999)}`, name, task: 'idle', nextAt: nowMs + randInt(rng, 1, 30) * MIN, carry: [] });
+    }
+    bots.rngState = rng.getState();
+}
+function clearBots(bots, w) {
+    for (const b of bots.list) {
+        Refuge.ungarrison(w.refuge, b.id);
+        Refuge.discharge(w.refuge, b.id);
+    }
+    bots.list = [];
+    bots.log = [];
+}
+const say = (bots, at, text) => {
+    bots.log.push({ at, text });
+    if (bots.log.length > LOG_LIMIT)
+        bots.log.splice(0, bots.log.length - LOG_LIMIT);
+};
+/** The next bot to act, if any is due by `untilMs`. */
+function nextDue(bots, untilMs) {
+    let best = null;
+    for (const b of bots.list)
+        if (b.nextAt <= untilMs && (!best || b.nextAt < best.nextAt))
+            best = b;
+    return best;
+}
+function searchable(defs) {
+    const out = [];
+    for (const r of defs.world.regions)
+        for (const h of r.hexes)
+            if (h.salvage && h.salvage.length > 0 && !h.location?.pois.some((p) => p.kind === 'hostile' && !p.hidden))
+                out.push({ region: r.id, hex: h });
+    return out;
+}
+/** Let one bot do its next thing, at the time it was due. */
+function act(bots, bot, w, defs) {
+    const rng = createRng(bots.rngState);
+    const at = bot.nextAt;
+    const r = w.refuge;
+    const hurt = (bot.hurtUntil ?? 0) > at;
+    if (bot.task === 'trip') {
+        // Back from the Underdeep: hand over the haul.
+        if (Refuge.hasFacility(r, defs.refuge, 'storage'))
+            for (const c of bot.carry)
+                addTo(r.storage, c.item, c.qty);
+        say(bots, at, bot.carry.length ? `${bot.name} came back with ${bot.carry.map((c) => `${c.qty} ${c.item.replace(/_/g, ' ')}`).join(', ')}.` : `${bot.name} came back empty-handed${hurt ? ' and hurt' : ''}.`);
+        bot.carry = [];
+        bot.task = 'idle';
+    }
+    else if (bot.task === 'post') {
+        Refuge.ungarrison(r, bot.id);
+        say(bots, at, `${bot.name} stepped away from the post.`);
+        bot.task = 'idle';
+    }
+    else if (r.beds.includes(bot.id) && !hurt) {
+        Refuge.discharge(r, bot.id);
+        delete bot.hurtUntil;
+        say(bots, at, `${bot.name} is up and about again.`);
+    }
+    const nowHurt = (bot.hurtUntil ?? 0) > at;
+    if (nowHurt) {
+        if (!r.beds.includes(bot.id)) {
+            const bed = Refuge.admit(r, defs.refuge, bot.id);
+            say(bots, at, bed.ok ? `${bot.name} took a bed in the infirmary.` : `${bot.name} is hurt and waiting for a bed.`);
+        }
+        bot.nextAt = recheck(bot, at, rng);
+        bots.rngState = rng.getState();
+        return;
+    }
+    const roll = rng.next();
+    if (roll < 0.15) {
+        say(bots, at, `${bot.name} is resting in the bunks.`);
+        bot.nextAt = at + pause(rng);
+    }
+    else if (roll < 0.55) {
+        bot.nextAt = post(bots, bot, w, defs, at, rng) ?? at + pause(rng);
+    }
+    else {
+        bot.nextAt = trip(bots, bot, w, defs, at, rng) ?? at + pause(rng);
+    }
+    bots.rngState = rng.getState();
+}
+/** A hurt bot checks again after a while. */
+const recheck = (bot, at, rng) => Math.min(bot.hurtUntil ?? at, at + randInt(rng, 20, 60) * MIN) + randInt(rng, 1, 9) * MIN;
+/** Take a post at a building: one being built comes first, then the producers with room. Returns the time it will leave. */
+function post(bots, bot, w, defs, at, rng) {
+    const open = w.refuge.buildings.filter((b) => b.state !== 'planned' && (defs.refuge.buildings[b.id]?.slots ?? 0) > b.garrison.length && (b.state === 'building' || defs.refuge.buildings[b.id]?.produces));
+    if (open.length === 0)
+        return null;
+    const building = open.filter((b) => b.state === 'building');
+    const pool = building.length > 0 && chance(rng, 0.7) ? building : open;
+    const pick = pool[randInt(rng, 0, pool.length - 1)];
+    if (!Refuge.garrison(w.refuge, defs.refuge, bot.id, pick.id).ok)
+        return null;
+    bot.task = 'post';
+    bot.postUntil = at + randInt(rng, 30, 120) * MIN;
+    say(bots, at, `${bot.name} took a post at the ${defs.refuge.buildings[pick.id].name.toLowerCase()}.`);
+    return bot.postUntil;
+}
+/** Set out to search a hex. The search, and anything found, is settled now; the bot is simply away until it is back. */
+function trip(bots, bot, w, defs, at, rng) {
+    var _a;
+    const spots = searchable(defs).filter((s) => {
+        const last = w.world.searchedAt?.[hexRef(s.region, s.hex.coord)];
+        return last === undefined || last + BOT_SEARCH_COOLDOWN_MS <= at;
+    });
+    if (spots.length === 0)
+        return null;
+    const spot = spots[randInt(rng, 0, spots.length - 1)];
+    const key = hexRef(spot.region, spot.hex.coord);
+    const away = randInt(rng, 40, 150) * MIN;
+    Refuge.ungarrison(w.refuge, bot.id);
+    Refuge.discharge(w.refuge, bot.id);
+    const used = Math.max(0, (w.world.searched[key] ?? 0) - Math.floor(Math.max(0, at - (w.world.searchedAt?.[key] ?? at)) / (12 * 60 * MIN)));
+    w.world.searched[key] = used + 1;
+    ((_a = w.world).searchedAt ?? (_a.searchedAt = {}))[key] = at + Math.floor(away / 2);
+    const decay = 0.6 ** used;
+    for (const s of spot.hex.salvage ?? [])
+        if (chance(rng, s.chance * decay))
+            bot.carry.push({ item: s.item, qty: s.qty });
+    if (chance(rng, 0.14))
+        bot.hurtUntil = at + away + randInt(rng, 60, 180) * MIN;
+    bot.task = 'trip';
+    say(bots, at, `${bot.name} set out for ${spot.hex.name}.`);
+    return at + away;
+}
+
+Object.assign(__exports, { LOG_LIMIT, BOT_SEARCH_COOLDOWN_MS, pause, spawnBots, clearBots, nextDue, act });
+};
+__defs["systems/bots/types"] = function (__exports, __req) {
+// Bots are simulated explorers for beta testing. They are not players and have no character: just enough
+// state to garrison, search and need a bed, so the shared systems see something like real traffic.
+const emptyBots = (seed) => ({ rngState: (seed ^ 0x9e3779b9) >>> 0, list: [], log: [] });
+
+Object.assign(__exports, { emptyBots });
 };
 __defs["systems/character/character"] = function (__exports, __req) {
 // The character: identity, traits, conditions, and the hidden tags that come from all of it.
@@ -4459,8 +4772,8 @@ function fieldTreat(c, defs, items, injuryId) {
     return { ok: true, text: def.field.text };
 }
 /** What the Refuge would spend to treat this injury, and whether the stores cover it. */
-/** What a treatment costs. Minor injuries are looked after for free, from the first day. */
-const refugeCost = (def) => (def.tier === 'minor' ? [] : def.refuge.cost);
+/** What a treatment costs. The healer's basic care costs time only; a grave injury also needs supplies. */
+const refugeCost = (def) => (def.tier === 'grave' ? def.refuge.cost : []);
 function refugeCan(stores, defs, injuryId) {
     const def = defs[injuryId];
     if (!def)
@@ -4468,25 +4781,23 @@ function refugeCan(stores, defs, injuryId) {
     return refugeCost(def).every((c) => (stores.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
 }
 /** Proper care at the Refuge: supplies from the shared stores, then time. */
-function refugeTreat(c, stores, defs, injuryId, spend, faster = false) {
+function refugeTreat(c, stores, defs, injuryId, spend) {
     const inj = c.injuries.find((i) => i.id === injuryId);
     const def = defs[injuryId];
     if (!inj || !def)
         return { ok: false, error: 'You are not suffering from that.' };
     if (inj.recovering !== null)
         return { ok: false, error: 'You are already being cared for.' };
-    if (def.tier === 'grave' && !faster)
-        return { ok: false, error: 'That needs an infirmary.' };
     if (!refugeCan(stores, defs, injuryId))
         return { ok: false, error: 'The stores cannot cover that treatment yet.' };
     if (!spend(refugeCost(def)))
         return { ok: false, error: 'The stores cannot cover that treatment yet.' };
-    inj.recovering = faster ? Math.max(1, Math.ceil(def.refuge.ticks / 2)) : def.refuge.ticks;
+    inj.recovering = def.refuge.ticks;
     inj.stabilized = true;
     return { ok: true, text: def.refuge.text };
 }
 /**
- * Rest at the Refuge. Injuries under care mend one tick at a time; a body that is not bleeding regains health.
+ * Rest at the Refuge, or in an infirmary bed (`infirmary`), where recovery goes twice as fast. Injuries under care mend one tick at a time; a body that is not bleeding regains health.
  * Returns the injuries that have healed.
  */
 function recover(c, defs, ticks, infirmary = false) {
@@ -4494,7 +4805,7 @@ function recover(c, defs, ticks, infirmary = false) {
     for (const inj of [...c.injuries]) {
         if (inj.recovering === null)
             continue;
-        inj.recovering = Math.max(0, inj.recovering - ticks);
+        inj.recovering = Math.max(0, inj.recovering - ticks * (infirmary ? 2 : 1)); // a bed in the infirmary doubles the pace
         if (inj.recovering === 0) {
             c.injuries = c.injuries.filter((x) => x !== inj);
             healed.push(inj.id);
@@ -4730,17 +5041,18 @@ Object.assign(__exports, { EQUIP_SLOTS });
 };
 __defs["systems/refuge/refuge"] = function (__exports, __req) {
 // The Refuge: the data model and its basic operations. This is deliberately not a simulation:
-// it holds people, rooms, storage and queued work, and completes work when the clock advances.
+// it holds people, buildings, storage and queued work, and completes work when the clock advances.
 // Functions mutate the RefugeState they are given; callers pass a copy.
-const { addTo, canCarry, countIn, removeFrom, spend } = __req("systems/inventory/inventory");
+const { addTo, canCarry, countIn, removeFrom } = __req("systems/inventory/inventory");
 const fail = (error) => ({ ok: false, error });
 const OK = { ok: true };
 function createRefuge(def) {
+    const buildings = Object.values(def.buildings).map((b) => ({ id: b.id, state: b.startsBuilt ? 'built' : 'planned', progress: 0, garrison: [] }));
     const r = {
         clock: 0,
-        capacity: def.capacity,
         inhabitants: def.inhabitants.map((i) => ({ id: i.id, name: i.name, traits: [...i.traits], assignment: null })),
-        rooms: def.rooms.map((x) => ({ id: x.id, name: x.name, description: x.description, cell: { ...x.cell }, state: x.state, facility: x.facility ?? null })),
+        buildings,
+        beds: [],
         storage: [],
         jobs: [],
         research: { done: [] },
@@ -4748,36 +5060,73 @@ function createRefuge(def) {
         nextId: 1,
         lastSyncAt: null,
     };
-    for (const c of def.startingStorage) {
-        addTo(r.storage, c.item, c.qty);
-        r.discoveries.push(`item:${c.item}`);
-    }
     return r;
 }
-const room = (r, id) => r.rooms.find((x) => x.id === id);
+const building = (r, id) => r.buildings.find((x) => x.id === id);
 const inhabitant = (r, id) => r.inhabitants.find((x) => x.id === id);
-const spaceLeft = (r) => r.capacity - r.inhabitants.length;
-/** Whether a facility of this id (or category) stands in a built room. */
+/** Whether a building of this id (or category) stands. */
 function hasFacility(r, def, idOrCategory) {
-    return r.rooms.some((x) => {
-        if (x.state !== 'built' || !x.facility)
-            return false;
-        return x.facility === idOrCategory || def.facilities[x.facility]?.category === idOrCategory;
-    });
+    return r.buildings.some((x) => x.state === 'built' && (x.id === idOrCategory || def.buildings[x.id]?.category === idOrCategory));
 }
+/** How many people the Refuge can house: the sleeping places in the bunks, if they stand. */
+function capacity(r, def) {
+    return r.buildings.reduce((n, b) => n + (b.state === 'built' ? (def.buildings[b.id]?.housing ?? 0) : 0), 0);
+}
+const spaceLeft = (r, def) => capacity(r, def) - r.inhabitants.length;
+/** The healer is on duty when the infirmary stands and somebody who can heal lives here. */
+const healerOnDuty = (r, def) => hasFacility(r, def, 'infirmary') && def.inhabitants.some((d) => d.healer && inhabitant(r, d.id));
+const bedCount = (def) => Object.values(def.buildings).reduce((n, b) => n + (b.beds ?? 0), 0);
 // ---- people ------------------------------------------------------------------------------------
-function addInhabitant(r, who) {
-    if (spaceLeft(r) <= 0)
-        return fail('The Refuge is full.');
+function addInhabitant(r, def, who) {
+    if (spaceLeft(r, def) <= 0)
+        return fail('The bunks are full.');
     if (inhabitant(r, who.id))
         return fail('They are already here.');
     r.inhabitants.push({ id: who.id, name: who.name, traits: [...(who.traits ?? [])], assignment: null });
     return OK;
 }
-function assign(r, inhabitantId, a) {
+/** Takes a person out of every garrison. Used when they set out, or are reassigned. */
+function leaveGarrisons(r, who) {
+    for (const b of r.buildings)
+        b.garrison = b.garrison.filter((g) => g !== who);
+}
+/** Garrison somebody at a building, to build it or to work it. They can only be in one place. */
+function garrison(r, def, who, buildingId) {
+    const b = building(r, buildingId);
+    const d = def.buildings[buildingId];
+    if (!b || !d)
+        return fail('There is no such building.');
+    if (b.state === 'planned')
+        return fail('Nothing is being built there yet.');
+    if (b.garrison.includes(who))
+        return OK;
+    if (d.slots <= 0)
+        return fail('Nobody can be stationed there.');
+    if (b.garrison.length >= d.slots)
+        return fail('Every post there is taken.');
+    const person = inhabitant(r, who);
+    if (person && def.inhabitants.find((x) => x.id === who)?.healer)
+        return fail('They are needed in the infirmary.');
+    leaveGarrisons(r, who);
+    b.garrison.push(who);
+    if (person)
+        person.assignment = { kind: 'garrison', buildingId };
+    return OK;
+}
+function ungarrison(r, who) {
+    leaveGarrisons(r, who);
+    const person = inhabitant(r, who);
+    if (person?.assignment?.kind === 'garrison')
+        person.assignment = null;
+}
+function assign(r, def, inhabitantId, a) {
     const who = inhabitant(r, inhabitantId);
     if (!who)
         return fail('Nobody here by that name.');
+    if (def.inhabitants.find((x) => x.id === inhabitantId)?.healer && a)
+        return fail('They are needed in the infirmary.');
+    if (a?.kind === 'garrison')
+        return garrison(r, def, inhabitantId, a.buildingId);
     if (a?.kind === 'job') {
         const job = r.jobs.find((j) => j.id === a.jobId);
         if (!job)
@@ -4785,8 +5134,8 @@ function assign(r, inhabitantId, a) {
         if (!job.workers.includes(who.id))
             job.workers.push(who.id);
     }
-    if (a?.kind === 'post' && !room(r, a.roomId))
-        return fail('There is no such room.');
+    if (who.assignment?.kind === 'garrison')
+        leaveGarrisons(r, who.id);
     // Leaving a job removes the worker from it.
     if (who.assignment?.kind === 'job') {
         const old = who.assignment;
@@ -4797,6 +5146,20 @@ function assign(r, inhabitantId, a) {
     who.assignment = a;
     return OK;
 }
+// ---- beds ------------------------------------------------------------------------------------------
+function admit(r, def, who) {
+    if (!hasFacility(r, def, 'infirmary'))
+        return fail('There is no infirmary yet.');
+    if (r.beds.includes(who))
+        return OK;
+    if (r.beds.length >= bedCount(def))
+        return fail('Every bed is taken.');
+    r.beds.push(who);
+    return OK;
+}
+const discharge = (r, who) => {
+    r.beds = r.beds.filter((b) => b !== who);
+};
 // ---- storage ---------------------------------------------------------------------------------------
 /** Move items from a character's pack into shared storage. Only the pack, never what is equipped. */
 function deposit(r, from, itemId, qty = 1) {
@@ -4815,43 +5178,66 @@ function withdraw(r, to, itemId, qty = 1, limit = Infinity) {
     addTo(to.inventory, itemId, qty);
     return OK;
 }
+// ---- construction ------------------------------------------------------------------------------------
+/** Begin building. Costs time only: it goes at one worker-tick a tick, and every garrisoned pair of hands adds one more. */
+function startConstruction(r, def, buildingId) {
+    const b = building(r, buildingId);
+    const d = def.buildings[buildingId];
+    if (!b || !d)
+        return fail('There is no such building.');
+    if (b.state === 'built')
+        return fail('It already stands.');
+    if (b.state === 'building')
+        return fail('Work has already begun there.');
+    b.state = 'building';
+    b.progress = 0;
+    return OK;
+}
+/** Progress per tick for a building under construction. */
+const buildRate = (b) => 1 + b.garrison.length;
+/** Advance a single building by whole or partial ticks. Returns the ids of buildings finished. */
+function advanceBuilding(r, def, b, ticksIn) {
+    const d = def.buildings[b.id];
+    if (!d)
+        return false;
+    let ticks = ticksIn;
+    let finished = false;
+    if (b.state === 'building') {
+        const rate = buildRate(b);
+        const need = (d.buildTime - b.progress) / rate;
+        if (ticks < need) {
+            b.progress += ticks * rate;
+            return false;
+        }
+        ticks -= need;
+        b.state = 'built';
+        b.progress = 0;
+        finished = true;
+    }
+    if (b.state === 'built' && d.produces && b.garrison.length > 0 && ticks > 0) {
+        b.progress += ticks * b.garrison.length;
+        const batches = Math.floor(b.progress / d.produces.every);
+        if (batches > 0) {
+            addTo(r.storage, d.produces.item, batches * d.produces.qty);
+            b.progress -= batches * d.produces.every;
+        }
+    }
+    return finished;
+}
 // ---- work ------------------------------------------------------------------------------------------
-function queue(r, kind, ref, duration, roomId) {
-    const job = { id: `job${r.nextId++}`, kind, ref, workers: [], startedAt: r.clock, completesAt: r.clock + duration, ...(roomId ? { roomId } : {}) };
+function queue(r, kind, ref, duration) {
+    const job = { id: `job${r.nextId++}`, kind, ref, workers: [], startedAt: r.clock, completesAt: r.clock + duration };
     r.jobs.push(job);
     return job;
 }
-const busy = (r, roomId) => r.jobs.some((j) => j.roomId === roomId);
-function startRepair(r, defs, roomId) {
-    const x = room(r, roomId);
-    if (!x)
-        return fail('There is no such room.');
-    if (x.state !== 'ruined')
-        return fail('It does not need repairing.');
-    if (busy(r, roomId))
-        return fail('Work is already under way there.');
-    queue(r, 'repair', roomId, defs.refuge.repairTime, roomId);
-    return OK;
-}
-function startConstruction(r, defs, roomId, facilityId) {
-    const x = room(r, roomId);
-    const f = defs.refuge.facilities[facilityId];
-    if (!x || !f)
-        return fail('There is no such room or facility.');
-    if (x.state !== 'cleared')
-        return fail(x.state === 'ruined' ? 'The room must be cleared first.' : 'The room is already in use.');
-    if (busy(r, roomId))
-        return fail('Work is already under way there.');
-    if (f.requiresResearch && !r.research.done.includes(f.requiresResearch))
-        return fail('Nobody here knows how to build that yet.');
-    if (!spend(r.storage, f.cost))
-        return fail('The storerooms do not hold what that needs.');
-    queue(r, 'construction', facilityId, f.buildTime, roomId);
-    return OK;
-}
-/** Advance the clock and finish whatever work is due. Returns the jobs that finished. */
+/** Advance the clock and finish whatever work is due. Returns the jobs and buildings that finished. */
 function advance(r, defs, ticks) {
-    r.clock += Math.max(0, ticks);
+    const t = Math.max(0, ticks);
+    r.clock += t;
+    const built = [];
+    for (const b of r.buildings)
+        if (advanceBuilding(r, defs.refuge, b, t))
+            built.push(b.id);
     const due = r.jobs.filter((j) => j.completesAt <= r.clock);
     for (const job of due) {
         complete(r, defs, job);
@@ -4862,22 +5248,10 @@ function advance(r, defs, ticks) {
                 who.assignment = null;
         }
     }
-    return due;
+    return { jobs: due, built };
 }
 function complete(r, defs, job) {
-    if (job.kind === 'repair') {
-        const x = room(r, job.ref);
-        if (x)
-            x.state = 'cleared';
-    }
-    else if (job.kind === 'construction') {
-        const x = job.roomId ? room(r, job.roomId) : undefined;
-        if (x) {
-            x.state = 'built';
-            x.facility = job.ref;
-        }
-    }
-    else if (job.kind === 'research') {
+    if (job.kind === 'research') {
         if (!r.research.done.includes(job.ref))
             r.research.done.push(job.ref);
     }
@@ -4887,7 +5261,7 @@ function complete(r, defs, job) {
     }
 }
 
-Object.assign(__exports, { createRefuge, room, inhabitant, spaceLeft, hasFacility, addInhabitant, assign, deposit, withdraw, busy, startRepair, startConstruction, advance });
+Object.assign(__exports, { createRefuge, building, inhabitant, hasFacility, capacity, spaceLeft, healerOnDuty, bedCount, addInhabitant, leaveGarrisons, garrison, ungarrison, assign, admit, discharge, deposit, withdraw, startConstruction, buildRate, queue, advance });
 };
 __defs["systems/refuge/types"] = function (__exports, __req) {
 
@@ -5134,6 +5508,63 @@ function glimpseRegion(w, id) {
 
 Object.assign(__exports, { hexRef, regionOf, hexAt, locationAt, findPoi, linksFrom, createWorldState, poiProgress, markPoi, recordChange, hasChange, changeActive, applyWorldEffects, cachesAt, travelTo, travelLink, returnToStart, revealRegionMap, regionMapRevealed, glimpseRegion });
 };
+__defs["ui/admin"] = function (__exports, __req) {
+// The owner's menu, for beta-testing the simulation: skip time, add or clear bots, watch what they do.
+// This is a convenience for one person, not security. The game runs entirely in the browser, so anyone who
+// reads the source could unlock it. A real lock needs a server. Change OWNER_PASSPHRASE before sharing a build.
+const { button, h } = __req("ui/dom");
+const { icon } = __req("ui/components/icons");
+const { duration } = __req("ui/components/ui");
+const { addBots, removeBots, skipTime, wakeBots } = __req("state/sim");
+const OWNER_PASSPHRASE = 'underdeep-owner';
+const OWNER_FLAG = 'underdeep.owner';
+const MIN = 60000;
+const HOUR = 60 * MIN;
+/** Opened with `#owner=<passphrase>` in the address, or unlocked once on this device. */
+const ownerFromAddress = () => typeof location !== 'undefined' && location.hash === `#owner=${OWNER_PASSPHRASE}`;
+function renderUnlock(onTry, close) {
+    const input = h('input', { type: 'password', class: 'owner-input', placeholder: 'Passphrase', 'aria-label': 'Owner passphrase', autocomplete: 'off' });
+    const note = h('p', { class: 'st-faint' }, 'Owner access.');
+    const go = () => {
+        if (!onTry(input.value))
+            note.textContent = 'That is not it.';
+    };
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter')
+            go();
+    });
+    return h('div', { class: 'admin', role: 'dialog', 'aria-label': 'Owner access' }, h('div', { class: 'admin-head' }, h('strong', {}, 'Owner'), button('x', close, icon('back'))), input, button('opt-main', go, h('span', { class: 'opt-label' }, 'Unlock')), note);
+}
+function renderAdmin(state, content, nowMs, run, close) {
+    const box = h('div', { class: 'admin', role: 'dialog', 'aria-label': 'Owner menu: simulation' });
+    box.append(h('div', { class: 'admin-head' }, h('strong', {}, 'Simulation (owner)'), button('x', close, icon('back'))));
+    const row = (title, tip, ...buttons) => h('div', { class: 'admin-row', title: tip }, h('span', {}, title), h('div', { class: 'admin-btns' }, ...buttons));
+    const skip = (label, ms) => {
+        const b = button('mini', () => run((s) => skipTime(s, ms)), label);
+        b.setAttribute('title', `Let ${label} of game time pass at once: the Refuge, the bots and the search cooldowns all catch up.`);
+        return b;
+    };
+    box.append(row('Skip time', 'Everything that runs on real time catches up as if this much time had passed.', skip('10 min', 10 * MIN), skip('1 h', HOUR), skip('6 h', 6 * HOUR), skip('24 h', 24 * HOUR)));
+    box.append(row(`Bots (${state.bots.list.length})`, 'Simulated explorers. They pause like people, garrison, search and need beds.', button('mini', () => run((s, t) => addBots(s, 1, t)), '+1'), button('mini', () => run((s, t) => addBots(s, 3, t)), '+3'), button('mini', () => run((s, t) => wakeBots(s, t)), 'Wake'), button('mini', () => run((s) => removeBots(s)), 'Clear')));
+    const list = h('ul', { class: 'admin-list' });
+    for (const b of state.bots.list) {
+        const where = b.task === 'trip' ? 'out searching' : b.task === 'post' ? 'at a post' : state.refuge.beds.includes(b.id) ? 'in a bed' : 'at camp';
+        list.append(h('li', {}, h('b', {}, b.name), h('span', {}, `${where}, next in ${b.nextAt <= nowMs ? 'now' : duration(b.nextAt - nowMs)}`)));
+    }
+    if (!state.bots.list.length)
+        list.append(h('li', {}, h('span', {}, 'No bots yet.')));
+    box.append(list);
+    const log = h('ul', { class: 'admin-log' });
+    for (const e of state.bots.log.slice(-8).reverse())
+        log.append(h('li', {}, h('time', {}, `${duration(Math.max(0, nowMs - e.at))} ago`), ` ${e.text}`));
+    box.append(h('p', { class: 'st-faint' }, 'Recent'), log);
+    const r = state.refuge;
+    box.append(h('p', { class: 'st-faint' }, `Refuge clock ${r.clock} ticks (${duration(content.refuge.tickMs)} each). Beds ${r.beds.length}. Stores: ${r.storage.map((i) => `${i.quantity} ${i.itemId}`).join(', ') || 'empty'}.`));
+    return box;
+}
+
+Object.assign(__exports, { OWNER_PASSPHRASE, OWNER_FLAG, ownerFromAddress, renderUnlock, renderAdmin });
+};
 __defs["ui/app"] = function (__exports, __req) {
 // The app shell. It owns the interface state, loads and saves, and decides which screen is shown.
 // It never decides whether anything succeeds: every rule lives in the systems.
@@ -5153,6 +5584,7 @@ const { renderCharacter } = __req("ui/screens/character");
 const { renderJournal } = __req("ui/screens/journal");
 const { renderRefuge } = __req("ui/screens/refuge");
 const { renderStart } = __req("ui/screens/start");
+const { OWNER_FLAG, OWNER_PASSPHRASE, ownerFromAddress, renderAdmin, renderUnlock } = __req("ui/admin");
 const { renderWorld } = __req("ui/screens/world");
 const SAVE_KEY = 'underdeep.save.v6';
 const OLDER_SAVE_KEYS = ['underdeep.save.v5', 'underdeep.save.v4', 'underdeep.save.v3', 'underdeep.save.v2'];
@@ -5162,8 +5594,12 @@ function start(root) {
     let state = null;
     let message = '';
     let confirmNew = false;
-    const view = { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
+    const view = { tab: 'world', worldView: 'region', refugeBuilding: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' };
     const now = () => Date.now();
+    // The owner's simulation menu: unlocked by address or once on this device; never shown to anyone else.
+    let owner = ownerFromAddress();
+    let adminPanel = 'closed';
+    let hotspotTaps = 0;
     // ---- storage (every call guarded; storage can be blocked) ------------------------------------
     const read = (key) => {
         try {
@@ -5184,6 +5620,7 @@ function start(root) {
             /* the game still works without storage */
         }
     };
+    owner = owner || read(OWNER_FLAG) === '1';
     const savedCodex = () => {
         try {
             return normalizeCodex(JSON.parse(read(CODEX_KEY) ?? '[]'), content);
@@ -5276,7 +5713,7 @@ function start(root) {
         startAnew: () => restart(),
     });
     const resetView = () => {
-        Object.assign(view, { tab: 'world', worldView: 'region', refugeRoom: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' });
+        Object.assign(view, { tab: 'world', worldView: 'region', refugeBuilding: null, settlementView: 'overview', notices: [], fx: [], fightPanel: null, selected: null, fightArmed: false, callText: null, packSelection: null, gearSelection: null, journalCategory: 'all' });
     };
     const begin = (traitId) => {
         resetView();
@@ -5352,6 +5789,43 @@ function start(root) {
             const attention = !!state.engagement || !!state.fight || !!state.pendingReport || !!state.dead;
             parts.push(renderDock(view.tab, (t) => ctxFor(state).show(t), { world: attention && view.tab !== 'world', character: state.character.injuries.length > 0 && view.tab !== 'character' }, atRefuge(state, content) ? {} : { refuge: 'Only reachable from inside the Refuge' }));
         }
+        if (!owner && state) {
+            // A hidden corner: five quick taps ask for the owner's passphrase.
+            const spot = h('div', { class: 'owner-spot', 'aria-hidden': 'true' });
+            spot.addEventListener('click', () => {
+                hotspotTaps += 1;
+                window.setTimeout(() => (hotspotTaps = 0), 3000);
+                if (hotspotTaps >= 5) {
+                    hotspotTaps = 0;
+                    adminPanel = 'unlock';
+                    render();
+                }
+            });
+            parts.push(spot);
+        }
+        if (owner && state) {
+            const gear = button('owner-btn', () => {
+                adminPanel = adminPanel === 'menu' ? 'closed' : 'menu';
+                render();
+            }, icon('cog'));
+            gear.setAttribute('aria-label', 'Owner menu');
+            gear.setAttribute('title', 'Owner menu: speed up the simulation');
+            parts.push(gear);
+        }
+        if (adminPanel === 'unlock' && !owner) {
+            parts.push(renderUnlock((phrase) => {
+                if (phrase !== OWNER_PASSPHRASE)
+                    return false;
+                owner = true;
+                write(OWNER_FLAG, '1');
+                adminPanel = 'menu';
+                render();
+                return true;
+            }, () => { adminPanel = 'closed'; render(); }));
+        }
+        else if (adminPanel === 'menu' && owner && state) {
+            parts.push(renderAdmin(state, content, now(), runSim, () => { adminPanel = 'closed'; render(); }));
+        }
         const overlay = state ? renderFx(view.fx, content) : null;
         view.fx = [];
         if (overlay)
@@ -5388,6 +5862,20 @@ function start(root) {
         const fightChanged = next.engagement !== before.engagement || next.pendingReport !== before.pendingReport || next.dead !== before.dead || next.fight !== before.fight || next.character.health.current !== before.character.health.current;
         if (fightChanged || view.tab === 'refuge')
             render();
+    };
+    /** Apply an owner step, then let everything that runs on real time catch up with it. */
+    const runSim = (step) => {
+        if (!state)
+            return;
+        const t = now();
+        const r = step(state, t);
+        if (!r.ok)
+            return;
+        const before = state;
+        state = catchUpState(r.state, t, content);
+        noteChanges(before, state);
+        persist();
+        render();
     };
     const tick = () => {
         const t = now();
@@ -5744,13 +6232,12 @@ function fieldNeed(state, content, injuryId) {
 }
 function refugeNeed(state, content, injuryId) {
     const def = content.injuries[injuryId];
-    if (def.tier === 'grave' && !Refuge.hasFacility(state.refuge, content.refuge, 'infirmary'))
-        return { ok: false, text: 'Needs an infirmary.' };
+    if (!Refuge.healerOnDuty(state.refuge, content.refuge))
+        return { ok: false, text: 'Needs the infirmary and its healer.' };
     const cost = refugeCost(def);
     const parts = cost.map((c) => `${c.qty} ${content.items[c.item]?.name.toLowerCase() ?? c.item}`);
     const ok = cost.every((c) => (state.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
-    const fast = Refuge.hasFacility(state.refuge, content.refuge, 'infirmary') ? ' The infirmary halves the time.' : '';
-    return { ok, text: (parts.length ? `Costs ${parts.join(' and ')} from the stores.` : def.tier === 'minor' ? 'Free. It only takes time.' : 'Costs nothing but time.') + fast };
+    return { ok, text: (parts.length ? `Costs ${parts.join(' and ')} from the stores, and time.` : 'The healer does this for time alone.') + ' A bed in the infirmary speeds recovery.' };
 }
 
 Object.assign(__exports, { conditionOf, conditionChip, injuryState, fieldNeed, refugeNeed });
@@ -6457,7 +6944,7 @@ function renderRefuge(ctx) {
         if (id === 'map')
             ctx.show('world');
         else
-            ctx.setView({ settlementView: id, refugeRoom: id === 'overview' ? view.refugeRoom : null });
+            ctx.setView({ settlementView: id, refugeBuilding: id === 'overview' ? view.refugeBuilding : null });
     });
     return h('div', { class: 'st' }, renderHeader(ctx, ctx.settings), toasts, h('div', { class: 'st-body' }, body), nav);
 }
@@ -6471,7 +6958,7 @@ const { choice, paper, prose } = __req("ui/components/ui");
 const TRAIT_ICON = { soft_footed: 'person', tinkerer: 'wrench', keen_eyed: 'lamp' };
 function renderStart(content, knownEntries, begin) {
     const wrap = h('div', {});
-    wrap.append(h('div', { class: 'crest' }, h('div', { class: 'medal' }, icon('gear')), h('h1', {}, 'Underdeep'), h('p', {}, 'A field journal from below the last lantern')), paper(prose('Below the last lantern the world keeps going. Nobody maps it. Nobody comes back and agrees about it. You have a lamp, a coil of rope, a short list of things you do not know, and a blank journal.'), knownEntries ? h('p', { class: 'faint' }, 'Your earlier field notes are still in the back of the journal.') : null, h('h2', { class: 'ask' }, 'What are you, when you set out?')));
+    wrap.append(h('div', { class: 'crest' }, h('div', { class: 'medal' }, icon('gear')), h('h1', {}, 'Underdeep'), h('p', {}, 'A field journal from below the last lantern')), paper(prose('Below the last lantern the world keeps going. Nobody maps it. Nobody comes back and agrees about it. You have empty hands, a short list of things you do not know, and a blank journal.'), knownEntries ? h('p', { class: 'faint' }, 'Your earlier field notes are still in the back of the journal.') : null, h('h2', { class: 'ask' }, 'What are you, when you set out?')));
     for (const id of content.startingTraits) {
         const t = content.traits[id];
         wrap.append(choice(t.name, t.description, () => begin(id), { icon: TRAIT_ICON[id] ?? 'star' }));
@@ -6493,7 +6980,7 @@ const { icon } = __req("ui/components/icons");
 const { renderAftermath, renderDeath } = __req("ui/screens/aftermath");
 const { renderBattle } = __req("ui/screens/battle");
 const { renderFight } = __req("ui/screens/fight");
-const { renderPopover, renderScene } = __req("ui/world/scene");
+const { renderKey, renderPopover, renderScene } = __req("ui/world/scene");
 function renderWorld(ctx) {
     const s = ctx.state;
     if (s.dead)
@@ -6551,7 +7038,7 @@ function renderExploration(ctx) {
     const multi = Object.keys(s.world.regions).length > 1 || !!regionOf(content.world, region.id);
     const head = h('div', { class: 'wv-head', title: `${region.name}\n${hex.description}` }, h('strong', {}, hex.name), multi ? button('round', () => ctx.setView({ worldView: 'world' }), icon('map')) : null);
     const pop = renderPopover(ctx);
-    return h('div', { class: 'wv' }, h('div', { class: 'wv-map' }, regionMap(ctx)), head, h('div', { class: 'scene-wrap' }, renderScene(ctx)), pop);
+    return h('div', { class: 'wv' }, h('div', { class: 'wv-map' }, regionMap(ctx)), head, h('div', { class: 'scene-wrap' }, renderScene(ctx)), pop, renderKey(ctx));
 }
 
 Object.assign(__exports, { renderWorld });
@@ -6566,7 +7053,7 @@ const { resourceChips, summary } = __req("ui/settlement/model");
 function renderHeader(ctx, onSettings) {
     const { state, content } = ctx;
     const c = clockOf(ctx.now(), content.combat.dayCycle);
-    const sum = summary(state);
+    const sum = summary(state, content);
     const clock = h('div', { class: 'st-clock', 'data-clock': '', title: c.night ? 'Night in the Underdeep' : 'Daylight above, lamplight below' }, icon(c.night ? 'moon' : 'sun'), h('span', {}, `${String(c.hours).padStart(2, '0')}:${String(c.minutes).padStart(2, '0')}`));
     const title = h('div', { class: 'st-name' }, h('strong', {}, 'The Refuge'), clock);
     const stores = h('div', { class: 'st-stores', 'aria-label': 'Shared stores' });
@@ -6590,7 +7077,8 @@ __defs["ui/settlement/model"] = function (__exports, __req) {
 // What the settlement screen shows, worked out from the real game state. Nothing here draws anything and
 // nothing here invents data: if the game does not track something (production rates, defences), it is not shown.
 const { itemIcon } = __req("ui/components/icons");
-const { spaceLeft } = __req("systems/refuge/refuge");
+const { buildRate, capacity, spaceLeft } = __req("systems/refuge/refuge");
+const { duration } = __req("ui/components/ui");
 /** The seven destinations. "map" leaves the settlement for the outside map; the rest stay inside. */
 const NAV = [
     { id: 'overview', label: 'Overview', title: 'Overview of the settlement', icon: 'home' },
@@ -6609,49 +7097,75 @@ function resourceChips(state, content, max = 4) {
         .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name))
         .slice(0, max);
 }
-function summary(state) {
+function summary(state, content) {
     const r = state.refuge;
-    return { population: r.inhabitants.length, capacity: r.capacity, jobs: r.jobs.length, free: r.inhabitants.filter((p) => !p.assignment || p.assignment.kind === 'rest').length };
+    return { population: r.inhabitants.length, capacity: capacity(r, content.refuge), jobs: r.jobs.length, free: r.inhabitants.filter((p) => !p.assignment || p.assignment.kind === 'rest').length };
 }
-const CATEGORY_ICON = { hearth: 'flame', dwelling: 'home', storage: 'box', workshop: 'wrench', laboratory: 'flask', infirmary: 'leaf', kitchen: 'lamp' };
-const STEP = { ruined: 0, cleared: 1, built: 2 };
-const CONDITION = { ruined: 'Ruined', cleared: 'Cleared, bare walls', built: 'Built and in use' };
+const CATEGORY_ICON = { storage: 'box', dwelling: 'home', infirmary: 'leaf', production: 'gear' };
+const BUILDING_ICON = { lumber_camp: 'axe', foundry: 'flame', farm: 'leaf' };
+/** Who someone is, for lists: the inhabitants, the player and the bots. */
+function whoIs(state, id) {
+    if (id === state.character.id)
+        return 'You';
+    return state.refuge.inhabitants.find((p) => p.id === id)?.name ?? state.bots.list.find((b) => b.id === id)?.name ?? 'Someone';
+}
+const STEP = { planned: 0, building: 1, built: 2 };
+const CONDITION = { planned: 'Not built yet', building: 'Under construction', built: 'Built and in use' };
 function jobText(content, job) {
-    switch (job.kind) {
-        case 'construction':
-            return `Building a ${content.refuge.facilities[job.ref]?.name.toLowerCase() ?? 'room'}`;
-        case 'repair':
-            return 'Clearing and shoring up';
-        case 'research':
-            return `Studying ${content.research[job.ref]?.name ?? 'something'}`;
-        default:
-            return `Making ${content.recipes[job.ref]?.name.toLowerCase() ?? 'something'}`;
+    return job.kind === 'research' ? `Studying ${content.research[job.ref]?.name ?? 'something'}` : `Making ${content.recipes[job.ref]?.name.toLowerCase() ?? 'something'}`;
+}
+/** What a finished building does, in a sentence, from its own definition. */
+function effectText(content, d) {
+    const tick = content.refuge.tickMs;
+    switch (d.category) {
+        case 'storage':
+            return 'Keeps everything the settlement owns, and is where recipes and studies are worked.';
+        case 'dwelling':
+            return `Everyone sleeps here: room for ${d.housing ?? 0}.`;
+        case 'infirmary':
+            return `The healer treats injuries here for time alone. ${d.beds ?? 0} beds: rest in one to recover twice as fast.`;
+        default: {
+            const p = d.produces;
+            const name = p ? (content.items[p.item]?.name.toLowerCase() ?? p.item) : 'goods';
+            return p ? `Makes ${p.qty} ${name} for every ${duration(p.every * tick)} of work, by each person stationed here (up to ${d.slots}).` : '';
+        }
     }
 }
-function buildingInfo(state, content, room) {
-    const r = state.refuge;
-    const facility = room.facility ? content.refuge.facilities[room.facility] : undefined;
-    const job = r.jobs.find((j) => j.roomId === room.id) ?? null;
-    const residents = r.inhabitants.filter((p) => {
-        const a = p.assignment;
-        if (!a)
-            return false;
-        if (a.kind === 'post')
-            return a.roomId === room.id;
-        if (a.kind === 'job')
-            return r.jobs.find((j) => j.id === a.jobId)?.roomId === room.id;
-        return false;
-    });
-    const category = facility?.category ?? null;
-    const icon = room.state === 'ruined' ? 'alert' : room.state === 'cleared' ? 'door' : category ? CATEGORY_ICON[category] : 'home';
-    const left = job ? Math.max(0, job.completesAt - r.clock) : 0;
-    const status = job ? `${jobText(content, job)}. ${left <= 1 ? 'Nearly done.' : 'Some way to go.'}` : room.state === 'ruined' ? 'Unusable until cleared.' : room.state === 'cleared' ? 'Empty, waiting for a use.' : 'Idle.';
-    return { room, title: room.name, description: room.state === 'built' && facility ? facility.description : room.description, category, icon, step: STEP[room.state], condition: CONDITION[room.state], status, job, residents };
+function buildingInfo(state, content, b) {
+    const d = content.refuge.buildings[b.id];
+    const tick = content.refuge.tickMs;
+    const rate = buildRate(b);
+    const left = Math.max(0, d.buildTime - b.progress) / rate;
+    const posted = b.garrison.map((g) => whoIs(state, g));
+    let status = 'Idle.';
+    if (b.state === 'planned')
+        status = 'Can be built now.';
+    else if (b.state === 'building')
+        status = `About ${duration(Math.ceil(left) * tick)} to go with ${posted.length ? `${posted.length} stationed` : 'nobody stationed'}.`;
+    else if (d.produces)
+        status = posted.length ? `${posted.length} at work.` : 'Idle: nobody is stationed here.';
+    else if (d.category === 'infirmary')
+        status = `${state.refuge.beds.length} of ${d.beds ?? 0} beds taken.`;
+    const icon = BUILDING_ICON[b.id] ?? CATEGORY_ICON[d.category];
+    return {
+        def: d,
+        b,
+        title: d.name,
+        description: d.description,
+        icon,
+        step: STEP[b.state],
+        condition: CONDITION[b.state],
+        status,
+        progress: b.state === 'built' ? 1 : d.buildTime > 0 ? Math.min(1, b.progress / d.buildTime) : 0,
+        posted,
+        effect: effectText(content, d),
+        buildNote: d.buildTime > 0 ? `Takes ${duration(d.buildTime * tick)} alone, and each person stationed there makes it faster.` : '',
+    };
 }
 /** Short standing reminders drawn from the state, for the corner of the scene. */
 function warnings(state, content) {
     const out = [];
-    const s = summary(state);
+    const s = summary(state, content);
     const calls = Object.values(state.encounters).filter((e) => e.call && e.status === 'preparing').length;
     if (calls)
         out.push({ icon: 'radio', text: calls === 1 ? 'A call on the radio' : `${calls} calls on the radio`, tip: 'Someone has asked for help. See Defense.', tone: 'warn' });
@@ -6659,8 +7173,8 @@ function warnings(state, content) {
         out.push({ icon: 'gear', text: `${s.jobs} job${s.jobs === 1 ? '' : 's'} under way`, tip: 'The Refuge keeps working while you are away.', tone: 'good' });
     else if (s.free > 0)
         out.push({ icon: 'people', text: `${s.free} resident${s.free === 1 ? '' : 's'} with nothing to do`, tip: 'Start some work in Buildings, Production or Research.', tone: 'info' });
-    if (spaceLeft(state.refuge) <= 0)
-        out.push({ icon: 'alert', text: 'No room for more people', tip: 'The Refuge is full.', tone: 'warn' });
+    if (spaceLeft(state.refuge, content.refuge) <= 0)
+        out.push({ icon: 'alert', text: 'No room for more people', tip: 'The bunks are full.', tone: 'warn' });
     if (state.refuge.storage.length === 0)
         out.push({ icon: 'box', text: 'The shelves are empty', tip: 'Bring something back from the Underdeep.', tone: 'info' });
     void content;
@@ -6673,15 +7187,14 @@ function diffNotices(before, after, content) {
     for (const j of before.refuge.jobs) {
         if (still.has(j.id))
             continue;
-        if (j.kind === 'construction')
-            out.push(`The ${content.refuge.facilities[j.ref]?.name.toLowerCase() ?? 'room'} is finished.`);
-        else if (j.kind === 'repair')
-            out.push('A room has been cleared.');
-        else if (j.kind === 'research')
+        if (j.kind === 'research')
             out.push(`Understood: ${content.research[j.ref]?.name ?? 'something new'}.`);
         else
             out.push(`Finished making ${content.recipes[j.ref]?.name.toLowerCase() ?? 'something'}.`);
     }
+    for (const b of after.refuge.buildings)
+        if (b.state === 'built' && before.refuge.buildings.find((x) => x.id === b.id)?.state === 'building')
+            out.push(`The ${content.refuge.buildings[b.id]?.name.toLowerCase() ?? 'building'} is finished.`);
     if (after.refuge.inhabitants.length > before.refuge.inhabitants.length)
         out.push('Someone new has joined the Refuge.');
     if (!before.pendingReport && after.pendingReport)
@@ -6689,7 +7202,7 @@ function diffNotices(before, after, content) {
     return out;
 }
 
-Object.assign(__exports, { NAV, resourceChips, summary, CATEGORY_ICON, jobText, buildingInfo, warnings, diffNotices });
+Object.assign(__exports, { NAV, resourceChips, summary, CATEGORY_ICON, whoIs, jobText, effectText, buildingInfo, warnings, diffNotices });
 };
 __defs["ui/settlement/nav"] = function (__exports, __req) {
 // The settlement's own navigation: seven destinations in one compact strip. "Map" leaves for the outside world.
@@ -6711,7 +7224,7 @@ Object.assign(__exports, { renderNav });
 __defs["ui/settlement/panels"] = function (__exports, __req) {
 // The settlement's other destinations. Each is a plain scrolling panel built from the same game calls the
 // old Refuge screen used; none of them decides whether anything succeeds.
-const { advanceRefuge, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw } = __req("state/game");
+const { refugeAdmit, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw } = __req("state/game");
 const { refugeTreatInjury } = __req("state/expedition");
 const { countIn } = __req("systems/inventory/inventory");
 const Refuge = __req("systems/refuge/refuge");
@@ -6720,16 +7233,20 @@ const { h } = __req("ui/dom");
 const { icon } = __req("ui/components/icons");
 const { ago, badge, duration, faint, heading, list, option, row, small } = __req("ui/components/ui");
 const { conditionChip, injuryState, refugeNeed } = __req("ui/components/vitals");
-const { buildingInfo, jobText } = __req("ui/settlement/model");
-const { costText, debugOn } = __req("ui/settlement/shared");
+const { buildingInfo, jobText, whoIs } = __req("ui/settlement/model");
+const { costText } = __req("ui/settlement/shared");
 const panel = (...kids) => h('div', { class: 'st-panel' }, ...kids.filter((k) => !!k));
 const group = (title, ...kids) => h('section', { class: 'st-group' }, heading(title), ...kids.filter((k) => !!k));
 function renderBuildings(ctx) {
     const { state: s, content } = ctx;
     const g = group('Buildings');
-    for (const room of s.refuge.rooms) {
-        const info = buildingInfo(s, content, room);
-        g.append(option(`${room.name}: ${info.condition.toLowerCase()}`, `${info.description} ${info.status}`, () => ctx.setView({ settlementView: 'overview', refugeRoom: room.id }), info.icon));
+    g.append(faint('Every building can be built from the start, and costs time only. Station people at one to build it faster or to make it work.'));
+    for (const bld of s.refuge.buildings) {
+        const info = buildingInfo(s, content, bld);
+        const o = option(`${info.title}: ${info.condition.toLowerCase()}`, `${info.effect} ${info.status}${bld.state === 'planned' ? ` ${info.buildNote}` : ''}`, () => ctx.setView({ settlementView: 'overview', refugeBuilding: bld.id }), info.icon);
+        if (bld.state === 'planned')
+            o.classList.add('open-plot');
+        g.append(o);
     }
     g.append(faint('Tap a building to see it in the settlement.'));
     return panel(g);
@@ -6742,11 +7259,8 @@ function renderProduction(ctx) {
         jobs.append(faint('Nothing is being made, studied or built.'));
     for (const j of r.jobs) {
         const left = Math.max(0, j.completesAt - r.clock);
-        const where = r.rooms.find((x) => x.id === j.roomId)?.name;
-        jobs.append(option(jobText(content, j), `${where ? `${where}. ` : ''}${left <= 1 ? 'Nearly done.' : 'Some way to go.'} The Refuge keeps its own time, whether or not you are here.`, () => ctx.setView({ settlementView: 'overview', refugeRoom: j.roomId ?? null }), 'gear'));
+        jobs.append(option(jobText(content, j), `${left <= 1 ? 'Nearly done.' : 'Some way to go.'} The Refuge keeps its own time, whether or not you are here.`, () => ctx.setView({ settlementView: 'overview', refugeBuilding: 'entrepot' }), 'gear'));
     }
-    if (debugOn())
-        jobs.append(small('Skip ahead (testing)', () => ctx.apply(advanceRefuge(s, 1, content))));
     const make = group('Making');
     for (const d of Object.values(content.recipes)) {
         if (!recipeKnown(r, content, d.id))
@@ -6818,11 +7332,15 @@ function renderResidents(ctx) {
     for (const p of r.inhabitants) {
         const traits = p.traits.map((t) => content.traits[t]?.name).filter(Boolean).join(', ');
         const job = p.assignment?.kind === 'job' ? r.jobs.find((j) => j.id === p.assignment.jobId) : undefined;
-        const state = job ? 'working' : p.assignment?.kind === 'rest' ? 'resting' : 'free';
-        ul.append(row(p.name, [traits, job ? jobText(content, job) : ''].filter(Boolean).join('. ') || null, badge(state, job ? 'wait' : state === 'resting' ? 'cool' : 'good')));
+        const post = p.assignment?.kind === 'garrison' ? content.refuge.buildings[p.assignment.buildingId]?.name : null;
+        const state = job ? 'working' : post ? 'posted' : p.assignment?.kind === 'rest' ? 'resting' : 'free';
+        ul.append(row(p.name, [traits, job ? jobText(content, job) : '', post ? `Stationed at the ${post.toLowerCase()}` : ''].filter(Boolean).join('. ') || null, badge(state, job || post ? 'wait' : state === 'resting' ? 'cool' : 'good')));
     }
-    const care = group('Your care', careList(ctx), faint(Refuge.hasFacility(r, content.refuge, 'infirmary') ? 'The infirmary halves the time it takes.' : 'An infirmary would halve the time care takes.'));
-    return panel(care, group(`Who lives here (${r.inhabitants.length} of ${r.capacity})`, ul, faint('For now everyone shares the dorm. Houses of their own come later.')));
+    const healer = Refuge.healerOnDuty(r, content.refuge);
+    const beds = content.refuge.buildings.infirmary?.beds ?? 0;
+    const bedList = r.beds.map((id) => whoIs(s, id)).join(', ');
+    const care = group('Your care', careList(ctx), faint(healer ? 'The healer treats injuries for time alone.' : 'Without the infirmary and its healer, nobody can treat you.'), h('p', { class: 'st-faint' }, `Infirmary beds: ${r.beds.length} of ${beds}${bedList ? ` (${bedList})` : ''}. Rest in one to recover twice as fast.`), s.character.injuries.length || s.character.health.current < s.character.health.max ? small(r.beds.includes(s.character.id) ? 'Get up' : 'Take a bed', () => ctx.apply(refugeAdmit(s, content))) : null);
+    return panel(care, group(`Who lives here (${r.inhabitants.length} of ${Refuge.capacity(r, content.refuge)})`, ul, faint('Everyone sleeps in the bunks. Houses of their own come later.')));
 }
 /** There is no defence system yet. This shows what is real, the radio, and says plainly what is not. */
 function renderDefense(ctx) {
@@ -6845,8 +7363,8 @@ function renderDefense(ctx) {
 Object.assign(__exports, { renderBuildings, renderProduction, renderResearch, renderResidents, renderDefense });
 };
 __defs["ui/settlement/scene"] = function (__exports, __req) {
-// The settlement scene: the main picture, with each room a separate object you can tap. The building art
-// is a placeholder (CSS shapes in the Underdeep palette); positions come from each room's cell in the real layout.
+// The settlement scene: the main picture, with each building a separate object you can tap. The building art
+// is a placeholder (CSS shapes in the Underdeep palette); positions come from each building's cell in the real layout.
 const { button, h } = __req("ui/dom");
 const { icon } = __req("ui/components/icons");
 const { buildingInfo, warnings } = __req("ui/settlement/model");
@@ -6859,22 +7377,24 @@ function renderScene(ctx) {
     for (const w of warnings(state, content))
         pills.append(h('div', { class: `st-warn ${w.tone}`, title: w.tip }, icon(w.icon), h('span', {}, w.text)));
     scene.append(pills);
-    const ground = h('div', { class: `st-ground${view.refugeRoom ? ' has-sheet' : ''}` });
-    for (const room of state.refuge.rooms) {
-        const info = buildingInfo(state, content, room);
-        const left = grid.w <= 1 ? 50 : 19 + (room.cell.x * 62) / (grid.w - 1);
-        const top = grid.h <= 1 ? 52 : 30 + (room.cell.y * 38) / (grid.h - 1) + (room.cell.x % 2) * 3;
-        const b = button(`bld ${room.state}${info.category ? ` cat-${info.category}` : ''}${view.refugeRoom === room.id ? ' sel' : ''}${info.job ? ' busy' : ''}`, () => ctx.setView({ refugeRoom: view.refugeRoom === room.id ? null : room.id }), h('span', { class: 'bld-roof' }), h('span', { class: 'bld-walls' }, icon(info.icon), h('i', { class: 'bld-window' })), h('span', { class: 'bld-tag' }, room.name.replace(/^The (old |collapsed |flooded )?/, '')));
+    const ground = h('div', { class: `st-ground${view.refugeBuilding ? ' has-sheet' : ''}` });
+    for (const bld of state.refuge.buildings) {
+        const info = buildingInfo(state, content, bld);
+        const cell = info.def.cell;
+        const left = grid.w <= 1 ? 50 : 19 + (cell.x * 62) / (grid.w - 1);
+        const top = grid.h <= 1 ? 52 : 30 + (cell.y * 38) / (grid.h - 1) + (cell.x % 2) * 3;
+        const working = bld.state === 'building' || (bld.state === 'built' && !!info.def.produces && bld.garrison.length > 0);
+        const b = button(`bld ${bld.state} cat-${info.def.category}${view.refugeBuilding === bld.id ? ' sel' : ''}${working ? ' busy' : ''}`, () => ctx.setView({ refugeBuilding: view.refugeBuilding === bld.id ? null : bld.id }), h('span', { class: 'bld-roof' }), h('span', { class: 'bld-walls' }, icon(info.icon), h('i', { class: 'bld-window' })), h('span', { class: 'bld-tag' }, info.title));
         b.setAttribute('style', `left:${left.toFixed(1)}%;top:${top.toFixed(1)}%`);
-        b.setAttribute('title', `${room.name}: ${info.condition}`);
-        b.setAttribute('aria-label', `${room.name}, ${info.condition}`);
-        b.setAttribute('aria-pressed', String(view.refugeRoom === room.id));
-        if (info.job)
+        b.setAttribute('title', `${info.title}: ${info.condition}. ${info.effect}`);
+        b.setAttribute('aria-label', `${info.title}, ${info.condition}`);
+        b.setAttribute('aria-pressed', String(view.refugeBuilding === bld.id));
+        if (working)
             b.append(h('span', { class: 'bld-job', title: info.status }, icon('gear')));
         ground.append(b);
     }
     scene.append(ground);
-    const selected = view.refugeRoom ? state.refuge.rooms.find((r) => r.id === view.refugeRoom) : undefined;
+    const selected = view.refugeBuilding ? state.refuge.buildings.find((r) => r.id === view.refugeBuilding) : undefined;
     if (selected)
         scene.append(renderSheet(ctx, buildingInfo(state, content, selected)));
     return scene;
@@ -6884,16 +7404,13 @@ Object.assign(__exports, { renderScene });
 };
 __defs["ui/settlement/shared"] = function (__exports, __req) {
 const costText = (ctx, cost) => (cost.length ? cost.map((c) => `${c.qty} ${ctx.content.items[c.item]?.name.toLowerCase() ?? c.item}`).join(', ') : 'nothing');
-/** The testing control is only offered when the page is opened with #debug. */
-const debugOn = () => typeof location !== 'undefined' && location.hash === '#debug';
 
-Object.assign(__exports, { costText, debugOn });
+Object.assign(__exports, { costText });
 };
 __defs["ui/settlement/sheet"] = function (__exports, __req) {
 // The contextual bottom sheet for a selected building. What it shows and offers depends on the building:
-// ruined rooms can be cleared, cleared rooms can be given a use, and built ones offer what their facility does.
-const { refugeBuild, refugeMake, refugeRepair } = __req("state/game");
-const { canAfford } = __req("systems/inventory/inventory");
+// one that is not built can be started, one going up or producing can be garrisoned, and built ones offer what they do.
+const { atRefuge, refugeAdmit, refugeAssign, refugeBuild, refugeDischarge, refugeGarrison, refugeMake, refugeUngarrison } = __req("state/game");
 const { recipeBlocker, recipeKnown } = __req("systems/research/research");
 const { button, h } = __req("ui/dom");
 const { icon } = __req("ui/components/icons");
@@ -6902,9 +7419,11 @@ const { costText } = __req("ui/settlement/shared");
 function renderSheet(ctx, info) {
     const { state: s, content } = ctx;
     const r = s.refuge;
-    const room = info.room;
+    const d = info.def;
+    const b = info.b;
+    const here = atRefuge(s, content);
     const pips = h('span', { class: 'st-pips', title: info.condition }, ...[0, 1, 2].map((i) => h('i', { class: i <= info.step ? 'on' : '' })));
-    const close = button('st-close', () => ctx.setView({ refugeRoom: null }), '×');
+    const close = button('st-close', () => ctx.setView({ refugeBuilding: null }), '×');
     close.setAttribute('aria-label', 'Close');
     const sheet = h('section', { class: 'sheet', role: 'dialog', 'aria-label': info.title }, h('div', { class: 'sheet-grip' }), h('div', { class: 'sheet-head' }, h('span', { class: 'sheet-icon' }, icon(info.icon)), h('div', { class: 'grow' }, h('h3', {}, info.title), h('p', { class: 'sheet-desc' }, info.description)), close));
     const facts = h('dl', { class: 'facts' });
@@ -6913,48 +7432,71 @@ function renderSheet(ctx, info) {
     };
     fact('Condition', pips, ` ${info.condition}`);
     fact('Status', info.status);
-    const people = info.residents.length ? info.residents.map((p) => p.name).join(', ') : room.state === 'built' ? 'Nobody assigned' : 'None';
-    fact('Residents', people);
-    if (info.job)
-        fact('Production', `${info.job.workers.length} worker${info.job.workers.length === 1 ? '' : 's'} on it`);
+    if (b.state === 'planned')
+        fact('Needs', 'Time only. ' + info.buildNote);
+    else if (b.state === 'building')
+        fact('Built', `${Math.round(info.progress * 100)}%`);
+    else
+        fact('Does', info.effect);
+    if (d.slots > 0 && b.state !== 'planned')
+        fact('Stationed', info.posted.length ? `${info.posted.join(', ')} (${info.posted.length} of ${d.slots})` : `Nobody (0 of ${d.slots})`);
     sheet.append(facts);
     const acts = h('div', { class: 'sheet-acts' });
-    if (!info.job) {
-        if (room.state === 'ruined')
-            acts.append(option('Clear and shore it up', 'Takes time, and a few hands.', () => ctx.apply(refugeRepair(s, room.id, content)), 'wrench'));
-        else if (room.state === 'cleared') {
-            for (const f of Object.values(content.refuge.facilities)) {
-                if (f.buildTime === 0)
-                    continue;
-                const known = !f.requiresResearch || r.research.done.includes(f.requiresResearch);
-                const afford = canAfford(r.storage, f.cost);
-                const tip = known ? `${f.description} Needs ${costText(ctx, f.cost)}.${afford ? '' : ' The stores cannot cover it yet.'}` : 'Nobody here knows how to build that yet.';
-                const o = option(/s$/i.test(f.name) ? `Make it ${f.name.toLowerCase()}` : `Make it a ${f.name.toLowerCase()}`, tip, () => ctx.apply(refugeBuild(s, room.id, f.id, content)), 'gear');
-                if (!known || !afford)
-                    o.classList.add('off');
-                acts.append(o);
-            }
-        }
+    const stationable = d.slots > 0 && (b.state === 'building' || (b.state === 'built' && !!d.produces));
+    if (b.state === 'planned')
+        acts.append(option('Build it', `${d.description} ${info.buildNote}`, () => ctx.apply(refugeBuild(s, b.id, content)), 'wrench'));
+    if (stationable) {
+        const mine = b.garrison.includes(s.character.id);
+        const why = b.state === 'building' ? 'Everyone stationed here adds to the pace of the work.' : 'Production only runs while somebody is stationed here.';
+        if (mine)
+            acts.append(option('Leave your post', why, () => ctx.apply(refugeUngarrison(s, content)), 'back'));
         else {
-            if (info.category === 'storage')
-                acts.append(option('Open the stores', 'See and move what is on the shared shelves.', () => ctx.setView({ settlementView: 'production', refugeRoom: null }), 'box'));
-            if (info.category === 'laboratory')
-                acts.append(option('Study something', 'Research that needs this room.', () => ctx.setView({ settlementView: 'research', refugeRoom: null }), 'flask'));
-            if (info.category === 'hearth' || info.category === 'dwelling')
-                acts.append(option('See who lives here', null, () => ctx.setView({ settlementView: 'residents', refugeRoom: null }), 'people'));
-            for (const d of Object.values(content.recipes)) {
-                if (!d.facility || (d.facility !== room.facility && d.facility !== info.category) || !recipeKnown(r, content, d.id))
-                    continue;
-                const why = recipeBlocker(r, content, d.id);
-                const o = option(`Make ${d.name.toLowerCase()}`, why ?? `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), 'gear');
-                if (why)
+            const o = option('Station yourself here', `${why} You can only be stationed while you are at the Refuge, and you stand down when you set out.`, () => ctx.apply(refugeGarrison(s, b.id, content)), 'people');
+            if (!here || b.garrison.length >= d.slots)
+                o.classList.add('off');
+            acts.append(o);
+        }
+        for (const p of r.inhabitants) {
+            if (content.refuge.inhabitants.find((x) => x.id === p.id)?.healer)
+                continue;
+            const posted = b.garrison.includes(p.id);
+            if (posted)
+                acts.append(option(`Stand ${p.name} down`, 'They go back to what they were doing.', () => ctx.apply(refugeAssign(s, p.id, null, content)), 'back'));
+            else if (b.garrison.length < d.slots && p.assignment?.kind !== 'job')
+                acts.append(option(`Send ${p.name}`, 'Station them here.', () => ctx.apply(refugeAssign(s, p.id, { kind: 'garrison', buildingId: b.id }, content)), 'people'));
+        }
+    }
+    if (b.state === 'built') {
+        if (d.category === 'storage') {
+            acts.append(option('Open the stores', 'See and move what is on the shared shelves.', () => ctx.setView({ settlementView: 'production', refugeBuilding: null }), 'box'));
+            acts.append(option('Study something', 'Research is worked at the long table here.', () => ctx.setView({ settlementView: 'research', refugeBuilding: null }), 'flask'));
+        }
+        if (d.category === 'dwelling')
+            acts.append(option('See who lives here', null, () => ctx.setView({ settlementView: 'residents', refugeBuilding: null }), 'people'));
+        if (d.category === 'infirmary') {
+            const inBed = r.beds.includes(s.character.id);
+            if (inBed)
+                acts.append(option('Get up from your bed', 'Leave the infirmary bed.', () => ctx.apply(refugeDischarge(s, content)), 'back'));
+            else {
+                const o = option('Take a bed', 'Rest here after treatment to recover twice as fast. There are four beds, so leave yours for someone else when you are well.', () => ctx.apply(refugeAdmit(s, content)), 'leaf');
+                if (!here || r.beds.length >= (d.beds ?? 0))
                     o.classList.add('off');
                 acts.append(o);
             }
+            acts.append(option('See your care', 'Injuries, and what the healer can do.', () => ctx.setView({ settlementView: 'residents', refugeBuilding: null }), 'cross'));
+        }
+        for (const rc of Object.values(content.recipes)) {
+            if (!rc.facility || (rc.facility !== d.id && rc.facility !== d.category) || !recipeKnown(r, content, rc.id))
+                continue;
+            const blocked = recipeBlocker(r, content, rc.id);
+            const o = option(`Make ${rc.name.toLowerCase()}`, blocked ?? `${rc.description} Needs ${costText(ctx, rc.inputs)}.`, () => ctx.apply(refugeMake(s, rc.id, content)), 'gear');
+            if (blocked)
+                o.classList.add('off');
+            acts.append(o);
         }
     }
     if (!acts.children.length)
-        acts.append(h('p', { class: 'st-faint' }, info.job ? 'Work is under way here.' : 'Nothing to do here right now.'));
+        acts.append(h('p', { class: 'st-faint' }, 'Nothing to do here right now.'));
     sheet.append(acts);
     return sheet;
 }
@@ -7074,9 +7616,10 @@ __defs["ui/world/scene"] = function (__exports, __req) {
 // The place you are standing in, drawn as a picture. Everything you can do here is an object in it:
 // tap the rubble to search, the creature to face it, the dome to work it. What an object needs is shown as the tool, not a sentence.
 const { cachesHere, availableLinks, currentHex, lootCache, poiList, startEncounter, useLink, visitPoi } = __req("state/game");
-const { cluesHere, depositLeft, searchesLeft, searchHere, siteActions, threatHere, useSiteAction } = __req("state/expedition");
+const { SEARCH_COOLDOWN_MS, cluesHere, depositLeft, searchHere, searchWait, siteActions, threatHere, useSiteAction } = __req("state/expedition");
 const { svg, h, button } = __req("ui/dom");
 const { icon, itemIcon, TOOL_ICON } = __req("ui/components/icons");
+const { duration } = __req("ui/components/ui");
 const { backdrop, lookOf, sprite, spriteForEnemy, spriteForPoi } = __req("ui/world/art");
 const W = 360;
 const H = 220;
@@ -7123,6 +7666,7 @@ function siteObj(ctx, poi, threat) {
         id: poi.id,
         art: spriteForPoi(poi.id),
         title: poi.name,
+        tip: live.length === 0 ? 'Nothing more to do here.' : ready ? 'Tap to see what you can do here. Some actions need a tool or a trait.' : 'Tap to see what it needs. Something you carry, or know, would open it.',
         big: true,
         dim: live.length === 0,
         locked: threat || (!ready && live.length > 0),
@@ -7143,40 +7687,50 @@ function objects(ctx) {
             if (!open)
                 continue;
             const enemy = content.combats[poi.combatId]?.enemies[0]?.enemy ?? 'gnawling';
-            out.push({ id: poi.id, art: spriteForEnemy(enemy), title: content.enemies[enemy]?.name ?? 'Creature', big: true, danger: true, onTap: () => ctx.apply(startEncounter(s, poi.id, now, content), true) });
+            out.push({ id: poi.id, art: spriteForEnemy(enemy), title: content.enemies[enemy]?.name ?? 'Creature', tip: 'Face it. You can prepare first, call for help on the radio, or start the fight.', big: true, danger: true, onTap: () => ctx.apply(startEncounter(s, poi.id, now, content), true) });
         }
         else if (poi.kind === 'site')
             out.push(siteObj(ctx, poi, !!threat));
         else if (poi.kind === 'refuge')
-            out.push({ id: poi.id, art: 'door', title: poi.name, glow: true, onTap: () => ctx.show('refuge') });
+            out.push({ id: poi.id, art: 'door', title: poi.name, tip: 'Go through the door into the Refuge.', glow: true, onTap: () => ctx.show('refuge') });
         else if (open)
-            out.push({ id: poi.id, art: spriteForPoi(poi.id), title: poi.name, glow: !threat, locked: !!threat, onTap: () => (threat ? ctx.say('Not yet') : ctx.apply(visitPoi(s, poi.id, content), true)) });
+            out.push({ id: poi.id, art: spriteForPoi(poi.id), title: poi.name, tip: 'Go and look at it.', glow: !threat, locked: !!threat, onTap: () => (threat ? ctx.say('Not yet') : ctx.apply(visitPoi(s, poi.id, content), true)) });
     }
     const hex = currentHex(s, content);
     if (hex && (hex.salvage || hex.reveals)) {
-        const left = searchesLeft(s, content, ctx.now());
+        const wait = searchWait(s, content, now) ?? 0;
+        const ready = wait === 0;
         out.push({
             id: 'search',
-            art: left > 0 ? 'rubble' : 'searched',
+            art: ready ? 'rubble' : 'searched',
             title: 'Search',
-            dim: left === 0,
-            locked: !!threat && left > 0,
-            glow: left > 0 && !threat,
-            pips: left > 0 || hex.salvage ? { left, total: hex.searchLimit ?? 2 } : null,
-            onTap: () => (left > 0 ? ctx.apply(searchHere(s, content, now), true) : ctx.say('Picked clean')),
+            tip: ready
+                ? `Look through the rubble for scraps. It takes no time, but this spot then needs ${SEARCH_COOLDOWN_MS / 3600000} hours before it can be searched again.`
+                : `Searched a moment ago. Ready again in ${duration(wait)}.`,
+            dim: !ready,
+            locked: !!threat && ready,
+            glow: ready && !threat,
+            onTap: () => ctx.apply(searchHere(s, content, now), true),
         });
     }
     for (const k of cachesHere(s))
-        out.push({ id: k.id, art: 'cache', title: 'Belongings', glow: true, onTap: () => ctx.apply(lootCache(s, k.id, content)) });
+        out.push({ id: k.id, art: 'cache', title: 'Belongings', tip: 'Take what you can carry from a fallen explorer\'s belongings.', glow: true, onTap: () => ctx.apply(lootCache(s, k.id, content)) });
     for (const l of availableLinks(s, content))
-        out.push({ id: l.id, art: 'hatch', title: l.label, glow: true, onTap: () => ctx.apply(useLink(s, l.id, content), true) });
+        out.push({ id: l.id, art: 'hatch', title: l.label, tip: `Take the way through to another region: ${l.label.toLowerCase()}.`, glow: true, onTap: () => ctx.apply(useLink(s, l.id, content), true) });
     for (const c of cluesHere(s, content))
-        out.push({ id: `clue:${c.id}`, art: 'sign', title: c.text, tiny: true, glow: true, onTap: () => ctx.setView({ selected: ctx.view.selected === `clue:${c.id}` ? null : `clue:${c.id}` }) });
+        out.push({ id: `clue:${c.id}`, art: 'sign', title: c.text, tip: c.text, tiny: true, glow: true, onTap: () => ctx.setView({ selected: ctx.view.selected === `clue:${c.id}` ? null : `clue:${c.id}` }) });
     // The creature stands in the middle of the scene.
     const i = out.findIndex((o) => o.danger);
     if (i > 0)
         out.splice(Math.floor(out.length / 2), 0, ...out.splice(i, 1));
     return out;
+}
+/** A short key under the scene: what each thing here does when you tap it. */
+function renderKey(ctx) {
+    const key = h('ul', { class: 'scene-key', 'aria-label': 'What you can do here' });
+    for (const o of objects(ctx))
+        key.append(h('li', { class: o.danger ? 'danger' : '' }, h('b', {}, o.title.length > 28 ? 'A sign' : o.title), h('span', {}, o.tip)));
+    return key;
 }
 function renderScene(ctx) {
     const { state: s, content } = ctx;
@@ -7192,7 +7746,7 @@ function renderScene(ctx) {
         const x = ((i + 1) * W) / (body.length + 1);
         const g = svg('g', { class: `obj${o.danger ? ' danger' : ''}${o.dim ? ' dim' : ''}${o.glow ? ' glow' : ''}${ctx.view.selected === o.id ? ' sel' : ''}`, role: 'button', tabindex: '0', 'aria-label': o.title });
         const t = svg('title', {});
-        t.textContent = o.title;
+        t.textContent = `${o.title}. ${o.tip}`;
         g.append(t);
         if (o.glow || o.danger)
             g.append(svg('ellipse', { class: 'halo', cx: String(x), cy: String(BASE - size * 0.3), rx: String(size * 0.58), ry: String(size * 0.5) }));
@@ -7285,7 +7839,7 @@ function renderPopover(ctx) {
     return pop;
 }
 
-Object.assign(__exports, { actionIcon, renderScene, renderPopover });
+Object.assign(__exports, { actionIcon, renderKey, renderScene, renderPopover });
 };
 
 __req('ui/main');

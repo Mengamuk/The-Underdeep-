@@ -17,6 +17,8 @@ import { assess } from '../systems/combat/resolve.js';
 import type { Danger, EncounterRecord, Readied, Stance } from '../systems/combat/types.js';
 import * as World from '../systems/world/world.js';
 import type { PoiDef, RegionHexDef, RegionLink } from '../systems/world/types.js';
+import { emptyBots } from '../systems/bots/types.js';
+import * as Bots from '../systems/bots/bots.js';
 import { CURRENT_VERSION } from './migrations.js';
 import type { Content, GameState, StepResult } from './types.js';
 import { clone } from '../core/clone.js';
@@ -37,6 +39,7 @@ export function newGame(seed: number, startingTrait: string, content: Content, c
     character: createCharacter('player', 'Tamsin Vale'),
     world: World.createWorldState(content.world),
     refuge: Refuge.createRefuge(content.refuge),
+    bots: emptyBots(seed),
     engagement: null,
     encounters: {},
     pendingReport: null,
@@ -154,7 +157,21 @@ export function bringHome(next: GameState, content: Content): void {
 
 function arrive(next: GameState, content: Content): GameState {
   bringHome(next, content);
+  // Setting out takes you off any post and out of your bed.
+  if (!atRefuge(next, content)) {
+    Refuge.ungarrison(next.refuge, next.character.id);
+    Refuge.discharge(next.refuge, next.character.id);
+  }
   return next;
+}
+
+/** Time passing at the Refuge: you mend, twice as fast in an infirmary bed, and leave the bed once you are well. */
+export function restAtRefuge(next: GameState, content: Content, ticks: number): void {
+  if (!atRefuge(next, content) || next.dead) return;
+  const inBed = next.refuge.beds.includes(next.character.id);
+  recover(next.character, content.injuries, ticks, inBed);
+  const c = next.character;
+  if (inBed && c.injuries.length === 0 && c.health.current >= c.health.max) Refuge.discharge(next.refuge, c.id);
 }
 
 export function availableLinks(state: GameState, content: Content): RegionLink[] {
@@ -226,11 +243,16 @@ function refugeStep(state: GameState, content: Content, needsPresence: boolean, 
 
 export const refugeDeposit = (s: GameState, itemId: string, qty: number, c: Content) => refugeStep(s, c, true, (n) => Refuge.deposit(n.refuge, n.character, itemId, qty));
 export const refugeWithdraw = (s: GameState, itemId: string, qty: number, c: Content) => refugeStep(s, c, true, (n) => Refuge.withdraw(n.refuge, n.character, itemId, qty, c.carrySlots));
-export const refugeRepair = (s: GameState, roomId: string, c: Content) => refugeStep(s, c, false, (n) => Refuge.startRepair(n.refuge, c, roomId));
-export const refugeBuild = (s: GameState, roomId: string, facilityId: string, c: Content) => refugeStep(s, c, false, (n) => Refuge.startConstruction(n.refuge, c, roomId, facilityId));
+export const refugeBuild = (s: GameState, buildingId: string, c: Content) => refugeStep(s, c, false, (n) => Refuge.startConstruction(n.refuge, c.refuge, buildingId));
+/** Station yourself at a building: to hurry its construction along, or to work it. Only possible while you are at the Refuge. */
+export const refugeGarrison = (s: GameState, buildingId: string, c: Content) => refugeStep(s, c, true, (n) => Refuge.garrison(n.refuge, c.refuge, n.character.id, buildingId));
+export const refugeUngarrison = (s: GameState, c: Content) => refugeStep(s, c, true, (n) => (Refuge.ungarrison(n.refuge, n.character.id), { ok: true }));
+/** Take a bed in the infirmary. Recovery there goes twice as fast. */
+export const refugeAdmit = (s: GameState, c: Content) => refugeStep(s, c, true, (n) => Refuge.admit(n.refuge, c.refuge, n.character.id));
+export const refugeDischarge = (s: GameState, c: Content) => refugeStep(s, c, true, (n) => (Refuge.discharge(n.refuge, n.character.id), { ok: true }));
 export const refugeStudy = (s: GameState, researchId: string, c: Content) => refugeStep(s, c, false, (n) => Research.startResearch(n.refuge, c, researchId));
 export const refugeMake = (s: GameState, recipeId: string, c: Content) => refugeStep(s, c, false, (n) => Research.startProduction(n.refuge, c, recipeId));
-export const refugeAssign = (s: GameState, who: string, a: Parameters<typeof Refuge.assign>[2], c: Content) => refugeStep(s, c, false, (n) => Refuge.assign(n.refuge, who, a));
+export const refugeAssign = (s: GameState, who: string, a: Parameters<typeof Refuge.assign>[3], c: Content) => refugeStep(s, c, false, (n) => Refuge.assign(n.refuge, c.refuge, who, a));
 
 /**
  * The Refuge runs on real time. `nowMs` is injected (never read from a clock here), so this stays pure.
@@ -246,8 +268,7 @@ export function syncRefuge(state: GameState, nowMs: number, content: Content): S
   const ticks = Math.floor((nowMs - last) / content.refuge.tickMs);
   if (ticks <= 0) return { ok: true, state };
   const next = clone(state);
-  Refuge.advance(next.refuge, content, ticks);
-  if (atRefuge(next, content) && !next.dead) recover(next.character, content.injuries, ticks, Refuge.hasFacility(next.refuge, content.refuge, 'infirmary'));
+  runTime(next, content, last, ticks);
   next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
   return { ok: true, state: next };
 }
@@ -256,8 +277,35 @@ export function syncRefuge(state: GameState, nowMs: number, content: Content): S
 export function advanceRefuge(state: GameState, ticks: number, content: Content): StepResult {
   const next = clone(state);
   Refuge.advance(next.refuge, content, ticks);
-  if (atRefuge(next, content) && !next.dead) recover(next.character, content.injuries, ticks, Refuge.hasFacility(next.refuge, content.refuge, 'infirmary'));
+  restAtRefuge(next, content, ticks);
   return { ok: true, state: next };
+}
+
+/**
+ * Whole ticks of Refuge time starting at wall-clock `from`, with the bots acting at their own times in between,
+ * so a long absence still plays out in order: who was posted where, and when, decides what got built or made.
+ */
+function runTime(next: GameState, content: Content, from: number, ticks: number): void {
+  const step = content.refuge.tickMs;
+  const end = from + ticks * step;
+  let cur = from;
+  const defs = { refuge: content.refuge, world: content.world };
+  for (let guard = 0; guard < 5000; guard++) {
+    const bot = next.bots.list.length ? Bots.nextDue(next.bots, end) : null;
+    if (!bot) break;
+    const k = Math.floor((bot.nextAt - cur) / step);
+    if (k > 0) {
+      Refuge.advance(next.refuge, content, k);
+      restAtRefuge(next, content, k);
+      cur += k * step;
+    }
+    Bots.act(next.bots, bot, next, defs);
+  }
+  const left = Math.round((end - cur) / step);
+  if (left > 0) {
+    Refuge.advance(next.refuge, content, left);
+    restAtRefuge(next, content, left);
+  }
 }
 
 // ---- asynchronous combat -------------------------------------------------------------------------------

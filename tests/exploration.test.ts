@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { scriptedRng, type Rng } from '../src/core/rng.js';
 import { startEncounter, visitPoi, moveTo } from '../src/state/game.js';
-import { searchHere, searchesLeft, siteActions, threatHere, useSiteAction } from '../src/state/expedition.js';
+import { searchHere, searchWait, siteActions, threatHere, useSiteAction } from '../src/state/expedition.js';
 import { deserializeGame, serializeGame } from '../src/state/persistence.js';
 import { fightAction, startLiveFight } from '../src/state/live.js';
 import type { GameState, StepResult } from '../src/state/types.js';
@@ -35,7 +35,7 @@ describe('hex distribution: most hexes are plain, some have a special place', ()
   it('plain hexes are still worth searching: they can be searched and can hold salvage', () => {
     const plain = content.world.regions[0]!.hexes.filter((h) => h.location && sitesIn(h).length === 0 && h.salvage);
     assert.ok(plain.length >= 12, `only ${plain.length} searchable plain hexes`);
-    for (const h of plain) assert.ok((h.searchLimit ?? 2) >= 1);
+    for (const h of plain) assert.ok((h.salvage ?? []).length >= 1);
   });
 
   it('every special site is optional: no plain tool is needed to walk or search anywhere', () => {
@@ -157,28 +157,29 @@ describe('searching gives less each time, and a hex slowly gives something new',
     assert.ok(chances.some((c) => c * 0.6 < 0.4 && c >= 0.4) || find(2) >= find(1), 'the second search cannot beat the first');
   });
 
-  it('a picked-clean hex gives a search back after twelve hours, and not before', () => {
+  it('a hex can be searched again two hours after the last search, and not before', () => {
     let s = plain();
     s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
-    s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
-    assert.equal(searchesLeft(s, quiet, MORNING), 0);
-    assert.equal(searchHere(s, quiet, MORNING + 11 * HOUR, seq(0.99)).ok, false);
-    assert.equal(searchesLeft(s, quiet, MORNING + 12 * HOUR), 1);
-    s = ok(searchHere(s, quiet, MORNING + 12 * HOUR, seq(0.99)));
-    assert.equal(searchesLeft(s, quiet, MORNING + 12 * HOUR), 0);
+    assert.equal(searchHere(s, quiet, MORNING + 119 * 60_000, seq(0.99)).ok, false);
+    assert.equal(searchWait(s, quiet, MORNING + 2 * HOUR), 0);
+    s = ok(searchHere(s, quiet, MORNING + 2 * HOUR, seq(0.99)));
+    assert.equal(searchWait(s, quiet, MORNING + 2 * HOUR), 2 * HOUR);
   });
 
-  it('after a long time away it is fully restored, but never more than its limit', () => {
+  it('a hex that is searched again and again gives less, and recovers over a long time', () => {
     let s = plain();
-    s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
-    s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
-    assert.equal(searchesLeft(s, quiet, MORNING + 500 * HOUR), 2);
+    const key = `${s.world.position.region}:${s.world.position.hex.q},${s.world.position.hex.r}`;
+    for (let i = 0; i < 4; i++) s = ok(searchHere(s, quiet, MORNING + i * 2 * HOUR, seq(0.99)));
+    assert.equal(s.world.searched[key], 4);
+    s = ok(searchHere(s, quiet, MORNING + 500 * HOUR, seq(0.99)));
+    assert.equal(s.world.searched[key], 1, 'after a long rest it is as good as new');
   });
 
-  it('regeneration survives saving and loading', () => {
+  it('the cooldown survives saving and loading', () => {
     let s = plain();
     s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
     const back = deserializeGame(serializeGame(s), content);
-    assert.equal(searchesLeft(back, quiet, MORNING + 24 * HOUR), 2);
+    assert.equal(searchWait(back, quiet, MORNING + HOUR), HOUR);
+    assert.equal(searchWait(back, quiet, MORNING + 24 * HOUR), 0);
   });
 });

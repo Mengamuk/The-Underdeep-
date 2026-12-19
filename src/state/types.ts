@@ -6,6 +6,7 @@ import type { CombatDef, CombatRules, EncounterRecord, EnemyDef } from '../syste
 import type { ItemDef } from '../systems/inventory/types.js';
 import type { BattleRules, LiveEnemyDef, LiveFight } from '../systems/battle/types.js';
 import type { InjuryDef } from '../systems/health/types.js';
+import type { BotState } from '../systems/bots/types.js';
 import type { RefugeDef, RefugeState } from '../systems/refuge/types.js';
 import type { RecipeDef, ResearchDef } from '../systems/research/types.js';
 import type { WorldDef, WorldState } from '../systems/world/types.js';
@@ -41,6 +42,8 @@ export interface GameState {
   character: Character;
   world: WorldState;
   refuge: RefugeState;
+  /** Simulated explorers for beta testing. Empty unless the owner adds some. */
+  bots: BotState;
   /** The asynchronous fight this character is committed to, if any. Locks travel and equipment. */
   engagement: string | null;
   /** Shared encounter records. Local for now; a server-backed store can replace this without changing the rules. */

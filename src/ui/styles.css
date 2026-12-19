@@ -332,7 +332,7 @@ h3 { font: 700 9px var(--ui); text-transform: uppercase; letter-spacing: .14em; 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 /* ---- World: a small map above, the place you stand in below ---------------------------------------- */
-.wv { display: flex; flex-direction: column; gap: 6px; height: calc(100dvh - 118px); min-height: 380px; }
+.wv { display: flex; flex-direction: column; gap: 6px; height: calc(100dvh - 150px); min-height: 360px; }
 .wv-map { flex: 0 0 auto; display: grid; place-items: center; padding: 4px; border-radius: 12px; border: 2px solid var(--brass-dim); background: linear-gradient(180deg, #241a10, #1a130c); }
 .wv-map .map { width: 100%; height: auto; max-height: 27dvh; }
 .wv-map.big .map { max-height: 55dvh; }
@@ -431,16 +431,15 @@ body[data-section="refuge"] .stage { padding: 0 0 calc(62px + env(safe-area-inse
 .bld-tag { align-self: center; max-width: 118%; margin-top: 3px; padding: 1px 6px; font: 700 9px/1.25 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(20, 14, 9, .82); border: 1px solid var(--brass-dim); border-radius: 6px; }
 .bld.built .bld-window { background: var(--amber); box-shadow: 0 0 8px 2px rgba(255, 178, 62, .8); }
 .bld.built { filter: drop-shadow(0 6px 5px rgba(0, 0, 0, .55)) drop-shadow(0 0 8px rgba(255, 178, 62, .35)); }
-.bld.cleared .bld-walls { border-style: dashed; border-color: var(--moss); opacity: .9; }
-.bld.cleared .bld-roof { opacity: .5; }
-.bld.ruined { --roof: #5b5346; --wall: #3b362d; filter: saturate(.4) drop-shadow(0 6px 5px rgba(0, 0, 0, .55)); }
-.bld.ruined .bld-roof { clip-path: polygon(6% 100%, 30% 40%, 42% 62%, 58% 10%, 94% 100%); }
-.bld.ruined .bld-walls { border-style: dotted; }
-.bld.ruined .bld-walls .icon { color: var(--rust); }
+.bld.planned .bld-walls { border-style: dashed; border-color: var(--moss); opacity: .75; }
+.bld.planned .bld-roof { opacity: .35; }
+.bld.planned { filter: saturate(.55) drop-shadow(0 6px 5px rgba(0, 0, 0, .55)); }
+.bld.building .bld-walls { border-style: dashed; border-color: var(--amber); }
+.bld.building .bld-roof { opacity: .6; }
 .bld.sel { filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 10px var(--brass-hi)); z-index: 2; }
 .bld.sel .bld-tag { background: var(--brass); color: #1b1209; border-color: var(--brass-hi); }
-.bld.cat-hearth { --roof: #b5532f; --wall: #6b4328; } .bld.cat-storage { --roof: #8a6a3a; --wall: #5c4730; } .bld.cat-workshop { --roof: #5d7f8f; --wall: #3f5560; }
-.bld.cat-laboratory { --roof: #4c8f86; --wall: #2f5a58; } .bld.cat-dwelling { --roof: #7a9a55; --wall: #4d6238; } .bld.cat-infirmary { --roof: #a8564f; --wall: #6a3a38; } .bld.cat-kitchen { --roof: #c79a45; --wall: #75592b; }
+.bld.cat-storage { --roof: #8a6a3a; --wall: #5c4730; } .bld.cat-production { --roof: #5d7f8f; --wall: #3f5560; }
+.bld.cat-dwelling { --roof: #7a9a55; --wall: #4d6238; } .bld.cat-infirmary { --roof: #a8564f; --wall: #6a3a38; } .bld.cat-kitchen { --roof: #c79a45; --wall: #75592b; }
 .bld-job { position: absolute; top: -4px; right: -2px; width: 18px; height: 18px; display: grid; place-items: center; color: #1b1209; background: var(--amber); border: 1px solid #5a4320; border-radius: 50%; }
 .bld-job .icon { width: 12px; height: 12px; animation: turn 6s linear infinite; }
 
@@ -609,3 +608,22 @@ body[data-section="refuge"] .stage { padding: 0 0 calc(62px + env(safe-area-inse
 .arena.me-hurt .fighter.me { filter: saturate(.6) sepia(.25); transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(-3deg); }
 .arena.me-dire .fighter.me { filter: saturate(.35) sepia(.4) drop-shadow(0 0 4px var(--rust)); transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(-8deg); animation: sway 1.6s ease-in-out infinite; }
 @keyframes sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(-4deg); } }
+
+/* ---- what each thing in the scene does, and the owner's simulation menu ---- */
+.scene-key { flex: none; list-style: none; margin: 0; padding: 0 4px; display: grid; gap: 1px; max-height: 58px; overflow-y: auto; }
+.scene-key li { display: flex; gap: 6px; align-items: baseline; font: 400 9px/1.3 var(--ui); color: var(--muted); }
+.scene-key li b { flex: none; min-width: 52px; color: var(--paper); font-weight: 700; }
+.scene-key li.danger b { color: var(--rust); }
+.open-plot .opt-label { color: var(--moss); }
+.owner-spot { position: fixed; top: 0; left: 0; width: 34px; height: 34px; z-index: 40; }
+.owner-btn { position: fixed; bottom: 98px; right: 6px; z-index: 41; opacity: .85; width: 26px; height: 26px; display: grid; place-items: center; cursor: pointer; color: var(--amber); background: rgba(0, 0, 0, .55); border: 1px solid var(--amber); border-radius: 8px; }
+.owner-btn .icon { width: 14px; height: 14px; }
+.admin { position: fixed; z-index: 60; left: 8px; right: 8px; top: 8px; max-height: 70dvh; overflow-y: auto; padding: 8px 10px; display: grid; gap: 6px; background: linear-gradient(180deg, var(--stone-3), var(--stone-2)); border: 1px solid var(--amber); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); font: 400 10px/1.35 var(--ui); color: var(--paper); }
+.admin-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+.admin-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.admin-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.admin .mini { min-height: 26px; padding: 2px 8px; font: 700 10px var(--ui); color: #1b1209; background: var(--brass); border: 1px solid var(--brass-hi); border-radius: 7px; cursor: pointer; touch-action: manipulation; }
+.admin-list, .admin-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.admin-list li { display: flex; justify-content: space-between; gap: 6px; }
+.admin-log li { color: var(--muted); } .admin-log time { color: var(--brass-hi); }
+.owner-input { min-height: 30px; padding: 2px 8px; font: 400 12px var(--ui); color: var(--paper); background: rgba(0, 0, 0, .4); border: 1px solid var(--brass-dim); border-radius: 8px; }

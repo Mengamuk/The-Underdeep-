@@ -1,7 +1,7 @@
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-export const CURRENT_VERSION = 8;
+export const CURRENT_VERSION = 9;
 export const SAVE_FORMAT = 'underdeep-save';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -118,7 +118,23 @@ export const migrate7to8: Migration = (s) => {
   return { ...s, version: 8, fight };
 };
 
-export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6, 6: migrate6to7, 7: migrate7to8 };
+/**
+ * v9: buildings replace the room slots. The three starting buildings stand, the three new ones are open to build,
+ * and a healer joins the residents. Whatever was stored stays. Work on old rooms is dropped, and nobody keeps a post.
+ */
+export const migrate8to9: Migration = (s) => {
+  const bots = { rngState: ((s.rngState ?? 1) ^ 0x9e3779b9) >>> 0, list: [], log: [] };
+  if (!s.refuge) return { ...s, version: 9, bots };
+  const { rooms: _rooms, capacity: _cap, ...rest } = s.refuge;
+  void _rooms; void _cap;
+  const stand = (id: string, built: boolean) => ({ id, state: built ? 'built' : 'planned', progress: 0, garrison: [] as string[] });
+  const people = (rest.inhabitants ?? []).map((p: { assignment?: { kind?: string } | null }) => ({ ...p, assignment: p.assignment?.kind === 'job' ? p.assignment : null }));
+  if (!people.some((p: { id: string }) => p.id === 'ode')) people.unshift({ id: 'ode', name: 'Ode Marrow', traits: [], assignment: null });
+  const jobs = (rest.jobs ?? []).filter((j: { kind: string }) => j.kind === 'production' || j.kind === 'research').map(({ roomId: _r, ...j }: { roomId?: string }) => { void _r; return j; });
+  return { ...s, version: 9, bots, refuge: { ...rest, inhabitants: people, jobs, beds: [], buildings: [stand('entrepot', true), stand('bunks', true), stand('infirmary', true), stand('lumber_camp', false), stand('foundry', false), stand('farm', false)] } };
+};
+
+export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6, 6: migrate6to7, 7: migrate7to8, 8: migrate8to9 };
 
 export class MigrationError extends Error {}
 

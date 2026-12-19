@@ -59,15 +59,7 @@ export function buildContent(): Content {
       'creature:deep_stalker': 'deep_stalker',
     },
     startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
-    startingItems: [
-      { item: 'hatchet', qty: 1, equip: true },
-      { item: 'crowbar', qty: 1 },
-      { item: 'rope', qty: 1 },
-      { item: 'scarf', qty: 1, equip: true },
-      { item: 'lamp', qty: 1, equip: true },
-      { item: 'bell', qty: 2 },
-      { item: 'flare', qty: 1 },
-    ],
+    startingItems: [],
   };
 }
 

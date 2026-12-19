@@ -10,7 +10,7 @@ import { icon } from '../components/icons.js';
 import { renderAftermath, renderDeath } from './aftermath.js';
 import { renderBattle } from './battle.js';
 import { renderFight } from './fight.js';
-import { renderPopover, renderScene } from '../world/scene.js';
+import { renderKey, renderPopover, renderScene } from '../world/scene.js';
 
 export function renderWorld(ctx: Ctx): HTMLElement {
   const s = ctx.state;
@@ -64,5 +64,5 @@ function renderExploration(ctx: Ctx): HTMLElement {
   const multi = Object.keys(s.world.regions).length > 1 || !!regionOf(content.world, region.id);
   const head = h('div', { class: 'wv-head', title: `${region.name}\n${hex.description}` }, h('strong', {}, hex.name), multi ? button('round', () => ctx.setView({ worldView: 'world' }), icon('map')) : null);
   const pop = renderPopover(ctx);
-  return h('div', { class: 'wv' }, h('div', { class: 'wv-map' }, regionMap(ctx)), head, h('div', { class: 'scene-wrap' }, renderScene(ctx)), pop);
+  return h('div', { class: 'wv' }, h('div', { class: 'wv-map' }, regionMap(ctx)), head, h('div', { class: 'scene-wrap' }, renderScene(ctx)), pop, renderKey(ctx));
 }

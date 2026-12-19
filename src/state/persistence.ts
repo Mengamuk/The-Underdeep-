@@ -3,6 +3,7 @@
 // dropped and reported rather than refusing the whole save.
 import type { Content, GameState } from './types.js';
 import { CURRENT_VERSION, LEGACY_CODEX_IDS, MigrationError, SAVE_FORMAT, migrateState } from './migrations.js';
+import { emptyBots } from '../systems/bots/types.js';
 import { createRefuge } from '../systems/refuge/refuge.js';
 import { EQUIP_SLOTS } from '../systems/inventory/types.js';
 import { createWorldState, hexAt } from '../systems/world/world.js';
@@ -111,6 +112,8 @@ export function loadGame(json: string, content: Content): { state: GameState; re
     if (!Array.isArray(state.refuge.discoveries)) state.refuge.discoveries = [];
   }
   if (!Array.isArray(state.finds)) state.finds = [];
+  if (!isObj(state.bots) || !Array.isArray(state.bots.list)) state.bots = emptyBots(state.rngState ?? 1);
+  if (isObj(state.refuge) && (!Array.isArray(state.refuge.buildings) || !Array.isArray(state.refuge.beds))) (state as { refuge?: unknown }).refuge = undefined; // a half-converted Refuge is rebuilt
   if (!isObj(state.refuge)) {
     state.refuge = createRefuge(content.refuge);
     report.repaired.push('refuge');

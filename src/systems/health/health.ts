@@ -90,8 +90,8 @@ export function fieldTreat(c: Character, defs: InjuryDefs, items: ItemDefs, inju
 }
 
 /** What the Refuge would spend to treat this injury, and whether the stores cover it. */
-/** What a treatment costs. Minor injuries are looked after for free, from the first day. */
-export const refugeCost = (def: InjuryDefs[string]): { item: string; qty: number }[] => (def.tier === 'minor' ? [] : def.refuge.cost);
+/** What a treatment costs. The healer's basic care costs time only; a grave injury also needs supplies. */
+export const refugeCost = (def: InjuryDefs[string]): { item: string; qty: number }[] => (def.tier === 'grave' ? def.refuge.cost : []);
 
 export function refugeCan(stores: ItemInstance[], defs: InjuryDefs, injuryId: string): boolean {
   const def = defs[injuryId];
@@ -100,28 +100,27 @@ export function refugeCan(stores: ItemInstance[], defs: InjuryDefs, injuryId: st
 }
 
 /** Proper care at the Refuge: supplies from the shared stores, then time. */
-export function refugeTreat(c: Character, stores: ItemInstance[], defs: InjuryDefs, injuryId: string, spend: (cost: { item: string; qty: number }[]) => boolean, faster = false): { ok: true; text: string } | { ok: false; error: string } {
+export function refugeTreat(c: Character, stores: ItemInstance[], defs: InjuryDefs, injuryId: string, spend: (cost: { item: string; qty: number }[]) => boolean): { ok: true; text: string } | { ok: false; error: string } {
   const inj = c.injuries.find((i) => i.id === injuryId);
   const def = defs[injuryId];
   if (!inj || !def) return { ok: false, error: 'You are not suffering from that.' };
   if (inj.recovering !== null) return { ok: false, error: 'You are already being cared for.' };
-  if (def.tier === 'grave' && !faster) return { ok: false, error: 'That needs an infirmary.' };
   if (!refugeCan(stores, defs, injuryId)) return { ok: false, error: 'The stores cannot cover that treatment yet.' };
   if (!spend(refugeCost(def))) return { ok: false, error: 'The stores cannot cover that treatment yet.' };
-  inj.recovering = faster ? Math.max(1, Math.ceil(def.refuge.ticks / 2)) : def.refuge.ticks;
+  inj.recovering = def.refuge.ticks;
   inj.stabilized = true;
   return { ok: true, text: def.refuge.text };
 }
 
 /**
- * Rest at the Refuge. Injuries under care mend one tick at a time; a body that is not bleeding regains health.
+ * Rest at the Refuge, or in an infirmary bed (`infirmary`), where recovery goes twice as fast. Injuries under care mend one tick at a time; a body that is not bleeding regains health.
  * Returns the injuries that have healed.
  */
 export function recover(c: Character, defs: InjuryDefs, ticks: number, infirmary = false): string[] {
   const healed: string[] = [];
   for (const inj of [...c.injuries]) {
     if (inj.recovering === null) continue;
-    inj.recovering = Math.max(0, inj.recovering - ticks);
+    inj.recovering = Math.max(0, inj.recovering - ticks * (infirmary ? 2 : 1)); // a bed in the infirmary doubles the pace
     if (inj.recovering === 0) {
       c.injuries = c.injuries.filter((x) => x !== inj);
       healed.push(inj.id);
