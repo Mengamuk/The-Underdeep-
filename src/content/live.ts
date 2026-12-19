@@ -6,13 +6,14 @@ export const BATTLE_RULES: BattleRules = {
   tagGuard: { tough: 1 },
   openingBonus: 2,
   dazzleRounds: 3,
-  escape: { base: 0.5, far: 0.25, stunned: 0.25, hobbled: 0.25, committed: 0.15, min: 0.1, max: 0.9 },
-  dodgeLunge: 0.7,
+  escape: { base: 0.5, stunned: 0.25, hobbled: 0.25, committed: 0.15, min: 0.1, max: 0.9 },
+  speed: { you: 1, hobbled: 0.7 },
 };
 
 /** Live behaviour, keyed by the enemy ids in `content/combat.ts`. */
 export const LIVE_ENEMIES: Record<string, LiveEnemyDef> = {
   gnawling: {
+    speed: 1.25,
     hp: 6,
     damage: 2,
     intents: [
@@ -24,6 +25,7 @@ export const LIVE_ENEMIES: Record<string, LiveEnemyDef> = {
     reacts: { noise: true },
   },
   ridge_stalker: {
+    speed: 0.8,
     hp: 14,
     damage: 4,
     intents: [
@@ -41,6 +43,7 @@ export const LIVE_ENEMIES: Record<string, LiveEnemyDef> = {
     reacts: { light: true, noise: true },
   },
   glimmerjaw: {
+    speed: 1,
     hp: 10,
     damage: 3,
     intents: [
@@ -56,6 +59,7 @@ export const LIVE_ENEMIES: Record<string, LiveEnemyDef> = {
     reacts: { light: true, noise: true },
   },
   deep_stalker: {
+    speed: 0.6,
     hp: 24,
     damage: 6,
     intents: [

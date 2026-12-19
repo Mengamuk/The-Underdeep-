@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { scriptedRng, type Rng } from '../src/core/rng.js';
 import { moveTo, refugeMake, refugeStudy, startEncounter, visitPoi } from '../src/state/game.js';
-import { migrateState } from '../src/state/migrations.js';
+import { CURRENT_VERSION, migrateState } from '../src/state/migrations.js';
 import { deserializeGame, serializeGame } from '../src/state/persistence.js';
 import { die, searchHere, useSiteAction } from '../src/state/expedition.js';
 import type { GameState, StepResult } from '../src/state/types.js';
@@ -117,7 +117,7 @@ describe('older saves keep what they already had', () => {
     const pack = (raw.character as { inventory: { itemId: string; quantity: number }[] }).inventory;
     pack.push({ itemId: 'brass_cog', quantity: 1 });
     const out = migrateState(6, raw) as { version: number; finds: string[]; refuge: { discoveries: string[] } };
-    assert.equal(out.version, 7);
+    assert.equal(out.version, CURRENT_VERSION);
     assert.deepEqual(out.finds, []);
     assert.ok(out.refuge.discoveries.includes('item:brass_cog'));
     assert.ok(out.refuge.discoveries.includes('item:hatchet'), 'worn gear counts too');

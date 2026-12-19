@@ -45,10 +45,23 @@ export function threatHere(state: GameState, content: Content, nowMs?: number): 
   return loc?.pois.find((p) => p.kind === 'hostile' && (!p.hidden || World.poiProgress(state.world, p.id).found) && !hostileCleared(state, p, nowMs)) ?? null;
 }
 
-export function searchesLeft(state: GameState, content: Content): number {
+/** A hex slowly gives something new: one search comes back for every this long since the last one. */
+export const SEARCH_REGEN_MS = 12 * 3600_000;
+/** Each search in a row finds less than the one before. */
+export const SEARCH_DECAY = 0.6;
+
+/** How many searches have been used here, counting the ones that have come back with time. */
+function usedSearches(state: GameState, key: string, nowMs?: number): number {
+  const used = state.world.searched[key] ?? 0;
+  const at = state.world.searchedAt?.[key];
+  if (nowMs === undefined || at === undefined || used === 0) return used;
+  return Math.max(0, used - Math.floor(Math.max(0, nowMs - at) / SEARCH_REGEN_MS));
+}
+
+export function searchesLeft(state: GameState, content: Content, nowMs?: number): number {
   const hex = currentHex(state, content);
   if (!hex?.salvage && !hex?.reveals) return 0;
-  return Math.max(0, (hex.searchLimit ?? 2) - (state.world.searched[hexKey(state)] ?? 0));
+  return Math.max(0, (hex.searchLimit ?? 2) - usedSearches(state, hexKey(state), nowMs));
 }
 
 export function searchHere(state: GameState, content: Content, nowMs: number, inject?: Rng): StepResult {
@@ -57,14 +70,16 @@ export function searchHere(state: GameState, content: Content, nowMs: number, in
   const hex = currentHex(state, content);
   if (!hex) return fail(state, 'Nothing here');
   if (threatHere(state, content, nowMs)) return fail(state, 'Something is watching');
-  if (searchesLeft(state, content) <= 0) return fail(state, 'Picked clean');
+  if (searchesLeft(state, content, nowMs) <= 0) return fail(state, 'Picked clean');
   const next = clone(state);
   const key = hexKey(next);
-  const n = (next.world.searched[key] ?? 0) + 1;
+  const n = usedSearches(next, key, nowMs) + 1;
   next.world.searched[key] = n;
+  (next.world.searchedAt ??= {})[key] = nowMs;
   const rng = inject ?? createRng(next.rngState);
   const w: Work = { state: next, content };
-  for (const s of hex.salvage ?? []) if (chance(rng, s.chance)) giveItem(w, s.item, s.qty);
+  const decay = SEARCH_DECAY ** (n - 1); // diminishing returns on a hex you keep picking over
+  for (const s of hex.salvage ?? []) if (chance(rng, s.chance * decay)) giveItem(w, s.item, s.qty);
   const reveal = hex.reveals?.[n - 1];
   if (reveal) {
     const hit = World.findPoi(content.world, reveal);

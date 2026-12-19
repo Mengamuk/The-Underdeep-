@@ -5,13 +5,12 @@ import type { CodexCategory } from '../systems/codex/types.js';
 import type { IconName } from './components/icons.js';
 import type { Notice, SettlementView } from './settlement/model.js';
 
-export type Tab = 'refuge' | 'world' | 'character' | 'inventory' | 'journal';
+export type Tab = 'refuge' | 'world' | 'character' | 'journal';
 // The world sits in the middle of the dock, where the thumb rests.
 export const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'refuge', label: 'Refuge', icon: 'home' },
   { id: 'character', label: 'Character', icon: 'person' },
   { id: 'world', label: 'World', icon: 'compass' },
-  { id: 'inventory', label: 'Inventory', icon: 'bag' },
   { id: 'journal', label: 'Journal', icon: 'book' },
 ];
 

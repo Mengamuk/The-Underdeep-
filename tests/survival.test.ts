@@ -176,11 +176,10 @@ describe('health and injuries', () => {
 describe('the live fight engine', () => {
   const enemyId = 'ridge_stalker';
   const defs = (): BattleDefs => ({ enemy: content.live[enemyId]!, enemyName: content.enemies[enemyId]!.name, rules: content.battle, character: content });
-  const begin = (intent: LiveFight['intent'], distance: LiveFight['distance'] = 'close'): { f: LiveFight; s: GameState } => {
+  const begin = (intent: LiveFight['intent']): { f: LiveFight; s: GameState } => {
     const s = fresh();
     const f = startFight({ encounterId: null, poiId: 'x', enemyId, site: { region: 'r', hex: { q: 0, r: 0 } }, from: { region: 'r', hex: { q: 0, r: 0 } }, now: 0 }, content.live[enemyId]!, seq(0));
     f.intent = intent;
-    f.distance = distance;
     return { f, s };
   };
 
@@ -201,19 +200,12 @@ describe('the live fight engine', () => {
     assert.ok(a.f.stunned >= 0);
   });
 
-  it('repositioning avoids a charge entirely and stuns the charger', () => {
-    const { f, s } = begin('charge', 'far');
-    const r = playRound(f, s.character, { kind: 'reposition' }, defs(), true, seq(0.99));
+  it('there is no distance: you can always strike, and nothing in the fight moves you closer or further', () => {
+    const { f, s } = begin('stalk');
+    assert.ok(!('distance' in f));
+    const r = playRound(f, s.character, { kind: 'attack' }, defs(), true, seq(0.99));
     assert.ok(r.ok);
-    assert.equal(s.character.health.current, newHealth().max);
-    assert.ok(f.stunned >= 0 && r.events.some((e) => e.t === 'foe_misses' && e.why === 'dodged'));
-  });
-
-  it('you cannot strike what is out of reach', () => {
-    const { f, s } = begin('stalk', 'far');
-    const r = playRound(f, s.character, { kind: 'attack' }, defs(), true, seq(0));
-    assert.equal(r.ok, false);
-    assert.match(r.error!, /out of reach/);
+    assert.ok(!r.events.some((e) => (e as { t: string }).t === 'move' || (e as { t: string }).t === 'foe_closes'));
   });
 
   it('a blade does more than bare hands, and a guarded enemy takes half', () => {
@@ -336,7 +328,7 @@ describe('searching and enemy-blocked hexes', () => {
     bad(searchHere(s, content, MORNING), /something is watching/i);
     s = ok(startEncounter(s, 'gnawling_burrow', MORNING, content));
     s = ok(startLiveFight(s, MORNING, content, seq(0)));
-    for (let i = 0; i < 30 && s.fight; i++) s = ok(fightAction(s, whyNot(s, { kind: 'attack' }, content) ? { kind: 'reposition' } : { kind: 'attack' }, MORNING, content, seq(0.99)));
+    for (let i = 0; i < 30 && s.fight; i++) s = ok(fightAction(s, { kind: 'attack' }, MORNING, content, seq(0.99)));
     assert.ok(!s.dead);
     s = ok(dismissReport(s));
     assert.equal(threatHere(s, content, MORNING), null);
@@ -678,8 +670,8 @@ describe('the fight, played through the game', () => {
   it('a won fight is persisted: the site is quiet, the loot is in the pack, the injury stays', () => {
     let s = crystalRun();
     s = ok(startLiveFight(s, MORNING, content, seq(0.5)));
-    // Close in, take a lunge on the chin (it bleeds), then finish it.
-    s = ok(fightAction(s, { kind: 'reposition' }, MORNING, content, seq(0.9, 0, 0.5)));
+    // Trade a blow, take a lunge on the chin (it bleeds), then finish it.
+    s = ok(fightAction(s, { kind: 'attack' }, MORNING, content, seq(0, 0.5)));
     assert.ok(s.character.injuries.some((i) => i.id === 'bleeding'), 'bitten, and it bleeds');
     assert.ok(s.character.health.current < newHealth().max);
     for (let i = 0; i < 20 && s.fight; i++) s = ok(fightAction(s, { kind: 'attack' }, MORNING, content, seq(0.99)));
@@ -707,7 +699,7 @@ describe('the fight, played through the game', () => {
     let s = crystalRun();
     s.character.health.current = 1;
     s = ok(startLiveFight(s, MORNING, content, seq(0.5)));
-    s = ok(fightAction(s, { kind: 'reposition' }, MORNING, content, seq(0.9, 0.99, 0.5)));
+    s = ok(fightAction(s, { kind: 'attack' }, MORNING, content, seq(0.9, 0.99, 0.5)));
     assert.ok(s.dead);
     assert.ok(s.world.caches.length === 1);
     assert.ok(s.world.caches[0]!.items.length > 0);
@@ -719,7 +711,7 @@ describe('the fight, played through the game', () => {
     let s = crystalRun();
     s = ok(startLiveFight(s, MORNING, content, seq(0.5)));
     const before = clone(s.fight!);
-    bad(fightAction(s, { kind: 'attack' }, MORNING, content), /out of reach/);
+    assert.ok(fightAction(s, { kind: 'attack' }, MORNING, content, seq(0.99)).ok, 'there is no range to be out of');
     bad(fightAction(s, { kind: 'item', item: 'rope' }, MORNING, content), /would not help/);
     bad(fightAction(s, { kind: 'item', item: 'bandage' }, MORNING, content), /not carrying/);
     assert.deepEqual(s.fight, before);
@@ -861,7 +853,7 @@ describe('the whole loop', () => {
     s = ok(startLiveFight(s, NOW, content, seq(0.5)));
     assert.ok(s.fight);
     // 9-10. Different actions and a situational item; take damage and an injury.
-    s = ok(fightAction(s, { kind: 'reposition' }, NOW, content, seq(0.9, 0, 0.5)));
+    s = ok(fightAction(s, { kind: 'attack' }, NOW, content, seq(0, 0.5)));
     assert.ok(s.character.injuries.some((i) => i.id === 'bleeding'));
     const wounded = s.character.health.current;
     assert.ok(wounded < newHealth().max);

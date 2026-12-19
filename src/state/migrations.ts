@@ -1,7 +1,7 @@
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-export const CURRENT_VERSION = 7;
+export const CURRENT_VERSION = 8;
 export const SAVE_FORMAT = 'underdeep-save';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -112,7 +112,13 @@ export const migrate6to7: Migration = (s) => {
   return { ...s, version: 7, finds: [], ...(s.refuge ? { refuge: { ...s.refuge, discoveries: [...keys] } } : {}) };
 };
 
-export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6, 6: migrate6to7 };
+/** v8: no distance in a fight. A fight in progress keeps going, with turn order from speed instead. */
+export const migrate7to8: Migration = (s) => {
+  const fight = s.fight ? (() => { const { distance: _d, ...f } = s.fight; void _d; return { ...f, clock: { you: 0, foe: 0 } }; })() : null;
+  return { ...s, version: 8, fight };
+};
+
+export const MIGRATIONS: Record<number, Migration> = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6, 6: migrate6to7, 7: migrate7to8 };
 
 export class MigrationError extends Error {}
 

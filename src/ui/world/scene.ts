@@ -95,7 +95,7 @@ function objects(ctx: Ctx): Obj[] {
   }
   const hex = currentHex(s, content);
   if (hex && (hex.salvage || hex.reveals)) {
-    const left = searchesLeft(s, content);
+    const left = searchesLeft(s, content, ctx.now());
     out.push({
       id: 'search',
       art: left > 0 ? 'rubble' : 'searched',

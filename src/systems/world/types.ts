@@ -132,6 +132,8 @@ export interface WorldState {
   deposits: Record<string, number>;
   /** How many times each hex has been searched, keyed like `hexes`. */
   searched: Record<string, number>;
+  /** When each hex was last searched (ms), so searches can come back slowly. */
+  searchedAt?: Record<string, number>;
   /** How far a multi-stage location has progressed, by location id. */
   stages: Record<string, number>;
 }

@@ -15,7 +15,6 @@ import { renderDock } from './components/dock.js';
 import { icon } from './components/icons.js';
 import { chip, duration } from './components/ui.js';
 import { renderCharacter } from './screens/character.js';
-import { renderInventory } from './screens/inventory.js';
 import { renderJournal } from './screens/journal.js';
 import { renderRefuge } from './screens/refuge.js';
 import { renderStart } from './screens/start.js';
@@ -172,7 +171,6 @@ export function start(root: HTMLElement): void {
     refuge: renderRefuge,
     world: renderWorld,
     character: renderCharacter,
-    inventory: renderInventory,
     journal: renderJournal,
   };
 

@@ -5,7 +5,7 @@ import { characterTags } from '../character/character.js';
 import type { Character, CharacterDefs } from '../character/types.js';
 import { addInjury, damage, fieldTreat, isDown, stepInjuries } from '../health/health.js';
 import { countOf, take } from '../inventory/inventory.js';
-import type { BattleAction, BattleEvent, BattleRules, FightResult, Intent, LiveEnemyDef, LiveFight } from './types.js';
+import type { BattleAction, BattleEvent, BattleRules, FightResult, Intent, LiveEnemyDef, LiveFight, Side } from './types.js';
 
 /** The things the rules know how to use in a fight. */
 export const FIGHT_ITEMS = ['flare', 'bell', 'bandage'];
@@ -55,7 +55,7 @@ export function startFight(args: { encounterId: string | null; poiId: string; en
     maxHp: enemy.hp,
     startedAt: args.now,
     round: 1,
-    distance: 'far',
+    clock: { you: 0, foe: 0 },
     intent: 'stalk',
     dazzled: 0,
     stunned: 0,
@@ -77,8 +77,6 @@ function chooseIntent(f: LiveFight, enemy: LiveEnemyDef, rng: Rng): Intent {
 /** What would happen if you did this: used by the screen to grey out choices. */
 export function canDo(f: LiveFight, c: Character, action: BattleAction, defs: BattleDefs, escapable: boolean): string | null {
   switch (action.kind) {
-    case 'attack':
-      return f.distance === 'far' ? 'It is out of reach. Close in first.' : null;
     case 'item': {
       if (countOf(c, action.item) < 1) return 'You are not carrying that.';
       if (!FIGHT_ITEMS.includes(action.item)) return 'That would not help here.';
@@ -92,6 +90,57 @@ export function canDo(f: LiveFight, c: Character, action: BattleAction, defs: Ba
   }
 }
 
+/** How quickly each side acts. Read from the current state, so a broken leg changes the order at once. */
+export function speedOf(side: Side, c: Character, defs: BattleDefs): number {
+  if (side === 'foe') return defs.enemy.speed;
+  return characterTags(c, defs.character).has('hobbled') ? defs.rules.speed.hobbled : defs.rules.speed.you;
+}
+
+/** Who acts next, and after that: the initiative bar. Deterministic, and a tie goes to you. */
+export function initiative(f: LiveFight, c: Character, defs: BattleDefs, count = 6): Side[] {
+  let you = f.clock.you;
+  let foe = f.clock.foe;
+  const out: Side[] = [];
+  for (let i = 0; i < count; i++) {
+    if (you <= foe) {
+      out.push('you');
+      you += 1 / speedOf('you', c, defs);
+    } else {
+      out.push('foe');
+      foe += 1 / speedOf('foe', c, defs);
+    }
+  }
+  return out;
+}
+
+/** The creature acts for as long as it is ahead of you in the order. */
+export function foeTurns(f: LiveFight, c: Character, defs: BattleDefs, rng: Rng, braced = false): { events: BattleEvent[]; result: FightResult | null } {
+  const events: BattleEvent[] = [];
+  let result: FightResult | null = null;
+  for (let guard = 0; guard < 6 && !result && f.clock.foe < f.clock.you; guard++) {
+    f.clock.foe += 1 / speedOf('foe', c, defs);
+    if (f.stunned > 0) {
+      f.stunned -= 1;
+      events.push({ t: 'foe_dazed' });
+    } else if (f.dazzled > 0) {
+      f.dazzled -= 1;
+      events.push({ t: 'foe_blind' });
+    } else {
+      events.push({ t: 'foe_acts', intent: f.intent });
+      const out = enemyTurn(f, c, defs, rng, braced);
+      events.push(...out.events);
+      result = out.result;
+    }
+    if (!result) f.intent = chooseIntent(f, defs.enemy, rng);
+  }
+  return { events, result };
+}
+
+/** An ambush: the creature acts before you do. */
+export function ambushFirst(f: LiveFight): void {
+  f.clock = { you: 0.5, foe: 0 };
+}
+
 /** Plays one round. The player acts, then the enemy does what it was about to do. */
 export function playRound(f: LiveFight, c: Character, action: BattleAction, defs: BattleDefs, escapable: boolean, rng: Rng): RoundReport {
   const { enemy, rules, enemyName } = defs;
@@ -102,7 +151,6 @@ export function playRound(f: LiveFight, c: Character, action: BattleAction, defs
   const ev: BattleEvent[] = [];
   let result: FightResult | null = null;
   let braced = false;
-  let moved = false;
   let enemyActs = true;
 
   switch (action.kind) {
@@ -122,11 +170,6 @@ export function playRound(f: LiveFight, c: Character, action: BattleAction, defs
     case 'defend':
       braced = true;
       ev.push({ t: 'brace' });
-      break;
-    case 'reposition':
-      moved = true;
-      f.distance = f.distance === 'far' ? 'close' : 'far';
-      ev.push({ t: 'move', to: f.distance });
       break;
     case 'item': {
       if (action.item === 'flare') {
@@ -152,7 +195,6 @@ export function playRound(f: LiveFight, c: Character, action: BattleAction, defs
     case 'escape': {
       const e = rules.escape;
       let p = e.base;
-      if (f.distance === 'far') p += e.far;
       if (f.stunned > 0 || f.dazzled > 0) p += e.stunned;
       if (tags.has('hobbled')) p -= e.hobbled;
       if (f.intent === 'charge' || f.intent === 'lunge' || f.intent === 'frenzy') p -= e.committed;
@@ -173,18 +215,12 @@ export function playRound(f: LiveFight, c: Character, action: BattleAction, defs
     return { ok: true, result: 'won', events: ev };
   }
 
+  f.clock.you += 1 / speedOf('you', c, defs);
+  f.round += 1;
   if (!result && enemyActs) {
-    if (f.stunned > 0) {
-      f.stunned -= 1;
-      ev.push({ t: 'foe_dazed' });
-    } else if (f.dazzled > 0) {
-      f.dazzled -= 1;
-      ev.push({ t: 'foe_blind' });
-    } else {
-      const out = enemyTurn(f, c, defs, rng, braced, moved);
-      ev.push(...out.events);
-      if (out.result) result = out.result;
-    }
+    const out = foeTurns(f, c, defs, rng, braced);
+    ev.push(...out.events);
+    if (out.result) result = out.result;
   }
 
   if (!result) {
@@ -193,16 +229,12 @@ export function playRound(f: LiveFight, c: Character, action: BattleAction, defs
   }
   if (result === 'lost') ev.push({ t: 'you_down' });
 
-  if (!result) {
-    f.round += 1;
-    f.intent = chooseIntent(f, enemy, rng);
-  }
   f.ambushed = false;
   f.events = ev;
   return { ok: true, result, events: ev };
 }
 
-function enemyTurn(f: LiveFight, c: Character, defs: BattleDefs, rng: Rng, braced: boolean, moved: boolean): { events: BattleEvent[]; result: FightResult | null } {
+function enemyTurn(f: LiveFight, c: Character, defs: BattleDefs, rng: Rng, braced: boolean): { events: BattleEvent[]; result: FightResult | null } {
   const { enemy, rules } = defs;
   const events: BattleEvent[] = [];
   const hit = (amount: number, blocked: boolean): FightResult | null => {
@@ -221,18 +253,12 @@ function enemyTurn(f: LiveFight, c: Character, defs: BattleDefs, rng: Rng, brace
       events.push({ t: 'foe_flees' });
       return { events, result: 'enemy_fled' };
     case 'stalk':
-      f.distance = 'close';
-      events.push({ t: 'foe_closes' });
+      events.push({ t: 'foe_circles' });
       return { events, result: null };
     case 'guard':
       events.push({ t: 'foe_waits' });
       return { events, result: null };
     case 'charge': {
-      if (moved) {
-        f.stunned = 1;
-        events.push({ t: 'foe_misses', why: 'dodged' }, { t: 'foe_reels' });
-        return { events, result: null };
-      }
       if (braced) {
         f.stunned = 1;
         events.push({ t: 'foe_reels' });
@@ -241,15 +267,6 @@ function enemyTurn(f: LiveFight, c: Character, defs: BattleDefs, rng: Rng, brace
       return { events, result: hit(enemy.damage * 1.5, false) };
     }
     case 'lunge': {
-      if (f.distance === 'far') {
-        f.distance = 'close';
-        events.push({ t: 'foe_misses', why: 'short' });
-        return { events, result: null };
-      }
-      if (moved && chance(rng, rules.dodgeLunge)) {
-        events.push({ t: 'foe_misses', why: 'dodged' });
-        return { events, result: null };
-      }
       return { events, result: hit(braced ? enemy.damage * 0.5 : enemy.damage, braced) };
     }
     case 'ambush':

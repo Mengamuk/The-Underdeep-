@@ -3,9 +3,10 @@ import type { Ctx } from '../context.js';
 import { EQUIP_SLOTS, type EquipSlot } from '../../systems/inventory/types.js';
 import { unequipSlot } from '../../state/game.js';
 import { fieldTreatInjury } from '../../state/expedition.js';
-import { fieldNeed, injuryState } from '../components/vitals.js';
+import { conditionChip, fieldNeed, injuryState } from '../components/vitals.js';
 import { icon, itemIcon, type IconName } from '../components/icons.js';
 import { page, slot, small } from '../components/ui.js';
+import { renderPack } from './inventory.js';
 
 const SLOT_TAGS: Record<EquipSlot, string> = { hand: 'Hand', body: 'Body', head: 'Head', light: 'Light', charm: 'Charm' };
 
@@ -27,27 +28,23 @@ export function renderCharacter(ctx: Ctx): HTMLElement {
   const { state: s, content, view } = ctx;
   const c = s.character;
   const wrap = h('div', { class: 'char' });
-  const hp = c.health;
-  const hearts = h('div', { class: `hearts big${hp.current <= hp.max * 0.35 ? ' crit' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(hp.max), 'aria-valuenow': String(hp.current), 'aria-label': 'Health' });
-  for (let i = 0; i < Math.ceil(hp.max / 2); i++) hearts.append(h('i', { class: i < Math.ceil(hp.current / 2) ? 'on' : '' }));
-
   // The paper doll: you in the middle, what you wear and hold around you.
   const slots = h('div', { class: 'doll' });
   for (const sl of EQUIP_SLOTS) {
     const inst = c.equipment[sl];
     const def = inst ? content.items[inst.itemId] : undefined;
-    const el = slot({ tag: SLOT_TAGS[sl], ...(def ? { name: def.name, icon: itemIcon(def) as IconName } : {}), on: view.gearSelection === sl }, def ? () => ctx.setView({ gearSelection: view.gearSelection === sl ? null : sl }) : undefined);
+    const el = slot({ tag: SLOT_TAGS[sl], ...(def ? { name: def.name, icon: itemIcon(def) as IconName } : {}), on: view.gearSelection === sl }, def ? () => ctx.setView({ gearSelection: view.gearSelection === sl ? null : sl, packSelection: null }) : undefined);
     el.classList.add(`s-${sl}`);
     slots.append(el);
   }
   slots.append(h('div', { class: 'doll-fig' }, portrait()));
-  wrap.append(page(slots, hearts));
+  wrap.append(page(slots, h('div', { class: 'doll-cond' }, conditionChip(c))));
 
   // Injuries, conditions and traits as marks you can tap.
   const marks = h('div', { class: 'marks' });
   const mark = (key: string, ic: IconName, label: string, tone: string): void => {
     const b = h('button', { class: `mk ${tone}${view.gearSelection === key ? ' on' : ''}`, title: label, 'aria-label': label }, icon(ic));
-    b.addEventListener('click', () => ctx.setView({ gearSelection: view.gearSelection === key ? null : key }));
+    b.addEventListener('click', () => ctx.setView({ gearSelection: view.gearSelection === key ? null : key, packSelection: null }));
     marks.append(b);
   };
   for (const inj of c.injuries) mark(`inj:${inj.id}`, content.injuries[inj.id]?.bleed ? 'drop' : 'cross', content.injuries[inj.id]?.name ?? inj.id, inj.stabilized || inj.recovering !== null ? 'cool' : 'bad');
@@ -81,5 +78,6 @@ export function renderCharacter(ctx: Ctx): HTMLElement {
     }
     if (box.children.length) wrap.append(page(box));
   }
+  wrap.append(renderPack(ctx));
   return wrap;
 }

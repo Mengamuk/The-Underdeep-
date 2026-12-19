@@ -4,7 +4,7 @@ import { chance, createRng, type Rng } from '../core/rng.js';
 import { clone } from '../core/clone.js';
 import type { HexCoord } from '../core/hex.js';
 import { characterTags } from '../systems/character/character.js';
-import { canDo, playRound, startFight, type BattleDefs } from '../systems/battle/battle.js';
+import { ambushFirst, canDo, foeTurns, initiative, playRound, startFight, type BattleDefs } from '../systems/battle/battle.js';
 import type { BattleAction, FightResult, LiveFight } from '../systems/battle/types.js';
 import type { EncounterOutcome, Band, EncounterRecord } from '../systems/combat/types.js';
 import { damage } from '../systems/health/health.js';
@@ -50,8 +50,10 @@ function beginFight(next: GameState, rec: EncounterRecord, nowMs: number, conten
     rng,
   );
   if (ambushed) {
+    // Caught out: it acts before you do.
     f.ambushed = true;
-    f.distance = 'close';
+    ambushFirst(f);
+    f.events = foeTurns(f, next.character, defsFor(next, f, content), rng).events;
   }
   next.fight = f;
   // While it is being played, the deadline cannot take it out of the player's hands.
@@ -190,4 +192,11 @@ export function catchUp(state: GameState, nowMs: number, content: Content): Game
   const base = settled.ok ? settled.state : refuge.ok ? refuge.state : state;
   const done = settleLiveFight(base, nowMs, content);
   return done.ok ? done.state : base;
+}
+
+/** The initiative bar: who acts next, and after that. */
+export function turnOrder(state: GameState, content: Content, count = 6): ('you' | 'foe')[] {
+  const f = state.fight;
+  if (!f) return [];
+  return initiative(f, state.character, defsFor(state, f, content), count);
 }

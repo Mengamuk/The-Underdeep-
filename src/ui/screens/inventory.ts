@@ -5,7 +5,8 @@ import { equipped, slotsUsed } from '../../systems/inventory/inventory.js';
 import { itemIcon } from '../components/icons.js';
 import { page, slot, small } from '../components/ui.js';
 
-export function renderInventory(ctx: Ctx): HTMLElement {
+/** The pack: six places, and what can be done with the one you tap. It lives on the Character screen. */
+export function renderPack(ctx: Ctx): HTMLElement {
   const { state: s, content, view } = ctx;
   const pack = s.character.inventory;
   const used = slotsUsed(s.character);
@@ -17,7 +18,7 @@ export function renderInventory(ctx: Ctx): HTMLElement {
     const inst = pack[i];
     const def = inst ? content.items[inst.itemId] : undefined;
     const sel = inst && view.packSelection === inst.itemId;
-    grid.append(slot(inst && def ? { name: def.name, icon: itemIcon(def), qty: inst.quantity, on: !!sel } : {}, inst ? () => ctx.setView({ packSelection: sel ? null : inst.itemId }) : undefined));
+    grid.append(slot(inst && def ? { name: def.name, icon: itemIcon(def), qty: inst.quantity, on: !!sel } : {}, inst ? () => ctx.setView({ packSelection: sel ? null : inst.itemId, gearSelection: null }) : undefined));
   }
   const box = page(grid);
 

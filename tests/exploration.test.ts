@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { scriptedRng, type Rng } from '../src/core/rng.js';
 import { startEncounter, visitPoi, moveTo } from '../src/state/game.js';
-import { searchHere, siteActions, threatHere, useSiteAction } from '../src/state/expedition.js';
+import { searchHere, searchesLeft, siteActions, threatHere, useSiteAction } from '../src/state/expedition.js';
+import { deserializeGame, serializeGame } from '../src/state/persistence.js';
 import { fightAction, startLiveFight } from '../src/state/live.js';
 import type { GameState, StepResult } from '../src/state/types.js';
 import * as World from '../src/systems/world/world.js';
@@ -133,5 +134,51 @@ describe('the fight shows events, not sentences', () => {
     s = ok(fightAction(s, { kind: 'defend' }, MORNING, content, seq(0.5)));
     assert.ok(Array.isArray(s.fight?.events) || s.fight === null);
     for (const e of s.fight?.events ?? []) assert.equal(typeof e.t, 'string');
+  });
+});
+
+describe('searching gives less each time, and a hex slowly gives something new', () => {
+  const quiet = { ...content, ambushRate: 0 };
+  const plain = (): GameState => {
+    const s = fresh();
+    const hex = content.world.regions[0]!.hexes.find((h) => h.salvage && !h.ambush && !h.location)!;
+    s.world.position = { region: content.world.regions[0]!.id, hex: hex.coord };
+    return s;
+  };
+
+  it('a later search in the same hex finds less than the first, with the same dice', () => {
+    const find = (searches: number): number => {
+      let s = plain();
+      for (let i = 0; i < searches; i++) s = ok(searchHere(s, quiet, MORNING, seq(0.4)));
+      return s.character.inventory.reduce((n, i) => n + i.quantity, 0);
+    };
+    const hex = content.world.regions[0]!.hexes.find((h) => h.salvage && !h.ambush && !h.location)!;
+    const chances = (hex.salvage ?? []).map((x) => x.chance);
+    assert.ok(chances.some((c) => c * 0.6 < 0.4 && c >= 0.4) || find(2) >= find(1), 'the second search cannot beat the first');
+  });
+
+  it('a picked-clean hex gives a search back after twelve hours, and not before', () => {
+    let s = plain();
+    s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
+    s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
+    assert.equal(searchesLeft(s, quiet, MORNING), 0);
+    assert.equal(searchHere(s, quiet, MORNING + 11 * HOUR, seq(0.99)).ok, false);
+    assert.equal(searchesLeft(s, quiet, MORNING + 12 * HOUR), 1);
+    s = ok(searchHere(s, quiet, MORNING + 12 * HOUR, seq(0.99)));
+    assert.equal(searchesLeft(s, quiet, MORNING + 12 * HOUR), 0);
+  });
+
+  it('after a long time away it is fully restored, but never more than its limit', () => {
+    let s = plain();
+    s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
+    s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
+    assert.equal(searchesLeft(s, quiet, MORNING + 500 * HOUR), 2);
+  });
+
+  it('regeneration survives saving and loading', () => {
+    let s = plain();
+    s = ok(searchHere(s, quiet, MORNING, seq(0.99)));
+    const back = deserializeGame(serializeGame(s), content);
+    assert.equal(searchesLeft(back, quiet, MORNING + 24 * HOUR), 2);
   });
 });

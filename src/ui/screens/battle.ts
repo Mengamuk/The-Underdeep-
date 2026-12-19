@@ -1,6 +1,6 @@
 // The fight. Dense and tactical on purpose: both sides, what the creature is about to do, what you can do about it.
 // Nothing is narrated. What happened is shown: the creature shakes, you flinch, the screen flashes.
-import { fightAction, whyNot } from '../../state/live.js';
+import { fightAction, turnOrder, whyNot } from '../../state/live.js';
 import { conditionPips, FIGHT_ITEMS } from '../../systems/battle/battle.js';
 import type { BattleAction, Intent } from '../../systems/battle/types.js';
 import { currentHex } from '../../state/game.js';
@@ -11,6 +11,7 @@ import { svg, h, button } from '../dom.js';
 import type { Ctx } from '../context.js';
 import { icon, itemIcon, type IconName } from '../components/icons.js';
 import { backdrop, lookOf, sprite, spriteForEnemy } from '../world/art.js';
+import { conditionChip, conditionOf } from '../components/vitals.js';
 
 const INTENT_ICON: Record<Intent, IconName> = { charge: 'rush', lunge: 'claw', stalk: 'eye', guard: 'shield', ambush: 'alert', frenzy: 'burst', retreat: 'door' };
 const DANGEROUS: Intent[] = ['charge', 'lunge', 'frenzy', 'ambush'];
@@ -26,9 +27,8 @@ function arena(ctx: Ctx): SVGSVGElement {
   const heavy = f.events.some((e) => e.t === 'hurt' && e.heavy);
   const el = svg('svg', { viewBox: '0 0 360 200', class: 'arena', role: 'img', 'aria-label': content.enemies[f.enemyId]?.name ?? 'Fight', 'data-ev': `${evs.join(' ')}${heavy ? ' heavy' : ''}${f.ambushed ? ' ambushed' : ''}` });
   el.append(backdrop(look, 360, 200));
-  const close = f.distance === 'close';
-  const px = close ? 138 : 72;
-  const ex = close ? 226 : 290;
+  const px = 96; // both stand where they are: there is no distance to cross
+  const ex = 262;
   const tags = characterTags(s.character, content);
   const me = svg('g', { class: 'fighter me' });
   const fig = svg('g', { transform: `translate(${px - 36} ${176 - 72}) scale(.72)` });
@@ -56,7 +56,52 @@ function arena(ctx: Ctx): SVGSVGElement {
   // Its condition, in four pips.
   const pips = conditionPips(f);
   for (let i = 0; i < 4; i++) el.append(svg('rect', { class: `foe-pip${i < pips ? ' on' : ''}`, x: String(ex - 30 + i * 16), y: '186', width: '13', height: '6', rx: '2' }));
+  el.classList.add(`me-${conditionOf(s.character).id}`);
+  // What just happened, as symbols that pop up over whoever it happened to, in the order it happened.
+  let n = 0;
+  const pop = (where: 'me' | 'foe', name: IconName, tone: string): void => {
+    const x = where === 'me' ? px : ex;
+    // The outer group places it; the inner one animates (a CSS animation would replace a transform set on the same element).
+    const place = svg('g', { transform: `translate(${x - 14} ${where === 'me' ? 40 : 52})` });
+    const g = svg('g', { class: `pop ${tone}`, style: `animation-delay:${(n++ * 0.38).toFixed(2)}s` });
+    place.append(g);
+    g.append(svg('circle', { cx: '14', cy: '14', r: '15' }));
+    const ic = icon(name);
+    ic.setAttribute('x', '5');
+    ic.setAttribute('y', '5');
+    ic.setAttribute('width', '18');
+    ic.setAttribute('height', '18');
+    g.append(ic);
+    el.append(place);
+  };
+  for (const e of f.events) {
+    switch (e.t) {
+      case 'foe_acts': pop('foe', INTENT_ICON[e.intent], DANGEROUS.includes(e.intent) ? 'bad' : 'plain'); break;
+      case 'hurt': pop('me', e.blocked ? 'shield' : 'burst', e.heavy ? 'bad heavy' : 'bad'); break;
+      case 'injury': pop('me', 'drop', 'bad'); break;
+      case 'strike': pop('foe', 'sword', e.weak ? 'plain' : 'good'); break;
+      case 'brace': pop('me', 'shield', 'good'); break;
+      case 'flare': pop('foe', 'flame', e.worked ? 'good' : 'plain'); break;
+      case 'bell': pop('foe', 'bell', e.worked ? 'good' : 'plain'); break;
+      case 'bandage': pop('me', 'cross', e.worked ? 'good' : 'plain'); break;
+      case 'foe_reels': case 'foe_dazed': pop('foe', 'burst', 'good'); break;
+      case 'foe_blind': pop('foe', 'eye', 'good'); break;
+      case 'foe_flees': case 'break_away': pop(e.t === 'foe_flees' ? 'foe' : 'me', 'door', 'plain'); break;
+      default: break;
+    }
+  }
   return el;
+}
+
+/** The order of the next turns. Nothing to read: you, then it, with the next to act drawn largest. */
+function initiativeBar(ctx: Ctx): HTMLElement {
+  const bar = h('div', { class: 'init', role: 'list', 'aria-label': 'Turn order' });
+  turnOrder(ctx.state, ctx.content, 7).forEach((who, i) => {
+    const tok = h('span', { class: `tok ${who}${i === 0 ? ' now' : ''}`, role: 'listitem', title: who === 'you' ? 'You' : 'It' });
+    tok.append(who === 'you' ? icon('trait') : icon('claw'));
+    bar.append(tok);
+  });
+  return bar;
 }
 
 export function renderBattle(ctx: Ctx): HTMLElement {
@@ -64,22 +109,18 @@ export function renderBattle(ctx: Ctx): HTMLElement {
   const f = s.fight!;
   const wrap = h('div', { class: 'battle' });
   wrap.append(arena(ctx));
+  wrap.append(initiativeBar(ctx));
 
   // Statuses on the creature, and the distance between you.
   const stat = h('div', { class: 'stat-row' });
   if (f.ambushed) stat.append(h('span', { class: 'bst bad', title: 'Ambushed' }, icon('alert')));
   if (f.dazzled > 0) stat.append(h('span', { class: 'bst good', title: 'Blinded' }, icon('eye'), h('b', {}, '×')));
   if (f.stunned > 0) stat.append(h('span', { class: 'bst good', title: 'Reeling' }, icon('burst')));
-  stat.append(h('span', { class: 'bst', title: f.distance === 'close' ? 'Close' : 'At a distance' }, icon(f.distance === 'close' ? 'sword' : 'compass')));
+  stat.append(h('span', { class: 'bst', title: f.intent }, icon(INTENT_ICON[f.intent])));
 
-  // You: health in hearts, injuries as marks.
-  const hp = s.character.health;
-  const hearts = Math.ceil(hp.max / 2);
-  const full = Math.ceil(hp.current / 2);
+  // You: how you are holding up, and what is wrong.
   const mine = h('div', { class: 'me-row' });
-  const bar = h('div', { class: `hearts${hp.current <= hp.max * 0.35 ? ' crit' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(hp.max), 'aria-valuenow': String(hp.current), 'aria-label': 'Health' });
-  for (let i = 0; i < hearts; i++) bar.append(h('i', { class: i < full ? 'on' : '' }));
-  mine.append(bar);
+  mine.append(conditionChip(s.character));
   const inj = h('div', { class: 'injs' });
   for (const i of s.character.injuries) inj.append(h('span', { class: `inj${i.stabilized ? ' bound' : ''}`, title: content.injuries[i.id]?.name ?? i.id }, icon(content.injuries[i.id]?.bleed ? 'drop' : 'cross')));
   mine.append(inj);
@@ -100,8 +141,7 @@ export function renderBattle(ctx: Ctx): HTMLElement {
     b.setAttribute('aria-label', label);
     return b;
   };
-  const close = f.distance === 'close';
-  wrap.append(h('div', { class: 'tact-acts' }, btn('sword', 'Strike', { kind: 'attack' }, 'hit'), btn('shield', 'Brace', { kind: 'defend' }), btn(close ? 'back' : 'rush', close ? 'Back off' : 'Close in', { kind: 'reposition' }), btn('door', 'Flee', { kind: 'escape' })));
+  wrap.append(h('div', { class: 'tact-acts' }, btn('sword', 'Strike', { kind: 'attack' }, 'hit'), btn('shield', 'Brace', { kind: 'defend' }), btn('door', 'Flee', { kind: 'escape' })));
 
   const items = h('div', { class: 'tact-items' });
   for (const id of FIGHT_ITEMS) {

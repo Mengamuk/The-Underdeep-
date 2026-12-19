@@ -3,7 +3,8 @@
 import type { HexCoord } from '../../core/hex.js';
 
 export type Intent = 'charge' | 'lunge' | 'stalk' | 'guard' | 'ambush' | 'frenzy' | 'retreat';
-export type Distance = 'close' | 'far';
+/** Who acts. Turn order comes from speed, never from dice. */
+export type Side = 'you' | 'foe';
 export type FightResult = 'won' | 'fled' | 'enemy_fled' | 'lured' | 'lost';
 
 export interface IntentWeight {
@@ -24,6 +25,8 @@ export interface LiveEnemyDef {
   fleeAt?: number;
   /** What it does when you use these. */
   reacts: { light?: boolean; noise?: boolean };
+  /** How often it acts compared with you (1 is as often as you). Heavy things are slow, small things quick. */
+  speed: number;
 }
 
 export interface BattleRules {
@@ -37,9 +40,9 @@ export interface BattleRules {
   /** Rounds an enemy is dazzled by a flare. */
   dazzleRounds: number;
   /** Escape chance and its modifiers. */
-  escape: { base: number; far: number; stunned: number; hobbled: number; committed: number; min: number; max: number };
-  /** Chance that repositioning avoids a lunge outright. */
-  dodgeLunge: number;
+  escape: { base: number; stunned: number; hobbled: number; committed: number; min: number; max: number };
+  /** How quickly you act. A broken leg slows you. */
+  speed: { you: number; hobbled: number };
 }
 
 export interface LiveFight {
@@ -54,8 +57,10 @@ export interface LiveFight {
   maxHp: number;
   /** Real time (ms) the fight began, so an abandoned one can be settled. */
   startedAt: number;
+  /** How many times you have acted. */
   round: number;
-  distance: Distance;
+  /** When each side next acts. The lower goes first; a tie goes to you. This is what the initiative bar shows. */
+  clock: { you: number; foe: number };
   /** What it will do when this round plays out. Shown to the player. */
   intent: Intent;
   dazzled: number;
@@ -72,18 +77,18 @@ export interface LiveFight {
 export type BattleEvent =
   | { t: 'strike'; weak: boolean }
   | { t: 'brace' }
-  | { t: 'move'; to: Distance }
   | { t: 'flare'; worked: boolean }
   | { t: 'bell'; worked: boolean }
   | { t: 'bandage'; worked: boolean }
   | { t: 'break_away'; worked: boolean }
   | { t: 'hurt'; heavy: boolean; blocked: boolean }
   | { t: 'injury'; id: string }
-  | { t: 'foe_misses'; why: 'dodged' | 'short' }
+  /** It is the creature's turn, and this is what it does. The screen shows it as an attack popup. */
+  | { t: 'foe_acts'; intent: Intent }
   | { t: 'foe_reels' }
   | { t: 'foe_blind' }
   | { t: 'foe_dazed' }
-  | { t: 'foe_closes' }
+  | { t: 'foe_circles' }
   | { t: 'foe_waits' }
   | { t: 'foe_flees' }
   | { t: 'foe_down' }
@@ -92,6 +97,5 @@ export type BattleEvent =
 export type BattleAction =
   | { kind: 'attack' }
   | { kind: 'defend' }
-  | { kind: 'reposition' }
   | { kind: 'item'; item: string }
   | { kind: 'escape' };

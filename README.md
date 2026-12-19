@@ -11,7 +11,9 @@ and how to report findings.
 
 ## What exists
 
-- Five sections: World, Refuge, Character, Inventory, Journal (bottom navigation).
+- Four sections: Refuge, Character (which now holds the pack too), World, Journal (bottom navigation).
+- Discoveries: what you find only becomes knowledge when you bring it home. Research and recipes stay hidden until then.
+- Treatment: minor injuries are looked after for free from the start; serious ones need supplies; grave ones need an infirmary.
 - A visual, tap-to-interact world: each hex is an illustrated scene with objects you tap (a locked dome, a vein, a
   rubble heap to search, a creature standing guard). No menus of actions and no narration.
 - About 37 hexes in the home region. Most are plain and can be searched; about a third hold one special place that

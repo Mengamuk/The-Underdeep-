@@ -68,6 +68,7 @@ export function loadGame(json: string, content: Content): { state: GameState; re
   state.world.caches ??= [];
   state.world.deposits ??= {};
   state.world.searched ??= {};
+  state.world.searchedAt ??= {};
   state.world.stages ??= {};
   state.fight ??= null;
 

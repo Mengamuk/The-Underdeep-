@@ -69,14 +69,14 @@ describe('migration from the v2 prototype save (real fixtures written by the v2 
   it('a save that was in the middle of a scripted scene loads, with the scene gone', () => {
     const { state: s } = loadGame(fixture('v2-mid-encounter'), content);
     assert.ok(!('encounter' in s) && !('note' in s));
-    assert.equal(s.version, 7);
+    assert.equal(s.version, CURRENT_VERSION);
   });
 
-  it('migrated saves re-save as v7 and round-trip exactly', () => {
+  it('migrated saves re-save as the current version and round-trip exactly', () => {
     for (const n of ['v2-fresh', 'v2-lift-repaired', 'v2-mid-encounter']) {
       const s = deserializeGame(fixture(n), content);
       const text = serializeGame(s);
-      assert.equal(JSON.parse(text).version, 7);
+      assert.equal(JSON.parse(text).version, CURRENT_VERSION);
       assert.equal(JSON.parse(text).format, 'underdeep-save');
       const { state, report } = loadGame(text, content);
       assert.equal(report.migratedFrom, null);
@@ -90,8 +90,8 @@ describe('migration from the v2 prototype save (real fixtures written by the v2 
     const copy = structuredClone(raw);
     const out = migrateState(2, raw);
     assert.deepEqual(raw, copy);
-    assert.equal(out.version, 7);
-    assert.deepEqual(migrateState(7, out), out);
+    assert.equal(out.version, CURRENT_VERSION);
+    assert.deepEqual(migrateState(CURRENT_VERSION, out), out);
   });
 
   it('refuses saves from the future and from versions with no migration path', () => {
@@ -120,7 +120,7 @@ describe('migration from v3 (real fixtures written by the v3 build)', () => {
       const before = JSON.parse(fixture(n)).state;
       const { state: s, report } = loadGame(fixture(n), content);
       assert.equal(report.migratedFrom, 3);
-      assert.equal(s.version, 7);
+      assert.equal(s.version, CURRENT_VERSION);
       assert.ok(!('combat' in s));
       assert.equal(s.engagement, null);
       assert.deepEqual(s.encounters, {});
@@ -135,7 +135,7 @@ describe('migration from v3 (real fixtures written by the v3 build)', () => {
     }
   });
 
-  it('migrated v3 saves re-save as v7 and round-trip exactly', () => {
+  it('migrated v3 saves re-save as the current version and round-trip exactly', () => {
     const { state: s } = loadGame(fixture('v3-midgame'), content);
     assert.deepEqual(deserializeGame(serializeGame(s), content), s);
   });

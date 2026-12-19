@@ -551,7 +551,7 @@ body[data-section="refuge"] .stage { padding: 0 0 calc(62px + env(safe-area-inse
 .gm { color: var(--brass-hi); border-radius: 6px; }
 .inj .icon, .gm .icon { width: 12px; height: 12px; }
 .gear-mini { margin-left: auto; }
-.tact-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tact-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .tbtn { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; touch-action: manipulation; color: var(--cream);
   background: linear-gradient(180deg, var(--stone-3), var(--stone-2)); border: 1px solid var(--brass-dim); border-radius: 10px; font: 700 9px var(--ui); }
 .tbtn .icon { width: 22px; height: 22px; color: var(--sec); }
@@ -594,6 +594,31 @@ body[data-section="refuge"] .stage { padding: 0 0 calc(62px + env(safe-area-inse
 .mk.on { background: var(--stone-3); }
 .blank { display: grid; place-items: center; padding: 24px; color: var(--brass-dim); } .blank .icon { width: 40px; height: 40px; }
 @media (prefers-reduced-motion: reduce) { .fx-layer, .fx-chip, .scene .halo, .scene .sign, .arena * { animation: none !important; } .fx-chip { opacity: 1; } }
+.cond { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font: 700 10px var(--ui); color: var(--moss); background: rgba(0, 0, 0, .4); border: 1px solid var(--moss); }
+.cond .icon { width: 13px; height: 13px; }
+.cond.shaken { color: var(--amber); border-color: var(--amber); }
+.cond.hurt { color: var(--rust); border-color: var(--rust); }
+.cond.dire { color: var(--rust); border-color: var(--rust); animation: pulse-o 1.1s ease-in-out infinite; }
+/* Combat: initiative bar, attack popups, how you look when hurt */
+.init { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 3px 6px; border-radius: 99px; background: rgba(0, 0, 0, .35); border: 1px solid var(--stone-3); }
+.init .tok { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--brass-dim); background: #1b140d; }
+.init .tok .icon { width: 12px; height: 12px; }
+.init .tok.you { color: var(--brass-hi); border-color: var(--brass); }
+.init .tok.foe { color: var(--rust); border-color: var(--rust); background: #2a120c; }
+.init .tok.now { width: 28px; height: 28px; box-shadow: 0 0 8px rgba(242, 213, 143, .45); }
+.init .tok.now .icon { width: 16px; height: 16px; }
+.init .tok.foe.now { box-shadow: 0 0 8px rgba(200, 80, 50, .55); }
+.arena .pop circle { fill: #120d08; stroke: var(--brass-hi); stroke-width: 2; }
+.arena .pop .icon { color: var(--brass-hi); }
+.arena .pop.bad circle { stroke: var(--rust); fill: #2a120c; } .arena .pop.bad .icon { color: var(--rust); }
+.arena .pop.good circle { stroke: var(--teal); } .arena .pop.good .icon { color: var(--teal); }
+.arena .pop.heavy circle { stroke-width: 3.5; }
+.arena .pop { opacity: 0; animation: popup 1.5s ease-out both; }
+@keyframes popup { 0% { opacity: 0; transform: translateY(8px) scale(.6); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px) scale(1); } }
+.arena.me-shaken .fighter.me { filter: saturate(.85); }
+.arena.me-hurt .fighter.me { filter: saturate(.6) sepia(.25); transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(-3deg); }
+.arena.me-dire .fighter.me { filter: saturate(.35) sepia(.4) drop-shadow(0 0 4px var(--rust)); transform-box: fill-box; transform-origin: 50% 100%; transform: rotate(-8deg); animation: sway 1.6s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(-4deg); } }
 
 </style>
 <div id="app"></div>
@@ -622,6 +647,11 @@ const CODEX = [
     { id: 'machine_map', category: 'technology', title: 'The woven map', note: 'It showed me the tunnels, in light, on its own ceiling. It remembers more of this place than I ever will.' },
     { id: 'lower_gate', category: 'place', title: 'The open gate', note: 'The lift rose to a gate that was already open. The air above is thin and warm, and it smells of somewhere that is still lived in.' },
     { id: 'humming_wall', category: 'phenomenon', title: 'The humming wall', note: 'The crystals in the Run are tuned to one another. Press an ear to the wall and you can hear them agree.' },
+    { id: 'find_glimmer_shard', category: 'material', title: 'Glimmer shard', note: 'A sliver of crystal that holds light long after the lamp is gone. Someone at the Study will want to look at this.' },
+    { id: 'find_brass_cog', category: 'material', title: 'Brass cog', note: 'Heavy for its size, and cut so cleanly that nothing down here could have made it. It would turn a swivel nicely.' },
+    { id: 'find_nest_down', category: 'material', title: 'Nest down', note: 'Pale fibre shed by something that sleeps high up. Soft, dry, and clean enough to boil into dressings.' },
+    { id: 'find_spore_pod', category: 'material', title: 'Spore pod', note: 'It breathes, faintly, even cut free. Keeping one alive would take a proper kit.' },
+    { id: 'find_sweet_leaf', category: 'material', title: 'Sweet leaf', note: 'Bitter to the nose, calming on a wound. The residents will know what to do with it.' },
 ];
 
 Object.assign(__exports, { CODEX });
@@ -803,6 +833,17 @@ function buildContent() {
         combats: Object.fromEntries(COMBATS.map((d) => [d.id, d])),
         combat: COMBAT_RULES,
         carrySlots: 6,
+        discoveryCodex: {
+            'item:glimmer_shard': 'find_glimmer_shard',
+            'item:brass_cog': 'find_brass_cog',
+            'item:nest_down': 'find_nest_down',
+            'item:spore_pod': 'find_spore_pod',
+            'item:sweet_leaf': 'find_sweet_leaf',
+            'creature:glimmerjaw': 'glimmerjaw',
+            'creature:gnawling': 'gnawling',
+            'creature:ridge_stalker': 'ridge_stalker',
+            'creature:deep_stalker': 'deep_stalker',
+        },
         startingTraits: ['soft_footed', 'tinkerer', 'keen_eyed'],
         startingItems: [
             { item: 'hatchet', qty: 1, equip: true },
@@ -829,6 +870,7 @@ __defs["content/injuries"] = function (__exports, __req) {
 const INJURIES = [
     {
         id: 'bleeding',
+        tier: 'minor',
         name: 'Bleeding',
         description: 'A cut that will not close. It costs you a little with every step.',
         note: 'Bleeding makes every step cost something. A bandage stops it; rest does not.',
@@ -839,6 +881,7 @@ const INJURIES = [
     },
     {
         id: 'wound',
+        tier: 'serious',
         name: 'Deep wound',
         description: 'A bad gash. You favour that side, and your swings come slower.',
         note: 'A deep wound throws off a swing. It closes by itself, at the Refuge, with rest.',
@@ -849,6 +892,7 @@ const INJURIES = [
     },
     {
         id: 'fracture',
+        tier: 'serious',
         name: 'Broken bone',
         description: 'Something in your leg is wrong. Climbing is out of the question.',
         note: 'A broken bone rules out climbing and slows you in a fight. A bandage can splint it for the road; it needs setting at home.',
@@ -858,6 +902,7 @@ const INJURIES = [
     },
     {
         id: 'infection',
+        tier: 'grave',
         name: 'Fever',
         description: 'The wound has gone hot and angry. It saps you the longer it is left.',
         note: 'A wound left alone goes bad. It needs real medicine from home.',
@@ -867,6 +912,7 @@ const INJURIES = [
     },
     {
         id: 'concussion',
+        tier: 'minor',
         name: 'Concussion',
         description: 'The world is a little too bright and slightly out of place. Fine details slip past you.',
         note: 'A knock to the head dulls the senses. Searching and reading signs suffer until it clears.',
@@ -928,12 +974,13 @@ const BATTLE_RULES = {
     tagGuard: { tough: 1 },
     openingBonus: 2,
     dazzleRounds: 3,
-    escape: { base: 0.5, far: 0.25, stunned: 0.25, hobbled: 0.25, committed: 0.15, min: 0.1, max: 0.9 },
-    dodgeLunge: 0.7,
+    escape: { base: 0.5, stunned: 0.25, hobbled: 0.25, committed: 0.15, min: 0.1, max: 0.9 },
+    speed: { you: 1, hobbled: 0.7 },
 };
 /** Live behaviour, keyed by the enemy ids in `content/combat.ts`. */
 const LIVE_ENEMIES = {
     gnawling: {
+        speed: 1.25,
         hp: 6,
         damage: 2,
         intents: [
@@ -945,6 +992,7 @@ const LIVE_ENEMIES = {
         reacts: { noise: true },
     },
     ridge_stalker: {
+        speed: 0.8,
         hp: 14,
         damage: 4,
         intents: [
@@ -962,6 +1010,7 @@ const LIVE_ENEMIES = {
         reacts: { light: true, noise: true },
     },
     glimmerjaw: {
+        speed: 1,
         hp: 10,
         damage: 3,
         intents: [
@@ -977,6 +1026,7 @@ const LIVE_ENEMIES = {
         reacts: { light: true, noise: true },
     },
     deep_stalker: {
+        speed: 0.6,
         hp: 24,
         damage: 6,
         intents: [
@@ -1076,6 +1126,7 @@ const RESEARCH = [
     },
     {
         id: 'glimmer_study',
+        discover: 'item:glimmer_shard',
         name: 'The habits of glimmer',
         description: 'What a crystal does with light, and how to ask it for more.',
         requires: ['salvage_craft'],
@@ -1107,6 +1158,7 @@ const RECIPES = [
     },
     {
         id: 'bandage',
+        discover: 'item:nest_down',
         name: 'Linen bandages',
         description: 'Strips of nest down, boiled and rolled tight.',
         inputs: [{ item: 'nest_down', qty: 1 }],
@@ -1126,6 +1178,7 @@ const RECIPES = [
     },
     {
         id: 'grappling_hook',
+        discover: 'item:brass_cog',
         name: 'A grappling hook',
         description: 'Iron claws, and a cog for the swivel.',
         inputs: [{ item: 'scrap_iron', qty: 2 }, { item: 'brass_cog', qty: 1 }],
@@ -1136,6 +1189,7 @@ const RECIPES = [
     },
     {
         id: 'specimen_kit',
+        discover: 'item:spore_pod',
         name: 'A specimen kit',
         description: 'Jars, cork, wax and a pair of long tongs.',
         inputs: [{ item: 'salvaged_timber', qty: 1 }, { item: 'bandage', qty: 1 }, { item: 'scrap_iron', qty: 1 }],
@@ -1146,6 +1200,7 @@ const RECIPES = [
     },
     {
         id: 'sweetleaf_bandage',
+        discover: 'item:sweet_leaf',
         name: 'Sweetleaf dressings',
         description: 'Leaves pressed into linen. Worth three plain bandages.',
         inputs: [{ item: 'sweet_leaf', qty: 1 }],
@@ -1880,6 +1935,17 @@ function validateContent(c) {
     validateWorld(c, p, cond);
     validateRefuge(c, p);
     validateCombat(c, p);
+    // Discoveries: every key a recipe or study waits on must be something that can actually be found.
+    const keyOk = (k) => (k.startsWith('item:') ? !!c.items[k.slice(5)] : k.startsWith('creature:') ? !!c.enemies[k.slice(9)] : false);
+    for (const d of [...Object.values(c.research), ...Object.values(c.recipes)])
+        if (d.discover && !keyOk(d.discover))
+            p.push(`${d.id}: unknown discovery "${d.discover}"`);
+    for (const [k, entry] of Object.entries(c.discoveryCodex)) {
+        if (!keyOk(k))
+            p.push(`discoveryCodex: unknown discovery "${k}"`);
+        if (!c.codex[entry])
+            p.push(`discoveryCodex: unknown codex entry "${entry}"`);
+    }
     return p;
 }
 function validateWorld(c, p, cond) {
@@ -2437,6 +2503,7 @@ function die(next, nowMs) {
     const { region, hex } = next.world.position;
     next.world.caches.push({ id: `cache:${nowMs}:${next.character.id}`, region, hex: { ...hex }, from: next.character.name, items });
     next.dead = { region, hex: { ...hex }, at: nowMs };
+    next.finds = [];
 }
 /** Time passes out here. Untreated injuries do their work, and may kill. */
 function elapse(next, content, nowMs) {
@@ -2450,13 +2517,26 @@ function threatHere(state, content, nowMs) {
     const loc = World.locationAt(content.world, state.world.position.region, state.world.position.hex);
     return loc?.pois.find((p) => p.kind === 'hostile' && (!p.hidden || World.poiProgress(state.world, p.id).found) && !hostileCleared(state, p, nowMs)) ?? null;
 }
-function searchesLeft(state, content) {
+/** A hex slowly gives something new: one search comes back for every this long since the last one. */
+const SEARCH_REGEN_MS = 12 * 3600000;
+/** Each search in a row finds less than the one before. */
+const SEARCH_DECAY = 0.6;
+/** How many searches have been used here, counting the ones that have come back with time. */
+function usedSearches(state, key, nowMs) {
+    const used = state.world.searched[key] ?? 0;
+    const at = state.world.searchedAt?.[key];
+    if (nowMs === undefined || at === undefined || used === 0)
+        return used;
+    return Math.max(0, used - Math.floor(Math.max(0, nowMs - at) / SEARCH_REGEN_MS));
+}
+function searchesLeft(state, content, nowMs) {
     const hex = currentHex(state, content);
     if (!hex?.salvage && !hex?.reveals)
         return 0;
-    return Math.max(0, (hex.searchLimit ?? 2) - (state.world.searched[hexKey(state)] ?? 0));
+    return Math.max(0, (hex.searchLimit ?? 2) - usedSearches(state, hexKey(state), nowMs));
 }
 function searchHere(state, content, nowMs, inject) {
+    var _a;
     if (state.dead)
         return fail(state, 'Your story ends here.');
     if (busy(state))
@@ -2466,16 +2546,18 @@ function searchHere(state, content, nowMs, inject) {
         return fail(state, 'Nothing here');
     if (threatHere(state, content, nowMs))
         return fail(state, 'Something is watching');
-    if (searchesLeft(state, content) <= 0)
+    if (searchesLeft(state, content, nowMs) <= 0)
         return fail(state, 'Picked clean');
     const next = clone(state);
     const key = hexKey(next);
-    const n = (next.world.searched[key] ?? 0) + 1;
+    const n = usedSearches(next, key, nowMs) + 1;
     next.world.searched[key] = n;
+    ((_a = next.world).searchedAt ?? (_a.searchedAt = {}))[key] = nowMs;
     const rng = inject ?? createRng(next.rngState);
     const w = { state: next, content };
+    const decay = SEARCH_DECAY ** (n - 1); // diminishing returns on a hex you keep picking over
     for (const s of hex.salvage ?? [])
-        if (chance(rng, s.chance))
+        if (chance(rng, s.chance * decay))
             giveItem(w, s.item, s.qty);
     const reveal = hex.reveals?.[n - 1];
     if (reveal) {
@@ -2627,13 +2709,13 @@ function refugeTreatInjury(state, injuryId, content) {
     return { ok: true, state: next };
 }
 
-Object.assign(__exports, { die, threatHere, searchesLeft, searchHere, cluesHere, depositLeft, siteActions, useSiteAction, fieldTreatInjury, refugeTreatInjury });
+Object.assign(__exports, { die, threatHere, SEARCH_REGEN_MS, SEARCH_DECAY, searchesLeft, searchHere, cluesHere, depositLeft, siteActions, useSiteAction, fieldTreatInjury, refugeTreatInjury });
 };
 __defs["state/game"] = function (__exports, __req) {
 // Run-level operations: starting an expedition, moving, visiting points of interest,
 // and joining the systems together (scene, world, refuge, combat, equipment).
 const { createRng } = __req("core/rng");
-const { addTrait, giveItem } = __req("systems/rules/effects");
+const { addTrait, giveItem, noteFind } = __req("systems/rules/effects");
 const { allHold } = __req("systems/rules/conditions");
 const { createCharacter, characterTags } = __req("systems/character/character");
 const { addCondition } = __req("systems/character/character");
@@ -2669,6 +2751,7 @@ function newGame(seed, startingTrait, content, codex = []) {
         dead: null,
         flags: {},
         codex: [...codex],
+        finds: [],
     };
     const w = { state, content };
     for (const s of content.startingItems) {
@@ -2677,6 +2760,11 @@ function newGame(seed, startingTrait, content, codex = []) {
             Inv.equip(state.character, s.item, content.items);
     }
     addTrait(w, startingTrait, 'selected');
+    // What you set out with is already known at home.
+    for (const s of content.startingItems)
+        if (!state.refuge.discoveries.includes(`item:${s.item}`))
+            state.refuge.discoveries.push(`item:${s.item}`);
+    state.finds = [];
     return state;
 }
 // ---- where the character is --------------------------------------------------------------------
@@ -2742,6 +2830,7 @@ function visitPoi(state, poiId, content) {
         return fail(state, 'Something is watching');
     const next = clone(state);
     const blocked = useObject(next, view.poi, content);
+    bringHome(next, content);
     return blocked ? { ...blocked, state } : { ok: true, state: next };
 }
 // ---- moving ------------------------------------------------------------------------------------
@@ -2754,9 +2843,26 @@ function moveTo(state, target, content) {
     const r = World.travelTo(next.world, content.world, target);
     if (!r.ok)
         return fail(state, r.error);
-    return { ok: true, state: arrive(next) };
+    return { ok: true, state: arrive(next, content) };
 }
-function arrive(next) {
+/**
+ * Bringing a find home is what makes it knowledge: the Refuge records it, and the Codex entry it unlocks is written.
+ * Nothing is recorded out in the field, and an explorer who dies loses what they had not yet brought back.
+ */
+function bringHome(next, content) {
+    if (next.dead || next.finds.length === 0 || !atRefuge(next, content))
+        return;
+    for (const key of next.finds) {
+        if (!next.refuge.discoveries.includes(key))
+            next.refuge.discoveries.push(key);
+        const entry = content.discoveryCodex[key];
+        if (entry)
+            addEntry(next.codex, content.codex, entry);
+    }
+    next.finds = [];
+}
+function arrive(next, content) {
+    bringHome(next, content);
     return next;
 }
 function availableLinks(state, content) {
@@ -2773,7 +2879,7 @@ function useLink(state, linkId, content) {
     const r = World.travelLink(next.world, content.world, link);
     if (!r.ok)
         return fail(state, r.error);
-    return { ok: true, state: arrive(next) };
+    return { ok: true, state: arrive(next, content) };
 }
 /** Where the character has been and what is left to do there. */
 function hexState(state, content, region, coord, nowMs) {
@@ -2820,6 +2926,7 @@ function refugeStep(state, content, needsPresence, op) {
     if (busy(state))
         return fail(state, 'Not now.');
     const next = clone(state);
+    bringHome(next, content);
     const r = op(next);
     return r.ok ? { ok: true, state: next } : fail(state, r.error);
 }
@@ -2847,7 +2954,7 @@ function syncRefuge(state, nowMs, content) {
     const next = clone(state);
     Refuge.advance(next.refuge, content, ticks);
     if (atRefuge(next, content) && !next.dead)
-        recover(next.character, content.injuries, ticks);
+        recover(next.character, content.injuries, ticks, Refuge.hasFacility(next.refuge, content.refuge, 'infirmary'));
     next.refuge.lastSyncAt = last + ticks * content.refuge.tickMs;
     return { ok: true, state: next };
 }
@@ -2856,7 +2963,7 @@ function advanceRefuge(state, ticks, content) {
     const next = clone(state);
     Refuge.advance(next.refuge, content, ticks);
     if (atRefuge(next, content) && !next.dead)
-        recover(next.character, content.injuries, ticks);
+        recover(next.character, content.injuries, ticks, Refuge.hasFacility(next.refuge, content.refuge, 'infirmary'));
     return { ok: true, state: next };
 }
 // ---- asynchronous combat -------------------------------------------------------------------------------
@@ -2898,6 +3005,8 @@ function openEncounter(next, poi, nowMs, content, stance) {
         next.encounters[id] = Fight.createEncounter({ id, def, site: { ...nearby(next), poiId: poi.id }, initiator: asWho(next, content), now: nowMs, seed, stance }, content);
     }
     next.engagement = id;
+    for (const e of def.enemies)
+        noteFind(next, `creature:${e.enemy}`);
     return null;
 }
 /** Commit to a hostile site: starts a new encounter there, or joins one that is still being prepared. */
@@ -3035,7 +3144,7 @@ function lootCache(state, cacheId, content) {
     return { ok: true, state: next };
 }
 
-Object.assign(__exports, { SAVE_VERSION, fail, DEAD, newGame, position, currentHex, currentRegion, hostileCleared, poiDone, poiList, atRefuge, visitPoi, moveTo, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, openEncounter, startEncounter, prepareEncounter, setStance, callForHelp, initiateEncounter, withdrawFromEncounter, dangerOf, settleEncounters, applyOutcome, dismissReport, cachesHere, lootCache });
+Object.assign(__exports, { SAVE_VERSION, fail, DEAD, newGame, position, currentHex, currentRegion, hostileCleared, poiDone, poiList, atRefuge, visitPoi, moveTo, bringHome, availableLinks, useLink, hexState, equipItem, unequipSlot, discardItem, fitRelic, refugeDeposit, refugeWithdraw, refugeRepair, refugeBuild, refugeStudy, refugeMake, refugeAssign, syncRefuge, advanceRefuge, openEncounter, startEncounter, prepareEncounter, setStance, callForHelp, initiateEncounter, withdrawFromEncounter, dangerOf, settleEncounters, applyOutcome, dismissReport, cachesHere, lootCache });
 };
 __defs["state/live"] = function (__exports, __req) {
 // Playing a fight. A live fight settles the same encounter record the asynchronous system created,
@@ -3043,7 +3152,7 @@ __defs["state/live"] = function (__exports, __req) {
 const { chance, createRng } = __req("core/rng");
 const { clone } = __req("core/clone");
 const { characterTags } = __req("systems/character/character");
-const { canDo, playRound, startFight } = __req("systems/battle/battle");
+const { ambushFirst, canDo, foeTurns, initiative, playRound, startFight } = __req("systems/battle/battle");
 const { damage } = __req("systems/health/health");
 const World = __req("systems/world/world");
 const { applyOutcome, DEAD, fail, hostileCleared, openEncounter, settleEncounters, syncRefuge } = __req("state/game");
@@ -3077,8 +3186,10 @@ function beginFight(next, rec, nowMs, content, rng, ambushed) {
     const ability = me?.readied.ability ? content.combat.abilities[me.readied.ability] : undefined;
     const f = startFight({ encounterId: rec.id, poiId: rec.site.poiId, enemyId, site: { region: rec.site.region, hex: { ...rec.site.hex } }, from: { region: rec.site.region, hex: { ...rec.site.hex } }, opener: ambushed ? 0 : Math.min(3, ability?.edge.strike ?? 0), now: nowMs }, content.live[enemyId], rng);
     if (ambushed) {
+        // Caught out: it acts before you do.
         f.ambushed = true;
-        f.distance = 'close';
+        ambushFirst(f);
+        f.events = foeTurns(f, next.character, defsFor(next, f, content), rng).events;
     }
     next.fight = f;
     // While it is being played, the deadline cannot take it out of the player's hands.
@@ -3222,14 +3333,21 @@ function catchUp(state, nowMs, content) {
     const done = settleLiveFight(base, nowMs, content);
     return done.ok ? done.state : base;
 }
+/** The initiative bar: who acts next, and after that. */
+function turnOrder(state, content, count = 6) {
+    const f = state.fight;
+    if (!f)
+        return [];
+    return initiative(f, state.character, defsFor(state, f, content), count);
+}
 
-Object.assign(__exports, { ABANDON_MS, enemyOf, whyNot, startLiveFight, ambushNow, fightAction, settleLiveFight, fighterTags, catchUp });
+Object.assign(__exports, { ABANDON_MS, enemyOf, whyNot, startLiveFight, ambushNow, fightAction, settleLiveFight, fighterTags, catchUp, turnOrder });
 };
 __defs["state/migrations"] = function (__exports, __req) {
 // Save migrations. Each one is a pure function from one raw version to the next. They never read live
 // content: a migration must keep working after the content it was written against has changed, so the
 // few facts they need about older versions are frozen in the tables below.
-const CURRENT_VERSION = 6;
+const CURRENT_VERSION = 8;
 const SAVE_FORMAT = 'underdeep-save';
 // ---- frozen facts about the v2 prototype -------------------------------------------------------
 const V2_REGION = 'lantern_galleries';
@@ -3319,7 +3437,32 @@ const migrate5to6 = (s) => {
     const fight = s.fight ? (() => { const { log: _log, ...f } = s.fight; void _log; return { ...f, ambushed: false, events: [] }; })() : null;
     return { ...rest, version: 6, fight };
 };
-const MIGRATIONS = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6 };
+/**
+ * v7: discoveries. What an older save already holds (in the pack, worn, or in the stores) counts as discovered,
+ * so nobody loses sight of a recipe they could already use. Nothing is read from content.
+ */
+const migrate6to7 = (s) => {
+    const keys = new Set();
+    const items = [...(s.character?.inventory ?? []), ...(s.refuge?.storage ?? [])];
+    for (const i of items)
+        if (i?.itemId)
+            keys.add(`item:${i.itemId}`);
+    for (const inst of Object.values(s.character?.equipment ?? {})) {
+        const id = inst?.itemId;
+        if (id)
+            keys.add(`item:${id}`);
+    }
+    for (const k of s.refuge?.discoveries ?? [])
+        keys.add(k);
+    // A save with no Refuge at all is repaired when it loads, and gets its discoveries then.
+    return { ...s, version: 7, finds: [], ...(s.refuge ? { refuge: { ...s.refuge, discoveries: [...keys] } } : {}) };
+};
+/** v8: no distance in a fight. A fight in progress keeps going, with turn order from speed instead. */
+const migrate7to8 = (s) => {
+    const fight = s.fight ? (() => { const { distance: _d, ...f } = s.fight; void _d; return { ...f, clock: { you: 0, foe: 0 } }; })() : null;
+    return { ...s, version: 8, fight };
+};
+const MIGRATIONS = { 2: migrate2to3, 3: migrate3to4, 4: migrate4to5, 5: migrate5to6, 6: migrate6to7, 7: migrate7to8 };
 class MigrationError extends Error {
 }
 /** Runs every migration from `version` up to the current one. */
@@ -3338,7 +3481,7 @@ function migrateState(version, state) {
     return s;
 }
 
-Object.assign(__exports, { CURRENT_VERSION, SAVE_FORMAT, LEGACY_CODEX_IDS, migrate2to3, migrate3to4, migrate4to5, migrate5to6, MIGRATIONS, MigrationError, migrateState });
+Object.assign(__exports, { CURRENT_VERSION, SAVE_FORMAT, LEGACY_CODEX_IDS, migrate2to3, migrate3to4, migrate4to5, migrate5to6, migrate6to7, migrate7to8, MIGRATIONS, MigrationError, migrateState });
 };
 __defs["state/persistence"] = function (__exports, __req) {
 const { CURRENT_VERSION, LEGACY_CODEX_IDS, MigrationError, SAVE_FORMAT, migrateState } = __req("state/migrations");
@@ -3366,7 +3509,7 @@ function normalizeCodex(ids, content) {
     return out;
 }
 function loadGame(json, content) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     let parsed;
     try {
         parsed = JSON.parse(json);
@@ -3405,7 +3548,8 @@ function loadGame(json, content) {
     (_a = state.world).caches ?? (_a.caches = []);
     (_b = state.world).deposits ?? (_b.deposits = {});
     (_c = state.world).searched ?? (_c.searched = {});
-    (_d = state.world).stages ?? (_d.stages = {});
+    (_d = state.world).searchedAt ?? (_d.searchedAt = {});
+    (_e = state.world).stages ?? (_e.stages = {});
     state.fight ?? (state.fight = null);
     // Content that no longer exists is dropped, not fatal.
     const c = state.character;
@@ -3432,18 +3576,23 @@ function loadGame(json, content) {
             report.dropped.push(`codex ${id}`);
     state.codex = codex;
     // World: put the character somewhere real.
-    (_e = state.world).regions ?? (_e.regions = {});
-    (_f = state.world).hexes ?? (_f.hexes = {});
-    (_g = state.world).pois ?? (_g.pois = {});
-    (_h = state.world).changes ?? (_h.changes = {});
+    (_f = state.world).regions ?? (_f.regions = {});
+    (_g = state.world).hexes ?? (_g.hexes = {});
+    (_h = state.world).pois ?? (_h.pois = {});
+    (_j = state.world).changes ?? (_j.changes = {});
     const pos = state.world.position;
     if (!pos || !hexAt(content.world, pos.region, pos.hex)) {
         const fresh = createWorldState(content.world);
         state.world.position = fresh.position;
         report.repaired.push('position');
     }
-    if (isObj(state.refuge))
-        (_j = state.refuge).lastSyncAt ?? (_j.lastSyncAt = null); // added after v3 shipped: older v3 saves lack it
+    if (isObj(state.refuge)) {
+        (_k = state.refuge).lastSyncAt ?? (_k.lastSyncAt = null); // added after v3 shipped: older v3 saves lack it
+        if (!Array.isArray(state.refuge.discoveries))
+            state.refuge.discoveries = [];
+    }
+    if (!Array.isArray(state.finds))
+        state.finds = [];
     if (!isObj(state.refuge)) {
         state.refuge = createRefuge(content.refuge);
         report.repaired.push('refuge');
@@ -3511,7 +3660,7 @@ function startFight(args, enemy, rng) {
         maxHp: enemy.hp,
         startedAt: args.now,
         round: 1,
-        distance: 'far',
+        clock: { you: 0, foe: 0 },
         intent: 'stalk',
         dazzled: 0,
         stunned: 0,
@@ -3532,8 +3681,6 @@ function chooseIntent(f, enemy, rng) {
 /** What would happen if you did this: used by the screen to grey out choices. */
 function canDo(f, c, action, defs, escapable) {
     switch (action.kind) {
-        case 'attack':
-            return f.distance === 'far' ? 'It is out of reach. Close in first.' : null;
         case 'item': {
             if (countOf(c, action.item) < 1)
                 return 'You are not carrying that.';
@@ -3549,6 +3696,58 @@ function canDo(f, c, action, defs, escapable) {
             return null;
     }
 }
+/** How quickly each side acts. Read from the current state, so a broken leg changes the order at once. */
+function speedOf(side, c, defs) {
+    if (side === 'foe')
+        return defs.enemy.speed;
+    return characterTags(c, defs.character).has('hobbled') ? defs.rules.speed.hobbled : defs.rules.speed.you;
+}
+/** Who acts next, and after that: the initiative bar. Deterministic, and a tie goes to you. */
+function initiative(f, c, defs, count = 6) {
+    let you = f.clock.you;
+    let foe = f.clock.foe;
+    const out = [];
+    for (let i = 0; i < count; i++) {
+        if (you <= foe) {
+            out.push('you');
+            you += 1 / speedOf('you', c, defs);
+        }
+        else {
+            out.push('foe');
+            foe += 1 / speedOf('foe', c, defs);
+        }
+    }
+    return out;
+}
+/** The creature acts for as long as it is ahead of you in the order. */
+function foeTurns(f, c, defs, rng, braced = false) {
+    const events = [];
+    let result = null;
+    for (let guard = 0; guard < 6 && !result && f.clock.foe < f.clock.you; guard++) {
+        f.clock.foe += 1 / speedOf('foe', c, defs);
+        if (f.stunned > 0) {
+            f.stunned -= 1;
+            events.push({ t: 'foe_dazed' });
+        }
+        else if (f.dazzled > 0) {
+            f.dazzled -= 1;
+            events.push({ t: 'foe_blind' });
+        }
+        else {
+            events.push({ t: 'foe_acts', intent: f.intent });
+            const out = enemyTurn(f, c, defs, rng, braced);
+            events.push(...out.events);
+            result = out.result;
+        }
+        if (!result)
+            f.intent = chooseIntent(f, defs.enemy, rng);
+    }
+    return { events, result };
+}
+/** An ambush: the creature acts before you do. */
+function ambushFirst(f) {
+    f.clock = { you: 0.5, foe: 0 };
+}
 /** Plays one round. The player acts, then the enemy does what it was about to do. */
 function playRound(f, c, action, defs, escapable, rng) {
     const { enemy, rules, enemyName } = defs;
@@ -3559,7 +3758,6 @@ function playRound(f, c, action, defs, escapable, rng) {
     const ev = [];
     let result = null;
     let braced = false;
-    let moved = false;
     let enemyActs = true;
     switch (action.kind) {
         case 'attack': {
@@ -3582,11 +3780,6 @@ function playRound(f, c, action, defs, escapable, rng) {
         case 'defend':
             braced = true;
             ev.push({ t: 'brace' });
-            break;
-        case 'reposition':
-            moved = true;
-            f.distance = f.distance === 'far' ? 'close' : 'far';
-            ev.push({ t: 'move', to: f.distance });
             break;
         case 'item': {
             if (action.item === 'flare') {
@@ -3616,8 +3809,6 @@ function playRound(f, c, action, defs, escapable, rng) {
         case 'escape': {
             const e = rules.escape;
             let p = e.base;
-            if (f.distance === 'far')
-                p += e.far;
             if (f.stunned > 0 || f.dazzled > 0)
                 p += e.stunned;
             if (tags.has('hobbled'))
@@ -3639,21 +3830,13 @@ function playRound(f, c, action, defs, escapable, rng) {
         f.events = ev;
         return { ok: true, result: 'won', events: ev };
     }
+    f.clock.you += 1 / speedOf('you', c, defs);
+    f.round += 1;
     if (!result && enemyActs) {
-        if (f.stunned > 0) {
-            f.stunned -= 1;
-            ev.push({ t: 'foe_dazed' });
-        }
-        else if (f.dazzled > 0) {
-            f.dazzled -= 1;
-            ev.push({ t: 'foe_blind' });
-        }
-        else {
-            const out = enemyTurn(f, c, defs, rng, braced, moved);
-            ev.push(...out.events);
-            if (out.result)
-                result = out.result;
-        }
+        const out = foeTurns(f, c, defs, rng, braced);
+        ev.push(...out.events);
+        if (out.result)
+            result = out.result;
     }
     if (!result) {
         const step = stepInjuries(c, defs.character.injuries);
@@ -3662,15 +3845,11 @@ function playRound(f, c, action, defs, escapable, rng) {
     }
     if (result === 'lost')
         ev.push({ t: 'you_down' });
-    if (!result) {
-        f.round += 1;
-        f.intent = chooseIntent(f, enemy, rng);
-    }
     f.ambushed = false;
     f.events = ev;
     return { ok: true, result, events: ev };
 }
-function enemyTurn(f, c, defs, rng, braced, moved) {
+function enemyTurn(f, c, defs, rng, braced) {
     const { enemy, rules } = defs;
     const events = [];
     const hit = (amount, blocked) => {
@@ -3692,18 +3871,12 @@ function enemyTurn(f, c, defs, rng, braced, moved) {
             events.push({ t: 'foe_flees' });
             return { events, result: 'enemy_fled' };
         case 'stalk':
-            f.distance = 'close';
-            events.push({ t: 'foe_closes' });
+            events.push({ t: 'foe_circles' });
             return { events, result: null };
         case 'guard':
             events.push({ t: 'foe_waits' });
             return { events, result: null };
         case 'charge': {
-            if (moved) {
-                f.stunned = 1;
-                events.push({ t: 'foe_misses', why: 'dodged' }, { t: 'foe_reels' });
-                return { events, result: null };
-            }
             if (braced) {
                 f.stunned = 1;
                 events.push({ t: 'foe_reels' });
@@ -3712,15 +3885,6 @@ function enemyTurn(f, c, defs, rng, braced, moved) {
             return { events, result: hit(enemy.damage * 1.5, false) };
         }
         case 'lunge': {
-            if (f.distance === 'far') {
-                f.distance = 'close';
-                events.push({ t: 'foe_misses', why: 'short' });
-                return { events, result: null };
-            }
-            if (moved && chance(rng, rules.dodgeLunge)) {
-                events.push({ t: 'foe_misses', why: 'dodged' });
-                return { events, result: null };
-            }
             return { events, result: hit(braced ? enemy.damage * 0.5 : enemy.damage, braced) };
         }
         case 'ambush':
@@ -3731,7 +3895,7 @@ function enemyTurn(f, c, defs, rng, braced, moved) {
     }
 }
 
-Object.assign(__exports, { FIGHT_ITEMS, conditionPips, startFight, canDo, playRound });
+Object.assign(__exports, { FIGHT_ITEMS, conditionPips, startFight, canDo, speedOf, initiative, foeTurns, ambushFirst, playRound });
 };
 __defs["systems/battle/types"] = function (__exports, __req) {
 
@@ -4295,11 +4459,13 @@ function fieldTreat(c, defs, items, injuryId) {
     return { ok: true, text: def.field.text };
 }
 /** What the Refuge would spend to treat this injury, and whether the stores cover it. */
+/** What a treatment costs. Minor injuries are looked after for free, from the first day. */
+const refugeCost = (def) => (def.tier === 'minor' ? [] : def.refuge.cost);
 function refugeCan(stores, defs, injuryId) {
     const def = defs[injuryId];
     if (!def)
         return false;
-    return def.refuge.cost.every((c) => (stores.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
+    return refugeCost(def).every((c) => (stores.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
 }
 /** Proper care at the Refuge: supplies from the shared stores, then time. */
 function refugeTreat(c, stores, defs, injuryId, spend, faster = false) {
@@ -4309,9 +4475,11 @@ function refugeTreat(c, stores, defs, injuryId, spend, faster = false) {
         return { ok: false, error: 'You are not suffering from that.' };
     if (inj.recovering !== null)
         return { ok: false, error: 'You are already being cared for.' };
+    if (def.tier === 'grave' && !faster)
+        return { ok: false, error: 'That needs an infirmary.' };
     if (!refugeCan(stores, defs, injuryId))
         return { ok: false, error: 'The stores cannot cover that treatment yet.' };
-    if (!spend(def.refuge.cost))
+    if (!spend(refugeCost(def)))
         return { ok: false, error: 'The stores cannot cover that treatment yet.' };
     inj.recovering = faster ? Math.max(1, Math.ceil(def.refuge.ticks / 2)) : def.refuge.ticks;
     inj.stabilized = true;
@@ -4321,7 +4489,7 @@ function refugeTreat(c, stores, defs, injuryId, spend, faster = false) {
  * Rest at the Refuge. Injuries under care mend one tick at a time; a body that is not bleeding regains health.
  * Returns the injuries that have healed.
  */
-function recover(c, defs, ticks) {
+function recover(c, defs, ticks, infirmary = false) {
     const healed = [];
     for (const inj of [...c.injuries]) {
         if (inj.recovering === null)
@@ -4334,13 +4502,13 @@ function recover(c, defs, ticks) {
     }
     const bleeding = c.injuries.some((i) => (defs[i.id]?.bleed ?? 0) > 0 && !i.stabilized);
     if (!bleeding)
-        heal(c, ticks * 2);
+        heal(c, ticks * 2 * (infirmary ? 2 : 1)); // a proper bed doubles what rest restores
     void defs;
     return healed;
 }
 const injuryOf = (inj, defs) => defs[inj.id];
 
-Object.assign(__exports, { MAX_HEALTH, newHealth, isCritical, isDown, damage, heal, hasInjury, addInjury, stepInjuries, fieldSupply, fieldTreat, refugeCan, refugeTreat, recover, injuryOf });
+Object.assign(__exports, { MAX_HEALTH, newHealth, isCritical, isDown, damage, heal, hasInjury, addInjury, stepInjuries, fieldSupply, fieldTreat, refugeCost, refugeCan, refugeTreat, recover, injuryOf });
 };
 __defs["systems/health/types"] = function (__exports, __req) {
 
@@ -4576,11 +4744,14 @@ function createRefuge(def) {
         storage: [],
         jobs: [],
         research: { done: [] },
+        discoveries: [],
         nextId: 1,
         lastSyncAt: null,
     };
-    for (const c of def.startingStorage)
+    for (const c of def.startingStorage) {
         addTo(r.storage, c.item, c.qty);
+        r.discoveries.push(`item:${c.item}`);
+    }
     return r;
 }
 const room = (r, id) => r.rooms.find((x) => x.id === id);
@@ -4727,10 +4898,22 @@ __defs["systems/research/research"] = function (__exports, __req) {
 const { canAfford, spend } = __req("systems/inventory/inventory");
 const { hasFacility } = __req("systems/refuge/refuge");
 const fail = (error) => ({ ok: false, error });
+/** Whether the Refuge has been shown what this needs. Hidden things are not listed, and cannot be started. */
+const known = (r, discover) => !discover || r.discoveries.includes(discover);
+const researchKnown = (r, defs, id) => {
+    const d = defs.research[id];
+    return !!d && (r.research.done.includes(id) || known(r, d.discover));
+};
+const recipeKnown = (r, defs, id) => {
+    const d = defs.recipes[id];
+    return !!d && known(r, d.discover);
+};
 function researchBlocker(r, defs, id) {
     const d = defs.research[id];
     if (!d)
         return 'There is no such study.';
+    if (!known(r, d.discover))
+        return 'Nothing here has prompted that yet.';
     if (r.research.done.includes(id))
         return 'That is already understood.';
     if (r.jobs.some((j) => j.kind === 'research' && j.ref === id))
@@ -4757,6 +4940,8 @@ function recipeBlocker(r, defs, id) {
     const d = defs.recipes[id];
     if (!d)
         return 'There is no such recipe.';
+    if (!known(r, d.discover))
+        return 'Nobody here knows of that yet.';
     if (d.requiresResearch && !r.research.done.includes(d.requiresResearch))
         return 'Nobody here knows how to make that yet.';
     if (d.facility && !hasFacility(r, defs.refuge, d.facility))
@@ -4776,7 +4961,7 @@ function startProduction(r, defs, id) {
     return { ok: true };
 }
 
-Object.assign(__exports, { researchBlocker, startResearch, recipeBlocker, canCraft, startProduction });
+Object.assign(__exports, { known, researchKnown, recipeKnown, researchBlocker, startResearch, recipeBlocker, canCraft, startProduction });
 };
 __defs["systems/research/types"] = function (__exports, __req) {
 
@@ -4820,7 +5005,15 @@ const { addEntry } = __req("systems/codex/codex");
 const Inv = __req("systems/inventory/inventory");
 /** Returns false, and leaves the item behind, when the pack has no room. */
 function giveItem(w, itemId, qty = 1) {
-    return Inv.tryGive(w.state.character, itemId, w.content.carrySlots, qty);
+    const ok = Inv.tryGive(w.state.character, itemId, w.content.carrySlots, qty);
+    if (ok)
+        noteFind(w.state, `item:${itemId}`);
+    return ok;
+}
+/** Something found out in the world. It only becomes knowledge when it is brought back to the Refuge. */
+function noteFind(state, key) {
+    if (!state.finds.includes(key) && !state.refuge.discoveries.includes(key))
+        state.finds.push(key);
 }
 function addCodex(w, id) {
     addEntry(w.state.codex, w.content.codex, id);
@@ -4843,7 +5036,7 @@ function addTrait(w, id, origin) {
     evolveTraits(w);
 }
 
-Object.assign(__exports, { giveItem, addCodex, addTrait });
+Object.assign(__exports, { giveItem, noteFind, addCodex, addTrait });
 };
 __defs["systems/world/types"] = function (__exports, __req) {
 
@@ -4870,7 +5063,7 @@ function findPoi(def, poiId) {
 const linksFrom = (def, region, c) => def.links.filter((l) => l.from.region === region && same(l.from.hex, c));
 // ---- state -------------------------------------------------------------------------------------
 function createWorldState(def) {
-    const w = { position: { region: def.start.region, hex: { ...def.start.hex } }, regions: {}, hexes: {}, pois: {}, changes: {}, caches: [], deposits: {}, searched: {}, stages: {} };
+    const w = { position: { region: def.start.region, hex: { ...def.start.hex } }, regions: {}, hexes: {}, pois: {}, changes: {}, caches: [], deposits: {}, searched: {}, searchedAt: {}, stages: {} };
     w.regions[def.start.region] = 'entered';
     w.hexes[hexRef(def.start.region, def.start.hex)] = 'visited';
     return w;
@@ -4957,7 +5150,6 @@ const { renderDock } = __req("ui/components/dock");
 const { icon } = __req("ui/components/icons");
 const { chip, duration } = __req("ui/components/ui");
 const { renderCharacter } = __req("ui/screens/character");
-const { renderInventory } = __req("ui/screens/inventory");
 const { renderJournal } = __req("ui/screens/journal");
 const { renderRefuge } = __req("ui/screens/refuge");
 const { renderStart } = __req("ui/screens/start");
@@ -5124,7 +5316,6 @@ function start(root) {
         refuge: renderRefuge,
         world: renderWorld,
         character: renderCharacter,
-        inventory: renderInventory,
         journal: renderJournal,
     };
     function topbar() {
@@ -5514,22 +5705,24 @@ Object.assign(__exports, { page, paper, eyebrow, prose, faint, heading, hero, ch
 };
 __defs["ui/components/vitals"] = function (__exports, __req) {
 // Health and injuries as the player sees them: a bar with current/max, and named injuries with what they do.
-const { isCritical } = __req("systems/health/health");
+const { refugeCost } = __req("systems/health/health");
+const Refuge = __req("systems/refuge/refuge");
 const { countOf } = __req("systems/inventory/inventory");
 const { h } = __req("ui/dom");
 const { icon } = __req("ui/components/icons");
-/** A health bar with the numbers beside it. Turns red and pulses when health is critical. */
-function healthBar(c, compact = false) {
-    const { current, max } = c.health;
-    const pct = Math.max(0, Math.min(100, Math.round((current / max) * 100)));
-    const crit = isCritical(c.health);
-    const bar = h('div', { class: `hp${crit ? ' crit' : ''}${compact ? ' compact' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(max), 'aria-valuenow': String(current), 'aria-label': `Health ${current} of ${max}${crit ? ', critical' : ''}` });
-    const fill = h('div', { class: 'hp-fill' });
-    fill.style.width = `${pct}%`;
-    bar.append(icon('flask'), h('div', { class: 'hp-track' }, fill), h('b', {}, `${current}/${max}`));
-    if (crit && !compact)
-        bar.append(h('span', { class: 'hp-warn' }, 'Critical'));
-    return bar;
+function conditionOf(c) {
+    const r = c.health.current / c.health.max;
+    if (r >= 0.85 && c.injuries.length === 0)
+        return { id: 'sound', label: 'Sound', icon: 'heart' };
+    if (r >= 0.6)
+        return { id: 'shaken', label: 'Shaken', icon: 'cross' };
+    if (r >= 0.3)
+        return { id: 'hurt', label: 'Hurt', icon: 'drop' };
+    return { id: 'dire', label: 'Barely standing', icon: 'alert' };
+}
+function conditionChip(c) {
+    const k = conditionOf(c);
+    return h('div', { class: `cond ${k.id}`, role: 'status', title: k.label }, icon(k.icon), h('b', {}, k.label));
 }
 /** Where an injury stands, in words. */
 function injuryState(inj, content) {
@@ -5551,12 +5744,16 @@ function fieldNeed(state, content, injuryId) {
 }
 function refugeNeed(state, content, injuryId) {
     const def = content.injuries[injuryId];
-    const parts = def.refuge.cost.map((c) => `${c.qty} ${content.items[c.item]?.name.toLowerCase() ?? c.item}`);
-    const ok = def.refuge.cost.every((c) => (state.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
-    return { ok, text: parts.length ? `Costs ${parts.join(' and ')} from the stores.` : 'Costs nothing but time.' };
+    if (def.tier === 'grave' && !Refuge.hasFacility(state.refuge, content.refuge, 'infirmary'))
+        return { ok: false, text: 'Needs an infirmary.' };
+    const cost = refugeCost(def);
+    const parts = cost.map((c) => `${c.qty} ${content.items[c.item]?.name.toLowerCase() ?? c.item}`);
+    const ok = cost.every((c) => (state.refuge.storage.find((s) => s.itemId === c.item)?.quantity ?? 0) >= c.qty);
+    const fast = Refuge.hasFacility(state.refuge, content.refuge, 'infirmary') ? ' The infirmary halves the time.' : '';
+    return { ok, text: (parts.length ? `Costs ${parts.join(' and ')} from the stores.` : def.tier === 'minor' ? 'Free. It only takes time.' : 'Costs nothing but time.') + fast };
 }
 
-Object.assign(__exports, { healthBar, injuryState, fieldNeed, refugeNeed });
+Object.assign(__exports, { conditionOf, conditionChip, injuryState, fieldNeed, refugeNeed });
 };
 __defs["ui/context"] = function (__exports, __req) {
 // The world sits in the middle of the dock, where the thumb rests.
@@ -5564,7 +5761,6 @@ const TABS = [
     { id: 'refuge', label: 'Refuge', icon: 'home' },
     { id: 'character', label: 'Character', icon: 'person' },
     { id: 'world', label: 'World', icon: 'compass' },
-    { id: 'inventory', label: 'Inventory', icon: 'bag' },
     { id: 'journal', label: 'Journal', icon: 'book' },
 ];
 
@@ -5730,7 +5926,7 @@ Object.assign(__exports, { renderAftermath, renderDeath });
 __defs["ui/screens/battle"] = function (__exports, __req) {
 // The fight. Dense and tactical on purpose: both sides, what the creature is about to do, what you can do about it.
 // Nothing is narrated. What happened is shown: the creature shakes, you flinch, the screen flashes.
-const { fightAction, whyNot } = __req("state/live");
+const { fightAction, turnOrder, whyNot } = __req("state/live");
 const { conditionPips, FIGHT_ITEMS } = __req("systems/battle/battle");
 const { currentHex } = __req("state/game");
 const { countOf } = __req("systems/inventory/inventory");
@@ -5739,6 +5935,7 @@ const Inv = __req("systems/inventory/inventory");
 const { svg, h, button } = __req("ui/dom");
 const { icon, itemIcon } = __req("ui/components/icons");
 const { backdrop, lookOf, sprite, spriteForEnemy } = __req("ui/world/art");
+const { conditionChip, conditionOf } = __req("ui/components/vitals");
 const INTENT_ICON = { charge: 'rush', lunge: 'claw', stalk: 'eye', guard: 'shield', ambush: 'alert', frenzy: 'burst', retreat: 'door' };
 const DANGEROUS = ['charge', 'lunge', 'frenzy', 'ambush'];
 const FIGURE = '<circle cx="50" cy="26" r="11" fill="#e0c9a0"/><path d="M30 100V56q0-16 20-16t20 16v44z" fill="#4a6a4a"/><path d="M30 60h40" stroke="#2d2012" stroke-width="3"/><path d="M38 100V76 M62 100V76" stroke="#2d2012" stroke-width="5"/>';
@@ -5751,9 +5948,8 @@ function arena(ctx) {
     const heavy = f.events.some((e) => e.t === 'hurt' && e.heavy);
     const el = svg('svg', { viewBox: '0 0 360 200', class: 'arena', role: 'img', 'aria-label': content.enemies[f.enemyId]?.name ?? 'Fight', 'data-ev': `${evs.join(' ')}${heavy ? ' heavy' : ''}${f.ambushed ? ' ambushed' : ''}` });
     el.append(backdrop(look, 360, 200));
-    const close = f.distance === 'close';
-    const px = close ? 138 : 72;
-    const ex = close ? 226 : 290;
+    const px = 96; // both stand where they are: there is no distance to cross
+    const ex = 262;
     const tags = characterTags(s.character, content);
     const me = svg('g', { class: 'fighter me' });
     const fig = svg('g', { transform: `translate(${px - 36} ${176 - 72}) scale(.72)` });
@@ -5785,13 +5981,82 @@ function arena(ctx) {
     const pips = conditionPips(f);
     for (let i = 0; i < 4; i++)
         el.append(svg('rect', { class: `foe-pip${i < pips ? ' on' : ''}`, x: String(ex - 30 + i * 16), y: '186', width: '13', height: '6', rx: '2' }));
+    el.classList.add(`me-${conditionOf(s.character).id}`);
+    // What just happened, as symbols that pop up over whoever it happened to, in the order it happened.
+    let n = 0;
+    const pop = (where, name, tone) => {
+        const x = where === 'me' ? px : ex;
+        // The outer group places it; the inner one animates (a CSS animation would replace a transform set on the same element).
+        const place = svg('g', { transform: `translate(${x - 14} ${where === 'me' ? 40 : 52})` });
+        const g = svg('g', { class: `pop ${tone}`, style: `animation-delay:${(n++ * 0.38).toFixed(2)}s` });
+        place.append(g);
+        g.append(svg('circle', { cx: '14', cy: '14', r: '15' }));
+        const ic = icon(name);
+        ic.setAttribute('x', '5');
+        ic.setAttribute('y', '5');
+        ic.setAttribute('width', '18');
+        ic.setAttribute('height', '18');
+        g.append(ic);
+        el.append(place);
+    };
+    for (const e of f.events) {
+        switch (e.t) {
+            case 'foe_acts':
+                pop('foe', INTENT_ICON[e.intent], DANGEROUS.includes(e.intent) ? 'bad' : 'plain');
+                break;
+            case 'hurt':
+                pop('me', e.blocked ? 'shield' : 'burst', e.heavy ? 'bad heavy' : 'bad');
+                break;
+            case 'injury':
+                pop('me', 'drop', 'bad');
+                break;
+            case 'strike':
+                pop('foe', 'sword', e.weak ? 'plain' : 'good');
+                break;
+            case 'brace':
+                pop('me', 'shield', 'good');
+                break;
+            case 'flare':
+                pop('foe', 'flame', e.worked ? 'good' : 'plain');
+                break;
+            case 'bell':
+                pop('foe', 'bell', e.worked ? 'good' : 'plain');
+                break;
+            case 'bandage':
+                pop('me', 'cross', e.worked ? 'good' : 'plain');
+                break;
+            case 'foe_reels':
+            case 'foe_dazed':
+                pop('foe', 'burst', 'good');
+                break;
+            case 'foe_blind':
+                pop('foe', 'eye', 'good');
+                break;
+            case 'foe_flees':
+            case 'break_away':
+                pop(e.t === 'foe_flees' ? 'foe' : 'me', 'door', 'plain');
+                break;
+            default: break;
+        }
+    }
     return el;
+}
+/** The order of the next turns. Nothing to read: you, then it, with the next to act drawn largest. */
+function initiativeBar(ctx) {
+    const bar = h('div', { class: 'init', role: 'list', 'aria-label': 'Turn order' });
+    turnOrder(ctx.state, ctx.content, 7).forEach((who, i) => {
+        const tok = h('span', { class: `tok ${who}${i === 0 ? ' now' : ''}`, role: 'listitem', title: who === 'you' ? 'You' : 'It' });
+        tok.append(who === 'you' ? icon('trait') : icon('claw'));
+        bar.append(tok);
+    });
+    return bar;
 }
 function renderBattle(ctx) {
     const { state: s, content, view } = ctx;
     const f = s.fight;
     const wrap = h('div', { class: 'battle' });
     wrap.append(arena(ctx));
+    wrap.append(initiativeBar(ctx));
     // Statuses on the creature, and the distance between you.
     const stat = h('div', { class: 'stat-row' });
     if (f.ambushed)
@@ -5800,16 +6065,10 @@ function renderBattle(ctx) {
         stat.append(h('span', { class: 'bst good', title: 'Blinded' }, icon('eye'), h('b', {}, '×')));
     if (f.stunned > 0)
         stat.append(h('span', { class: 'bst good', title: 'Reeling' }, icon('burst')));
-    stat.append(h('span', { class: 'bst', title: f.distance === 'close' ? 'Close' : 'At a distance' }, icon(f.distance === 'close' ? 'sword' : 'compass')));
-    // You: health in hearts, injuries as marks.
-    const hp = s.character.health;
-    const hearts = Math.ceil(hp.max / 2);
-    const full = Math.ceil(hp.current / 2);
+    stat.append(h('span', { class: 'bst', title: f.intent }, icon(INTENT_ICON[f.intent])));
+    // You: how you are holding up, and what is wrong.
     const mine = h('div', { class: 'me-row' });
-    const bar = h('div', { class: `hearts${hp.current <= hp.max * 0.35 ? ' crit' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(hp.max), 'aria-valuenow': String(hp.current), 'aria-label': 'Health' });
-    for (let i = 0; i < hearts; i++)
-        bar.append(h('i', { class: i < full ? 'on' : '' }));
-    mine.append(bar);
+    mine.append(conditionChip(s.character));
     const inj = h('div', { class: 'injs' });
     for (const i of s.character.injuries)
         inj.append(h('span', { class: `inj${i.stabilized ? ' bound' : ''}`, title: content.injuries[i.id]?.name ?? i.id }, icon(content.injuries[i.id]?.bleed ? 'drop' : 'cross')));
@@ -5833,8 +6092,7 @@ function renderBattle(ctx) {
         b.setAttribute('aria-label', label);
         return b;
     };
-    const close = f.distance === 'close';
-    wrap.append(h('div', { class: 'tact-acts' }, btn('sword', 'Strike', { kind: 'attack' }, 'hit'), btn('shield', 'Brace', { kind: 'defend' }), btn(close ? 'back' : 'rush', close ? 'Back off' : 'Close in', { kind: 'reposition' }), btn('door', 'Flee', { kind: 'escape' })));
+    wrap.append(h('div', { class: 'tact-acts' }, btn('sword', 'Strike', { kind: 'attack' }, 'hit'), btn('shield', 'Brace', { kind: 'defend' }), btn('door', 'Flee', { kind: 'escape' })));
     const items = h('div', { class: 'tact-items' });
     for (const id of FIGHT_ITEMS) {
         const def = content.items[id];
@@ -5859,9 +6117,10 @@ const { svg, h } = __req("ui/dom");
 const { EQUIP_SLOTS } = __req("systems/inventory/types");
 const { unequipSlot } = __req("state/game");
 const { fieldTreatInjury } = __req("state/expedition");
-const { fieldNeed, injuryState } = __req("ui/components/vitals");
+const { conditionChip, fieldNeed, injuryState } = __req("ui/components/vitals");
 const { icon, itemIcon } = __req("ui/components/icons");
 const { page, slot, small } = __req("ui/components/ui");
+const { renderPack } = __req("ui/screens/inventory");
 const SLOT_TAGS = { hand: 'Hand', body: 'Body', head: 'Head', light: 'Light', charm: 'Charm' };
 /** A hooded figure with a lamp, drawn rather than pictured: there is no portrait art yet. */
 function portrait() {
@@ -5873,26 +6132,22 @@ function renderCharacter(ctx) {
     const { state: s, content, view } = ctx;
     const c = s.character;
     const wrap = h('div', { class: 'char' });
-    const hp = c.health;
-    const hearts = h('div', { class: `hearts big${hp.current <= hp.max * 0.35 ? ' crit' : ''}`, role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': String(hp.max), 'aria-valuenow': String(hp.current), 'aria-label': 'Health' });
-    for (let i = 0; i < Math.ceil(hp.max / 2); i++)
-        hearts.append(h('i', { class: i < Math.ceil(hp.current / 2) ? 'on' : '' }));
     // The paper doll: you in the middle, what you wear and hold around you.
     const slots = h('div', { class: 'doll' });
     for (const sl of EQUIP_SLOTS) {
         const inst = c.equipment[sl];
         const def = inst ? content.items[inst.itemId] : undefined;
-        const el = slot({ tag: SLOT_TAGS[sl], ...(def ? { name: def.name, icon: itemIcon(def) } : {}), on: view.gearSelection === sl }, def ? () => ctx.setView({ gearSelection: view.gearSelection === sl ? null : sl }) : undefined);
+        const el = slot({ tag: SLOT_TAGS[sl], ...(def ? { name: def.name, icon: itemIcon(def) } : {}), on: view.gearSelection === sl }, def ? () => ctx.setView({ gearSelection: view.gearSelection === sl ? null : sl, packSelection: null }) : undefined);
         el.classList.add(`s-${sl}`);
         slots.append(el);
     }
     slots.append(h('div', { class: 'doll-fig' }, portrait()));
-    wrap.append(page(slots, hearts));
+    wrap.append(page(slots, h('div', { class: 'doll-cond' }, conditionChip(c))));
     // Injuries, conditions and traits as marks you can tap.
     const marks = h('div', { class: 'marks' });
     const mark = (key, ic, label, tone) => {
         const b = h('button', { class: `mk ${tone}${view.gearSelection === key ? ' on' : ''}`, title: label, 'aria-label': label }, icon(ic));
-        b.addEventListener('click', () => ctx.setView({ gearSelection: view.gearSelection === key ? null : key }));
+        b.addEventListener('click', () => ctx.setView({ gearSelection: view.gearSelection === key ? null : key, packSelection: null }));
         marks.append(b);
     };
     for (const inj of c.injuries)
@@ -5939,6 +6194,7 @@ function renderCharacter(ctx) {
         if (box.children.length)
             wrap.append(page(box));
     }
+    wrap.append(renderPack(ctx));
     return wrap;
 }
 
@@ -6091,7 +6347,8 @@ const { discardItem, equipItem, fitRelic } = __req("state/game");
 const { equipped, slotsUsed } = __req("systems/inventory/inventory");
 const { itemIcon } = __req("ui/components/icons");
 const { page, slot, small } = __req("ui/components/ui");
-function renderInventory(ctx) {
+/** The pack: six places, and what can be done with the one you tap. It lives on the Character screen. */
+function renderPack(ctx) {
     const { state: s, content, view } = ctx;
     const pack = s.character.inventory;
     const used = slotsUsed(s.character);
@@ -6102,7 +6359,7 @@ function renderInventory(ctx) {
         const inst = pack[i];
         const def = inst ? content.items[inst.itemId] : undefined;
         const sel = inst && view.packSelection === inst.itemId;
-        grid.append(slot(inst && def ? { name: def.name, icon: itemIcon(def), qty: inst.quantity, on: !!sel } : {}, inst ? () => ctx.setView({ packSelection: sel ? null : inst.itemId }) : undefined));
+        grid.append(slot(inst && def ? { name: def.name, icon: itemIcon(def), qty: inst.quantity, on: !!sel } : {}, inst ? () => ctx.setView({ packSelection: sel ? null : inst.itemId, gearSelection: null }) : undefined));
     }
     const box = page(grid);
     // Things that can still take a relic.
@@ -6127,7 +6384,7 @@ function renderInventory(ctx) {
     return wrap;
 }
 
-Object.assign(__exports, { renderInventory });
+Object.assign(__exports, { renderPack });
 };
 __defs["ui/screens/journal"] = function (__exports, __req) {
 const { h } = __req("ui/dom");
@@ -6135,6 +6392,7 @@ const { icon } = __req("ui/components/icons");
 const { entriesByCategory } = __req("systems/codex/codex");
 const { paper, segmented } = __req("ui/components/ui");
 const CATEGORY_TITLES = {
+    material: 'Materials',
     creature: 'Creatures',
     phenomenon: 'Strange things',
     technology: 'Old machinery',
@@ -6457,11 +6715,11 @@ const { advanceRefuge, refugeDeposit, refugeMake, refugeStudy, refugeWithdraw } 
 const { refugeTreatInjury } = __req("state/expedition");
 const { countIn } = __req("systems/inventory/inventory");
 const Refuge = __req("systems/refuge/refuge");
-const { recipeBlocker, researchBlocker } = __req("systems/research/research");
+const { recipeBlocker, recipeKnown, researchBlocker, researchKnown } = __req("systems/research/research");
 const { h } = __req("ui/dom");
 const { icon } = __req("ui/components/icons");
 const { ago, badge, duration, faint, heading, list, option, row, small } = __req("ui/components/ui");
-const { healthBar, injuryState, refugeNeed } = __req("ui/components/vitals");
+const { conditionChip, injuryState, refugeNeed } = __req("ui/components/vitals");
 const { buildingInfo, jobText } = __req("ui/settlement/model");
 const { costText, debugOn } = __req("ui/settlement/shared");
 const panel = (...kids) => h('div', { class: 'st-panel' }, ...kids.filter((k) => !!k));
@@ -6491,6 +6749,8 @@ function renderProduction(ctx) {
         jobs.append(small('Skip ahead (testing)', () => ctx.apply(advanceRefuge(s, 1, content))));
     const make = group('Making');
     for (const d of Object.values(content.recipes)) {
+        if (!recipeKnown(r, content, d.id))
+            continue;
         const why = recipeBlocker(r, content, d.id);
         const o = option(d.name, why ?? `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), 'gear');
         if (why)
@@ -6520,6 +6780,8 @@ function renderResearch(ctx) {
     const r = s.refuge;
     const g = group('Research');
     for (const d of Object.values(content.research)) {
+        if (!researchKnown(r, content, d.id))
+            continue;
         if (r.research.done.includes(d.id)) {
             g.append(h('p', { class: 'st-faint' }, `${d.name}: understood.`));
             continue;
@@ -6536,9 +6798,9 @@ function renderResearch(ctx) {
 function careList(ctx) {
     const { state: s, content } = ctx;
     const c = s.character;
-    const box = h('div', {}, healthBar(c));
-    if (c.injuries.length === 0)
-        box.append(faint('You are in one piece. Rest restores health with time.'));
+    const box = h('div', {}, conditionChip(c));
+    if (c.injuries.length === 0 && c.health.current < c.health.max)
+        box.append(faint('Rest at the Refuge will mend you.'));
     for (const inj of c.injuries) {
         const def = content.injuries[inj.id];
         const need = refugeNeed(s, content, inj.id);
@@ -6632,7 +6894,7 @@ __defs["ui/settlement/sheet"] = function (__exports, __req) {
 // ruined rooms can be cleared, cleared rooms can be given a use, and built ones offer what their facility does.
 const { refugeBuild, refugeMake, refugeRepair } = __req("state/game");
 const { canAfford } = __req("systems/inventory/inventory");
-const { recipeBlocker } = __req("systems/research/research");
+const { recipeBlocker, recipeKnown } = __req("systems/research/research");
 const { button, h } = __req("ui/dom");
 const { icon } = __req("ui/components/icons");
 const { option } = __req("ui/components/ui");
@@ -6681,7 +6943,7 @@ function renderSheet(ctx, info) {
             if (info.category === 'hearth' || info.category === 'dwelling')
                 acts.append(option('See who lives here', null, () => ctx.setView({ settlementView: 'residents', refugeRoom: null }), 'people'));
             for (const d of Object.values(content.recipes)) {
-                if (!d.facility || (d.facility !== room.facility && d.facility !== info.category))
+                if (!d.facility || (d.facility !== room.facility && d.facility !== info.category) || !recipeKnown(r, content, d.id))
                     continue;
                 const why = recipeBlocker(r, content, d.id);
                 const o = option(`Make ${d.name.toLowerCase()}`, why ?? `${d.description} Needs ${costText(ctx, d.inputs)}.`, () => ctx.apply(refugeMake(s, d.id, content)), 'gear');
@@ -6892,7 +7154,7 @@ function objects(ctx) {
     }
     const hex = currentHex(s, content);
     if (hex && (hex.salvage || hex.reveals)) {
-        const left = searchesLeft(s, content);
+        const left = searchesLeft(s, content, ctx.now());
         out.push({
             id: 'search',
             art: left > 0 ? 'rubble' : 'searched',
